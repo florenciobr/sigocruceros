@@ -197,9 +197,10 @@ LOGGING = {
 # Marca del producto (igual para todos los clientes). Los datos de cada empresa viven en Ajustes → Mi negocio.
 SISTEMA_NOMBRE = "SIGO"
 SISTEMA_MARCA = "SIGO Laboral"
-SISTEMA_NOMBRE_LARGO = "SIGO Laboral · Registro de jornada y control de personal"
+SISTEMA_DESCRIPTOR = "Gestión de personal y jornada"
+SISTEMA_NOMBRE_LARGO = f"{SISTEMA_MARCA} · {SISTEMA_DESCRIPTOR}"
 SISTEMA_LEMA = "Tu jornada, en regla."
-SISTEMA_VERSION = "2.0.0"
+SISTEMA_VERSION = "2.0.1"
 SISTEMA_MONEDA = "MXN"
 SISTEMA_SITIO = "sigolaboral.com"
 SISTEMA_AUTOR = "Florencio Balderas"

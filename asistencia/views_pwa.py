@@ -11,7 +11,7 @@ from django.http import HttpResponse
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 
-VERSION_SW = "sigo-v2"
+VERSION_SW = "sigo-v3"
 
 
 @cache_control(max_age=3600, public=True)
@@ -24,7 +24,7 @@ def manifiesto(request):
         "start_url": "/?app=1",
         "scope": "/",
         "display": "standalone",
-        "background_color": "#F5F8F9",
+        "background_color": "#03273B",
         "theme_color": "#FFFFFF",
         "lang": "es-MX",
         "icons": [

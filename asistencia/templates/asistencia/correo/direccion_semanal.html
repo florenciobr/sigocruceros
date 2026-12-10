@@ -24,5 +24,5 @@
 {% if vacaciones.negativos %}<br>Saldos negativos: {% for v in vacaciones.negativos %}{{ v.empleado.nombre }} ({{ v.dias }}){% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
 
 <p style="margin:20px 0 0"><a href="{{ url }}" style="background:#201D48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel de Dirección</a></p>
-<p style="color:#8A90A0;font-size:12px;margin-top:20px">{{ sistema_marca|default:"SIGO Laboral" }} · Registro de jornada y control de personal{% if empresa %} · {{ empresa }}{% endif %}</p>
+<p style="color:#8A90A0;font-size:12px;margin-top:20px">{{ sistema_marca|default:"SIGO Laboral" }} · Gestión de personal y jornada{% if empresa %} · {{ empresa }}{% endif %}</p>
 </div>

@@ -2,20 +2,22 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
 <link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
-<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
+<link rel="icon" type="image/png" sizes="64x64" href="{% static 'asistencia/favicon.png' %}">
 <link rel="apple-touch-icon" href="{% static 'asistencia/apple-touch-icon.png' %}">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SIGO">
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
-<meta name="theme-color" content="#F5F8F9">
+<meta name="theme-color" content="#F3F6F8">
 <meta name="format-detection" content="telephone=no, email=no, address=no"></head>
 <body><div class="login-wrap"><div>
 <form class="login" method="post">{% csrf_token %}
-  <img class="logo-login" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal.png' %}{% endif %}" alt="{{ nombre_empresa }}">
-  <p class="login-sistema sici">{{ sistema.marca }}</p>
-  <p class="login-sistema-largo">Registro de jornada y control de personal</p>
+  <div class="login-marca">
+    <img class="login-sigo" src="{% static 'asistencia/sigo-logo-lema.png' %}" width="900" height="417" alt="{{ sistema.marca }} · {{ sistema.descriptor }}">
+    {% if nombre_empresa %}<p class="login-empresa"><span>{{ nombre_empresa }}</span></p>{% endif %}
+  </div>
   {% if messages %}<ul class="msgs">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
   {% if form.errors %}<ul class="msgs"><li class="error">{% if "Demasiados" in form.non_field_errors.0 %}{{ form.non_field_errors.0 }}{% else %}Correo o contraseña incorrectos.{% endif %}</li></ul>{% endif %}
   <div class="campo"><label for="id_username">Correo empresarial</label><input type="text" name="username" id="id_username" autofocus autocomplete="username" required value="{{ form.username.value|default:'' }}"></div>

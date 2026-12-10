@@ -2719,11 +2719,19 @@ class MiNegocioTests(Base):
         self.client.logout()
         r = self.client.get(reverse("logo_negocio"))
         self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
-        self.assertContains(self.client.get(reverse("login")), "/negocio/logo.png?v=1")
-        # Un archivo que no es imagen se rechaza
+        # La entrada muestra el logotipo de SIGO Laboral y, abajo, el nombre de la empresa en texto
+        login = self.client.get(reverse("login"))
+        self.assertContains(login, "asistencia/sigo-logo-lema.png")
+        self.assertContains(login, 'class="login-empresa"')
+        self.assertNotContains(login, "/negocio/logo.png")
+        # Ya dentro, el logotipo de la empresa acompaña al de SIGO en el menú
         from django.core.files.uploadedfile import SimpleUploadedFile
 
         self.client.force_login(self.adm)
+        tablero = self.client.get(reverse("tablero"))
+        self.assertContains(tablero, "asistencia/sigo-logo.png")
+        self.assertContains(tablero, "/negocio/logo.png?v=1")
+        # Un archivo que no es imagen se rechaza
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros",
                                                "logo": SimpleUploadedFile("x.png", b"<svg onload=alert(1)>", content_type="image/png")})
         self.assertEqual(Configuracion.get().logo_version, 1)

@@ -52,10 +52,10 @@
             <span class="neg-op-txt"><b>{{ e.nombre }}</b><small>{{ e.nota }}</small></span></label>{% endfor %}
         </div>
         <h3>Logotipo</h3>
-        <div class="neg-logo-actual">{% if cfg.logo %}<img src="{% url 'logo_negocio' %}?v={{ cfg.logo_version }}" alt="Logotipo actual">{% else %}<img src="{% static 'asistencia/logo-horizontal.png' %}" alt="Logotipo actual"><span class="small muted">Logotipo del sistema</span>{% endif %}</div>
+        <div class="neg-logo-actual">{% if cfg.logo %}<img src="{% url 'logo_negocio' %}?v={{ cfg.logo_version }}" alt="Logotipo actual">{% else %}<img src="{% static 'asistencia/logo-horizontal.png' %}" alt="Logotipo actual"><span class="small muted">Logotipo predeterminado de la empresa</span>{% endif %}</div>
         <div class="campo"><label for="logo">Subir logotipo</label><input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp">
           <div class="ayuda">PNG con fondo transparente, horizontal, hasta 2 MB. Se ajusta solo a 640×200.</div></div>
-        {% if cfg.logo %}<label class="small"><input type="checkbox" name="quitar_logo" value="1"> Volver al logotipo del sistema</label>{% endif %}
+        {% if cfg.logo %}<label class="small"><input type="checkbox" name="quitar_logo" value="1"> Volver al logotipo predeterminado</label>{% endif %}
       </div>
       <div>
         <h3>Vista previa</h3>

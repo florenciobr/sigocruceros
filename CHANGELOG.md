@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 2.0.1 · 10 de diciembre de 2026 — Identidad visual
+
+- **Logotipo oficial de SIGO Laboral** («Gestión de personal y jornada») como logotipo principal en la entrada,
+  contraseña nueva, instalar la app, el menú lateral, el encabezado del celular y el pie de página.
+- En la entrada, debajo del logotipo, el nombre de la empresa en texto (cruceros.com).
+- Ya dentro, el logotipo de la empresa acompaña al de SIGO en una tarjeta del menú (con los íconos de temporada).
+- **Isotipo** (el reloj de la «O») en vector: favicon (SVG y PNG), ícono de la app en iPhone y Android
+  (incluye versión *maskable*) y pantalla de carga en azul marino de la marca.
+- Colores fijos de la marca: azul marino `#03273B` y verde `#008676`. La paleta del mes de cada empresa
+  (Mi negocio) se sigue aplicando al contenido.
+- Descriptor del producto: «Gestión de personal y jornada».
+
 ## 2.0.0 · diciembre de 2026 — SIGO Laboral
 
 Primera versión bajo la marca **SIGO Laboral**, en su propia instancia para cruceros.com

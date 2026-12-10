@@ -2,20 +2,21 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instala {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
 <link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
-<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
+<link rel="icon" type="image/png" sizes="64x64" href="{% static 'asistencia/favicon.png' %}">
 <link rel="apple-touch-icon" href="{% static 'asistencia/apple-touch-icon.png' %}">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SIGO">
-<meta name="theme-color" content="#F5F8F9">
+<meta name="theme-color" content="#F3F6F8">
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
 </head>
 <body><div class="login-wrap"><div>
 <div class="login instalar">
   <img class="instalar-icono" src="{% static 'asistencia/pwa/icon-192.png' %}" alt="" width="96" height="96">
-  <p class="login-sistema sici">{{ sistema.marca }}</p>
-  <p class="login-sistema-largo">Registro de jornada y control de personal</p>
+  <img class="login-sigo instalar-sigo" src="{% static 'asistencia/sigo-logo.png' %}" width="720" height="286" alt="{{ sistema.marca }}">
+  <p class="login-sistema-largo">{{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</p>
 
   <div id="paso-boton" hidden>
     <button type="button" class="btn grande" id="instalar-btn">Instalar SIGO</button>

@@ -846,3 +846,50 @@ tr.sel td { background: var(--acento-f, #EEF3FA); }
 .restaurar-barra { height: 6px; background: var(--linea, #e3e8ee); border-radius: 3px; overflow: hidden; margin: 1rem 0 .5rem; }
 .restaurar-barra span { display: block; height: 100%; width: 35%; background: var(--electric); border-radius: 3px; animation: restaurar 1.4s ease-in-out infinite; }
 @keyframes restaurar { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+
+/* =====================================================================
+   Marca SIGO Laboral (2026-12-10): el logotipo del sistema manda; el de la
+   empresa acompaña. Colores fijos de la marca, independientes de la paleta
+   del mes que elige cada empresa en «Mi negocio».
+   ===================================================================== */
+:root { --sigo-navy: #03273B; --sigo-verde: #008676; --sigo-pizarra: #4A6378; }
+
+/* Barra lateral */
+.lat-marca { padding: 1.35rem 1.2rem 1rem 1.35rem; border-bottom: 1px solid var(--linea); margin-bottom: .35rem; }
+.lat-sigo { display: block; width: 158px; border-radius: 6px; outline-offset: 4px; }
+.lat-sigo img { display: block; width: 100%; height: auto; }
+.lat-empresa { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: 1rem; padding: .6rem .75rem;
+  border: 1px solid var(--linea); border-radius: 10px; background: #FAFBFC; min-height: 44px; }
+.lat-empresa img { display: block; max-height: 30px; max-width: 100%; width: auto; height: auto; }
+.lat-empresa .marca-temp { flex: none; }
+
+/* Celular y tableta */
+.movil-marcas { display: flex; align-items: center; gap: .6rem; text-decoration: none; min-width: 0; }
+.movil-sigo { display: block; height: 30px; width: auto; }
+.movil-sep { width: 1px; height: 24px; background: var(--linea); flex: none; }
+.movil-empresa { display: block; height: 20px; width: auto; max-width: 140px; object-fit: contain; object-position: left center; }
+
+/* Pie */
+.pie-marca img { width: 20px; height: 20px; border-radius: 0; background: none; padding: 0; }
+
+/* Entrada, contraseña nueva e instalar */
+.login-wrap { background:
+  radial-gradient(ellipse at 0% 0%, rgba(0, 134, 118, .10) 0%, transparent 50%),
+  radial-gradient(ellipse at 100% 100%, rgba(3, 39, 59, .08) 0%, transparent 50%),
+  #F3F6F8; }
+.login { border: 1px solid #DCE4E9; border-radius: 16px; box-shadow: 0 18px 44px rgba(3, 39, 59, .10); padding-top: 2.4rem; }
+.login::before { height: 4px; background: linear-gradient(90deg, var(--sigo-navy) 0 78%, var(--sigo-verde) 78% 100%); }
+.login-marca { text-align: center; margin: 0 0 1.5rem; }
+.login-sigo { display: block; width: 100%; max-width: 250px; height: auto; margin: 0 auto; }
+.login-empresa { display: flex; align-items: center; gap: .75rem; margin: 1.15rem 0 0; color: var(--sigo-navy);
+  font-weight: 700; font-size: .95rem; letter-spacing: .04em; }
+.login-empresa::before, .login-empresa::after { content: ""; flex: 1; height: 1px; background: #DCE4E9; }
+.login-titulo { font-size: 1.05rem; text-align: center; margin: -.4rem 0 1rem; color: var(--sigo-navy); }
+.login .btn.grande { background: var(--sigo-navy); border-color: var(--sigo-navy); }
+.login .btn.grande:hover { background: #0A3A55; }
+.login input:focus { border-color: var(--sigo-verde); box-shadow: 0 0 0 3px rgba(0, 134, 118, .15); outline: none; }
+.login-pie a { color: var(--sigo-verde); }
+.login-wrap .frase-dia figcaption { color: var(--sigo-verde); }
+.instalar .login-sistema.sici { color: var(--sigo-navy); }
+.instalar .login-sistema::after { background: var(--sigo-verde); }
+.instalar-sigo { max-width: 170px; margin: .9rem auto .6rem; }

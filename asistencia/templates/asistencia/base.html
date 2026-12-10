@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}Inicio{% endblock %} · {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
 <link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
-<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
+<link rel="icon" type="image/png" sizes="64x64" href="{% static 'asistencia/favicon.png' %}">
 <link rel="apple-touch-icon" href="{% static 'asistencia/apple-touch-icon.png' %}">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +20,13 @@
 <body class="{% if nav_menu %}con-menu{% endif %} iconos-{{ estilo_iconos|default:'lineal' }}">
 {% if nav_menu %}
 <aside class="lateral" aria-label="Menú principal">
-  <a class="marca" href="{% url 'inicio' %}"><img class="marca-logo" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"><small class="sici">{{ sistema.nombre }}{% if temporada %}<span class="marca-temp" title="{{ temporada.0 }}">{% for ic in temporada.1 %}<svg aria-hidden="true" viewBox="0 0 24 24">{{ ic|safe }}</svg>{% endfor %}</span>{% endif %}</small></a>
+  <div class="lat-marca">
+    <a class="lat-sigo" href="{% url 'inicio' %}" title="Inicio"><img src="{% static 'asistencia/sigo-logo.png' %}" width="720" height="286" alt="{{ sistema.marca }}"></a>
+    <div class="lat-empresa">
+      <img src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}">
+      {% if temporada %}<span class="marca-temp" title="{{ temporada.0 }}">{% for ic in temporada.1 %}<svg aria-hidden="true" viewBox="0 0 24 24">{{ ic|safe }}</svg>{% endfor %}</span>{% endif %}
+    </div>
+  </div>
   <nav>
     {% for g in nav_menu.grupos %}{% if g.titulo %}<div class="lat-grupo">{{ g.titulo }}</div>{% endif %}
       {% for i in g.items %}<a href="{{ i.url }}" class="{% if i.on %}on{% endif %}"{% if i.on %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:i.icono|safe }}</svg><span>{{ i.txt }}</span>{% if i.badge %}<span class="badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
@@ -32,7 +39,7 @@
   </div>
 </aside>
 <header class="top-movil">
-  <a class="marca" href="{% url 'inicio' %}"><img class="marca-logo" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"><small class="sici">{{ sistema.nombre }}</small></a>
+  <a class="movil-marcas" href="{% url 'inicio' %}" aria-label="Inicio"><img class="movil-sigo" src="{% static 'asistencia/sigo-logo.png' %}" width="720" height="286" alt="{{ sistema.marca }}"><span class="movil-sep" aria-hidden="true"></span><img class="movil-empresa" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"></a>
   <a class="cuenta" href="{% url 'mas' %}" aria-label="Mi cuenta y más opciones">{% if empleado_actual %}{{ empleado_actual.nombre|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</a>
 </header>
 <nav class="abajo" aria-label="Menú inferior" style="--n:{{ nav_menu.abajo|length }}">
@@ -44,7 +51,7 @@
   {% block contenido %}{% endblock %}
 </main>
 <footer class="pie-sistema">
-  <span class="pie-marca"><img src="{% static 'asistencia/sigo-icono.png' %}" alt=""><b>{{ sistema.marca }}</b> · Registro de jornada y control de personal</span>
+  <span class="pie-marca"><img src="{% static 'asistencia/sigo-isotipo.svg' %}" alt="" width="20" height="20"><b>{{ sistema.marca }}</b> · {{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</span>
   <span>v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</span>
 </footer>
 {% block scripts %}{% endblock %}
