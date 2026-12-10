@@ -1,0 +1,51 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Más{% endblock %}
+{% block contenido %}
+<h1>Más</h1>
+<p class="sub">Todas las secciones del sistema y tu cuenta.</p>
+{% for g in nav_menu.grupos %}
+<section class="mas-grupo">
+  {% if g.titulo %}<h2 class="titulo-seccion">{{ g.titulo }}</h2>{% endif %}
+  <div class="lista-tarjeta">
+    {% for i in g.items %}<a class="fila-enlace" href="{{ i.url }}">
+      <span class="fila-ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:i.icono|safe }}</svg></span>
+      <span class="fila-txt"><b>{{ i.txt }}</b>{% if i.sub %}<span>{{ i.sub }}</span>{% endif %}</span>
+      {% if i.badge %}<span class="badge">{{ i.badge }}</span>{% endif %}<span class="fila-flecha" aria-hidden="true">›</span>
+    </a>{% endfor %}
+  </div>
+</section>
+{% endfor %}
+<section class="mas-grupo" id="instalar-app" hidden>
+  <h2 class="titulo-seccion">App en tu celular</h2>
+  <div class="lista-tarjeta"><div class="fila-enlace" style="flex-wrap:wrap">
+    <span class="fila-txt"><b>Instala SIGO como aplicación</b><span id="instalar-txt">Queda un ícono en tu pantalla de inicio y se abre sin la barra del navegador.</span></span>
+    <button type="button" class="btn" id="instalar-btn">Instalar</button>
+  </div></div>
+</section>
+<section class="mas-grupo">
+  <h2 class="titulo-seccion">Tu cuenta</h2>
+  <div class="lista-tarjeta">
+    <div class="fila-enlace"><span class="fila-ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:"cuenta"|safe }}</svg></span>
+      <span class="fila-txt"><b>{% if empleado_actual and empleado_actual.nombre_completo %}{{ empleado_actual.nombre_completo }}{% else %}{{ user|usuario }}{% endif %}</b><span>{{ user.email }}</span></span></div>
+    {% if user.is_staff %}<a class="fila-enlace" href="{% url 'password_change' %}"><span class="fila-ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:"config"|safe }}</svg></span><span class="fila-txt"><b>Cambiar contraseña</b></span><span class="fila-flecha" aria-hidden="true">›</span></a>{% endif %}
+    <form method="post" action="{% url 'logout' %}" class="fila-enlace">{% csrf_token %}<button class="fila-salir">Salir del sistema</button></form>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  var sec = document.getElementById('instalar-app'), btn = document.getElementById('instalar-btn'), txt = document.getElementById('instalar-txt'), evento = null;
+  var instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (instalada) return;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evento = e; sec.hidden = false; });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    sec.hidden = false; btn.hidden = true;
+    txt.textContent = 'En Safari toca Compartir y luego «Agregar a pantalla de inicio».';
+  }
+  btn.addEventListener('click', function () {
+    if (!evento) return;
+    evento.prompt();
+    evento.userChoice.then(function () { sec.hidden = true; evento = null; });
+  });
+})();
+</script>{% endblock %}

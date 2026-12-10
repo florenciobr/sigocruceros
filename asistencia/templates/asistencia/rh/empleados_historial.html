@@ -1,0 +1,10 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Cargar historial de personal{% endblock %}
+{% block contenido %}
+<h1>Cargar historial de personal</h1>
+<p class="sub">Sube la hoja «Solicitud de alta de personal» de Contabilidad. Quien ya está en SIGO no se toca; quien no está se agrega <b>como baja</b> para conservar su historial (no checa asistencia, no tiene usuario y no aparece en el planning ni en los reportes). Antes de guardar verás la lista.</p>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  {% include "asistencia/_form.html" %}
+  <button class="btn">Revisar archivo</button>
+</form>
+{% endblock %}

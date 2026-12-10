@@ -1,0 +1,38 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}{% if nuevo %}Alta de empleado{% else %}{{ emp.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+<h1>{% if nuevo %}Alta de empleado{% else %}{{ emp.nombre }}{% endif %}</h1>{% if not nuevo and emp.nombre_completo %}<p class="sub"><b>{{ emp.nombre_completo }}</b> · ID {{ emp.numero }}</p>{% endif %}
+{% if not nuevo %}<p><a class="btn sec chico" href="{% url 'expediente' emp.pk %}">Expediente (documentos){% if emp.documentos.exists %} · {{ emp.documentos.count }}{% endif %}</a></p>{% endif %}
+<p class="sub">{% if nuevo %}Se crea su usuario para entrar al sistema con su correo empresarial.{% else %}{{ emp.nombre_completo }} · usuario: {{ emp.usuario.username|default:"(sin usuario)" }}{% endif %}</p>
+<form method="post" class="card">{% csrf_token %}
+  {% if saldo %}<div class="card small" style="background:var(--espuma);border:0">Vacaciones: periodo vigente <b>{{ saldo.periodo.anio }}º año</b> con <b>{{ saldo.periodo.dias }} días</b> según la LFT · le quedan <b>{{ saldo.disponibles }}</b>{% if saldo.proxima %} · próximos {{ saldo.proxima.dias }} días el {{ saldo.proxima.fecha|date:"d/m/Y" }}{% endif %}.
+  Si cambias «días que le quedan», ese número pasa a ser su saldo de hoy.</div>{% endif %}
+  {% if lectura %}<ul class="msgs"><li class="info">Solo consulta: Contabilidad puede ver los datos, pero no modificarlos.</li></ul>{% endif %}
+  {% if form.non_field_errors %}<ul class="msgs">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for titulo, campos in form.secciones %}
+  <h2 class="seccion-form">{{ titulo }}</h2>
+  <div class="grid2">{% for f in campos %}{% include "asistencia/_campo.html" %}{% endfor %}</div>
+  {% endfor %}
+  {% for c, ops in sugerencias.items %}<datalist id="sug-{{ c }}">{% for o in ops %}<option value="{{ o }}">{% endfor %}</datalist>{% endfor %}
+  {% if nuevo %}<div class="campo check"><label><input type="checkbox" name="enviar_acceso" value="1" checked> Enviarle sus datos de acceso por correo</label></div>{% endif %}
+  <div class="acciones">{% if not lectura %}<button class="btn">Guardar</button>{% endif %}<a class="btn sec" href="{% url 'empleados' %}">{% if lectura %}Volver{% else %}Cancelar{% endif %}</a></div>
+</form>
+{% if emp and not lectura %}
+<div class="card"><h2 style="margin-top:0">Acceso</h2>
+<form method="post" action="{% url 'empleado_password' emp.pk %}" class="acciones">{% csrf_token %}
+  <label style="font-weight:400;display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="enviar" value="1" checked style="width:auto"> enviar por correo</label>
+  <button class="btn sec">Generar nueva contraseña</button></form>
+<p class="muted small">Ver sus <a href="{% url 'vacaciones_empleado' emp.pk %}">vacaciones</a>. Ver su asistencia: <a href="{% url 'historial_empleado' %}?empleado={{ emp.pk }}">historial del empleado</a>.</p>
+{% if emp.activo and user.is_superuser %}<a class="btn peligro chico" href="{% url 'empleado_baja' emp.pk %}">Dar de baja</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+(function(){var t=document.getElementById('id_tipo_horario');if(!t)return;
+function upd(){var g=document.getElementById('id_grupo_rotacion').closest('.campo');var h=document.getElementById('id_horario_fijo').closest('.campo');
+g.style.display=t.value==='ROTATIVO'?'':'none';h.style.display=t.value==='ROTATIVO'?'none':'';}
+t.addEventListener('change',upd);upd();
+var n=document.getElementById('id_nombre'),e=document.getElementById('id_email'),dom='{{ dominio_correo }}',auto=!e.value;
+n.addEventListener('input',function(){if(!auto)return;var b=n.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'.').replace(/[^a-z0-9._-]/g,'');e.value=b?b+'@'+dom:'';});
+e.addEventListener('input',function(){auto=false;});})();
+</script>{% endblock %}

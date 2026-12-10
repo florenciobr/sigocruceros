@@ -1,0 +1,41 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Pedidos de comida{% endblock %}
+{% block contenido %}
+<h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='pedidos' %}
+<div class="acciones" style="justify-content:space-between"><div><h2 style="margin:0">{% if es_hoy %}Hoy, {% endif %}{{ fecha|dia }} {{ fecha|fecha_corta }}</h2>
+<p class="small muted" style="margin:.2rem 0 0">{% if not dia_comedor %}El comedor no funciona en fin de semana.{% elif abierto %}Los empleados pueden pedir hasta el {{ limite|date:"d/m" }} a las {{ limite|hm }}{% else %}Pedidos cerrados (límite {{ limite|date:"d/m" }} {{ limite|hm }}); solo un administrador puede modificarlos.{% endif %}</p></div>
+<div class="acciones"><a class="btn sec chico" href="?fecha={{ ayer|date:'Y-m-d' }}">← Día anterior</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?fecha={{ manana|date:'Y-m-d' }}">Día siguiente →</a>
+{% if activos %}<a class="btn chico" href="{% url 'reporte_comedor' %}?tipo=dia&fecha={{ fecha|date:'Y-m-d' }}&excel=1">Excel para el comedor</a>{% endif %}</div></div>
+<div class="kpis" style="margin-top:1rem">
+  <div class="kpi"><b>{{ activos|length }}</b><span>comidas pedidas</span></div>
+  <div class="kpi" style="grid-column:span 2"><b style="font-size:1.05rem">{% if menu %}{{ menu.platillos|join:" · " }}{% else %}Sin menú{% endif %}</b><span>{% if menu %}Guarniciones: {{ menu.guarniciones|join:" · "|default:"—" }}{% else %}<a href="{% url 'menu_semanal' %}?semana={{ fecha|date:'Y-m-d' }}">Capturar menú</a>{% endif %}</span></div>
+</div>
+<div class="tabla-wrap"><table>
+<thead><tr><th>#</th><th>Empleado</th><th>Plato</th><th>Guarnición 1</th><th>Guarnición 2</th><th>Tipo</th><th>Pedido por</th><th></th></tr></thead>
+<tbody>{% for p in activos %}<tr>
+<td>{{ forloop.counter }}</td><td>{{ p.empleado.nombre }}<div class="muted small">{{ p.empleado.nombre_completo }}</div></td>
+<td><b>{{ p.platillo }}</b></td><td>{{ p.guarnicion1 }}</td><td>{{ p.guarnicion2 }}</td>
+<td>{% if p.extra %}<span class="tag azul">Extra</span>{% else %}Normal{% endif %}</td>
+<td class="small">{% if p.creado_por_id == p.empleado.usuario_id %}El empleado{% else %}{{ p.creado_por|usuario }}{% endif %} · {{ p.creado|date:"d/m H:i" }}{% if p.nota %}<div>{{ p.nota }}</div>{% endif %}</td>
+<td><form method="post" action="{% url 'cancelar_comida_rh' p.pk %}" onsubmit="return confirm('¿Cancelar este pedido?')">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form></td>
+</tr>{% empty %}<tr><td colspan="8" class="muted">Nadie ha pedido comida este día.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if menu %}
+<h2>Registrar comida (administrador)</h2>
+<form method="post" class="card acciones">{% csrf_token %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <select name="empleado" required style="max-width:280px"><option value="">— Empleado —</option>
+  {% for e in empleados %}<option value="{{ e.pk }}">{{ e.nombre }} · {{ e.nombre_completo }}{% if e.pk in con_pedido %} (ya tiene){% endif %}</option>{% endfor %}</select>
+  <select name="platillo" required style="max-width:180px">{% for p in menu.platillos %}<option>{{ p }}</option>{% endfor %}</select>
+  <select name="guarnicion1" style="max-width:170px"><option value="">Guarnición 1: ninguna</option>{% for g in menu.guarniciones %}<option>{{ g }}</option>{% endfor %}</select>
+  <select name="guarnicion2" style="max-width:170px"><option value="">Guarnición 2: ninguna</option>{% for g in menu.guarniciones %}<option>{{ g }}</option>{% endfor %}</select>
+  <label style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0"><input type="checkbox" name="extra" value="1" style="width:auto"> Comida extra (${{ cfg.comida_precio_extra }})</label>
+  <input type="text" name="nota" placeholder="Nota (opcional)" style="max-width:240px">
+  <button class="btn">Registrar</button>
+  <span class="small muted">Si el empleado ya tiene comida (y no marcas «extra»), se cambia su elección; eso puedes hacerlo aun fuera de tiempo. Las comidas extra se anotan con anticipación (hasta la hora límite); para anotar varios días a la vez usa <a href="{% url 'pedidos_semana' %}">Anotar por semana</a>.</span>
+</form>{% endif %}
+
+{% if cancelados %}<h2>Cancelados</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Empleado</th><th>Tipo</th><th>Cancelado por</th></tr></thead><tbody>
+{% for p in cancelados %}<tr><td>{{ p.empleado.nombre }}<div class="muted small">{{ p.empleado.nombre_completo }}</div></td><td>{% if p.extra %}Extra{% else %}Normal{% endif %}</td><td class="small">{{ p.cancelado_por|usuario }} · {{ p.cancelado_en|date:"d/m H:i" }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

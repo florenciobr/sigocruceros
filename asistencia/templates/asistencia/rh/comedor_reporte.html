@@ -1,0 +1,44 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Reporte para el comedor{% endblock %}
+{% block contenido %}
+<h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='reporte' %}
+<div class="chips">
+  <a href="?tipo=dia&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'dia' %}class="on"{% endif %}>Día</a>
+  <a href="?tipo=semana&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'semana' %}class="on"{% endif %}>Semana</a>
+  <a href="?tipo=quincena&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'quincena' %}class="on"{% endif %}>Quincena</a>
+  <a href="?tipo=mes&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'mes' %}class="on"{% endif %}>Mes</a>
+</div>
+<form class="filtros" method="get">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
+  {% if tipo == 'rango' %}
+  <div class="campo"><label>Desde</label><input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></div>
+  <div class="campo"><label>Hasta</label><input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></div>
+  {% else %}<div class="campo"><label>Fecha</label><input type="date" name="fecha" value="{{ ref|date:'Y-m-d' }}" onchange="this.form.submit()"></div>{% endif %}
+  {% if ant %}<a class="btn sec" href="?tipo={{ tipo }}&fecha={{ ant|date:'Y-m-d' }}">← Anterior</a><a class="btn sec" href="?tipo={{ tipo }}&fecha={{ sig|date:'Y-m-d' }}">Siguiente →</a>{% endif %}
+  <a class="btn" href="?{{ query }}&excel=1">Descargar Excel</a>
+</form>
+<p class="sub">{% if desde == hasta %}{{ desde|dia }} {{ desde|date:"d/m/Y" }}{% else %}Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% endif %} · <b>{{ total }}</b> comida{{ total|pluralize }}</p>
+
+{% for s in semanas %}
+<div class="tabla-wrap" style="margin-bottom:1.2rem"><table class="hoja-comedor">
+<thead>
+  <tr><th rowspan="3" class="nombre-col">Nombre</th>{% for d in s.dias %}<th colspan="3" class="dia">{{ d|dia|upper }}</th>{% endfor %}</tr>
+  <tr>{% for d in s.dias %}<th colspan="3" class="dia fecha">{{ d|date:"j-M-Y" }}</th>{% endfor %}</tr>
+  <tr>{% for d in s.dias %}<th class="sub inicio">Plato</th><th class="sub">Guarnición 1</th><th class="sub">Guarnición 2</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for f in s.filas %}<tr>
+  <td class="nombre-col{% if f.extra %} extra{% endif %}">{{ f.etiqueta }}</td>
+  {% for p in f.celdas %}<td class="inicio {% if p %}con{% endif %}">{{ p.platillo|default:"" }}</td><td class="{% if p %}con{% endif %}">{{ p.guarnicion1|default:"" }}</td><td class="{% if p %}con{% endif %}">{{ p.guarnicion2|default:"" }}</td>{% endfor %}
+</tr>{% endfor %}
+</tbody>
+<tfoot>
+  <tr><td class="nombre-col">Total</td>{% for c in s.conteos %}<td colspan="3" class="inicio"><b>{{ c.total }}</b> comida{{ c.total|pluralize }}</td>{% endfor %}</tr>
+  <tr><td class="nombre-col">Resumen</td>{% for c in s.conteos %}<td colspan="3" class="inicio small">
+    {% for n, v in c.platillos.items %}<div><b>{{ v }}</b> {{ n }}</div>{% endfor %}
+    {% if c.guarniciones %}<div class="muted" style="margin-top:.2rem">{% for n, v in c.guarniciones.items %}{{ n }}: {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+  </td>{% endfor %}</tr>
+</tfoot>
+</table></div>
+{% empty %}<div class="card muted">No hay menú ni pedidos en este periodo.</div>{% endfor %}
+{% endblock %}

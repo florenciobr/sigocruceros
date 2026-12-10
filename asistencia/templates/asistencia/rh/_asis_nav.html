@@ -1,0 +1,6 @@
+<div class="chips" style="margin-bottom:1rem">
+  <a href="{% url 'asistencia_mensual' %}" {% if sec == 'mensual' %}class="on"{% endif %}>Mensual / quincenal</a>
+  {% if user.is_staff %}<a href="{% url 'historial_empleado' %}" {% if sec == 'historial' %}class="on"{% endif %}>Historial por empleado</a>{% endif %}
+  <a href="{% url 'reporte_detalle' %}" {% if sec == 'detalle' %}class="on"{% endif %}>{% if user.is_staff %}Detalle de horas y pausas{% else %}Por día{% endif %}</a>
+  {% if user.is_staff %}<a href="{% url 'dias_libres' %}" {% if sec == 'libres' %}class="on"{% endif %}>Días libres y festivos</a>{% endif %}
+</div>

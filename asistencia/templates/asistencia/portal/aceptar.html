@@ -1,0 +1,13 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Aviso de privacidad y términos{% endblock %}
+{% block contenido %}
+<h1>Aviso de privacidad y términos de uso</h1>
+<p class="sub">Versión {{ cfg.documentos_version }}.{% if ya %} Aceptaste esta versión el {{ ya.fecha|date:"d/m/Y H:i" }}.{% endif %}</p>
+<div class="card"><h2 style="margin-top:0">Aviso de privacidad</h2><div class="small">{{ cfg.aviso_privacidad|linebreaks }}</div></div>
+<div class="card"><h2 style="margin-top:0">Términos de uso y acuerdo de registro de jornada</h2><div class="small">{{ cfg.terminos_uso|linebreaks }}</div></div>
+{% if not ya %}<form method="post" class="card">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<label><input type="checkbox" name="acepto" value="1" required> He leído y acepto el aviso de privacidad y los términos de uso, incluido el registro electrónico de mi jornada.</label><br><br>
+<label><input type="checkbox" name="biometria" value="1"> Doy mi consentimiento expreso para que mi huella o rostro se use en el reloj checador solo para identificarme (opcional; puedo revocarlo).</label><br><br>
+<button class="btn">Aceptar y continuar</button> <a class="btn sec" href="{% url 'logout' %}">Salir</a>
+</form>{% endif %}
+{% endblock %}

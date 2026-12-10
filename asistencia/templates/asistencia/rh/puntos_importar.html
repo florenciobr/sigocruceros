@@ -1,0 +1,34 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Importar puntos{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Importar puntos de venta desde Excel</h1>
+<p class="sub">Primera celda con la fecha (p. ej. <b>1-Dec</b>), luego los nombres de los agentes, <b>RESA</b> y <b>TOTAL</b>. Abajo, una fila por concepto: CONTRATOS, CABINAS, PUNTOS/CONTRATO, AD, PUNTOS AD, ETAPA 4, PUNTOS E4. Puede traer varios días en la misma hoja o en varias hojas.</p></div>
+<div class="acciones"><a class="btn sec chico" href="{% url 'puntos_equipo' %}">← Puntos de venta</a></div></div>
+
+<div class="card"><b>Plantilla del mes</b>
+<p class="small" style="margin:.3rem 0 .6rem">Descárgala ya armada: un bloque por día con los agentes del mes, RESA y TOTAL, y lo que ya esté capturado. Llénala y súbela aquí. Los días en blanco no se tocan.</p>
+<form method="get" action="{% url 'plantilla_puntos' %}" class="acciones"><input type="month" name="mes" value="{{ hoy|date:'Y-m' }}" style="width:auto"><button class="btn chico">Descargar plantilla</button></form></div>
+
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+<div class="grid2"><div class="campo"><label>Archivo de Excel</label><input type="file" name="archivo" accept=".xlsx,.xlsm" required></div>
+<div class="campo"><label>Año (si la fecha no lo trae)</label><input type="number" name="anio" value="{{ anio }}" style="width:7em"></div></div>
+<button class="btn">Revisar archivo</button>
+</form>
+
+{% if an %}
+<div class="card">
+<h2 style="margin-top:0">Vista previa</h2>
+{% if an.desconocidos %}<p style="color:#b00">No encontré en el sistema: <b>{{ an.desconocidos|join:", " }}</b>. Esas columnas no se importan (revisa el nombre o el alias del empleado).</p>{% endif %}
+{% for a in an.avisos %}<p class="small" style="color:#b06b00">⚠ {{ a }}</p>{% endfor %}
+{% for fecha, filas in por_fecha %}
+<h3>{{ fecha|date:"l d/m/Y" }}</h3>
+<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Agente</th>{% for e in etiquetas %}<th class="num">{{ e }}</th>{% endfor %}</tr></thead><tbody>
+{% for f, vals in filas %}<tr><td>{% if f.es_resa %}<b>RESA</b>{% else %}{{ f.empleado.nombre }}{% endif %}</td>{% for v in vals %}<td class="num">{{ v|default:"0" }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% endfor %}
+{% if an.filas %}<form method="post">{% csrf_token %}<input type="hidden" name="anio" value="{{ anio }}">
+<p class="small muted">Al guardar se reemplazan los puntos de esos días para esos agentes (lo que tengan capturado se sobrescribe con lo del archivo).</p>
+<button class="btn" name="accion" value="guardar">Guardar puntos</button></form>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

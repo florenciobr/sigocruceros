@@ -1,0 +1,75 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Puntos de venta{% endblock %}
+{% block main_class %}ancho{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Puntos de venta · {{ titulo }}</h1>
+<p class="sub">{% if es_admin %}Como administrador puedes modificar todo, de cualquier mes.{% else %}Puedes corregir los puntos de todos los agentes y la columna RESA del mes en curso.{% endif %}</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}&vista={{ vista }}">← {{ anterior|date:'M'|lower }}</a><a class="btn sec chico" href="?vista={{ vista }}">Este mes</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}&vista={{ vista }}">{{ siguiente|date:'M'|lower }} →</a>
+<a class="btn chico" href="?mes={{ ini|date:'Y-m' }}&excel=1">Excel del mes</a></div></div>
+
+{% include "asistencia/_meta_global.html" %}
+<nav class="chips"><a href="?mes={{ ini|date:'Y-m' }}&dia={{ dia|date:'Y-m-d' }}&vista=dia" {% if vista == 'dia' %}class="on"{% endif %}>Por día</a><a href="?mes={{ ini|date:'Y-m' }}&vista=mes" {% if vista == 'mes' %}class="on"{% endif %}>Total del mes</a><a href="?mes={{ ini|date:'Y-m' }}&vista=metas" {% if vista == 'metas' %}class="on"{% endif %}>Metas</a>{% if puede_cierre %}<a href="{% url 'cierre_diario' %}">Cierre del día</a><a href="{% url 'importar_puntos' %}">Importar Excel</a><a href="{% url 'plantilla_puntos' %}?mes={{ ini|date:'Y-m' }}">Plantilla del mes</a>{% endif %}</nav>
+
+{% if vista == 'metas' %}
+<div class="grid2" style="align-items:start">
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="accion" value="metas"><input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}">
+  <h2 style="margin-top:0">Metas de {{ titulo|lower }}</h2>
+  <p class="small muted">Puntos del mes = puntos/contrato + puntos AD + puntos E4. {% if metas.heredada %}Este mes usa las metas del mes anterior hasta que las cambies.{% endif %}</p>
+  <div class="grid2">
+    <div class="campo"><label>Más de 1 año</label><input type="number" step="0.01" min="0" name="meta_anio" value="{{ metas.anio|num }}" {% if not metas.puede %}disabled{% endif %}></div>
+    <div class="campo"><label>De 6 a 12 meses</label><input type="number" step="0.01" min="0" name="meta_semestre" value="{{ metas.semestre|num }}" {% if not metas.puede %}disabled{% endif %}></div>
+  </div>
+  <p class="small muted">Menos de 6 meses: sin meta.</p>
+  <div class="campo"><label>Meta global del equipo (todos los agentes + RESA)</label><input type="number" step="0.01" min="0" name="meta_global" value="{{ global.meta|num:'' }}" placeholder="Sin meta global" {% if not metas.puede %}disabled{% endif %}></div>
+  {% if metas.puede %}<button class="btn">Guardar metas</button>{% endif %}
+  {% if metas.registro and metas.registro.actualizado_por %}<p class="small muted" style="margin-bottom:0">Última modificación: {{ metas.registro.actualizado|date:"d/m/Y H:i" }}.</p>{% endif %}
+</form>
+<div class="card"><h2 style="margin-top:0">Cómo se agrupan</h2>
+<p class="small">La antigüedad se cuenta por mes: si el agente entró <b>del 1 al 10</b>, su mes de ingreso cuenta completo; si entró <b>después del 10</b>, empieza a contar el mes siguiente. Así, quien entró el 5 de junio cumple 6 meses en diciembre; quien entró el 15 de junio, en enero.</p>
+<div class="kpis" style="margin:0"><div class="kpi"><b>{{ metas.cumplen }} / {{ metas.con_meta }}</b><span>ya cumplieron su meta</span></div></div></div>
+</div>
+{% for nombre, filas in metas.grupos %}{% if filas %}
+<h3>{{ nombre }}</h3>
+<div class="tabla-wrap"><table class="metas">
+<thead><tr><th>Agente</th><th>Ingreso</th><th class="num">Contratos</th><th class="num">Puntos</th>{% if filas.0.meta %}<th class="num">Meta</th><th class="num">Faltan</th><th style="min-width:180px">Avance</th>{% endif %}</tr></thead>
+<tbody>{% for a in filas %}<tr>
+<td><b>{{ a.empleado.nombre }}</b><div class="muted small">{{ a.empleado.nombre_completo }}</div></td>
+<td class="t">{{ a.empleado.fecha_alta|date:"d/m/Y" }}</td>
+<td class="num">{{ a.contratos }}</td>
+<td class="num"><b>{{ a.puntos|num }}</b></td>
+{% if a.meta %}<td class="num">{{ a.meta|num }}</td><td class="num">{% if a.cumplida %}<span class="tag verde">¡Cumplida!</span>{% else %}{{ a.faltan|num }}{% endif %}</td>
+<td><div class="barra-meta"><span style="width:{% if a.porcentaje > 100 %}100{% else %}{{ a.porcentaje }}{% endif %}%" class="{% if a.cumplida %}ok{% endif %}"></span></div><span class="small muted">{{ a.porcentaje }} %</span></td>{% endif %}
+</tr>{% endfor %}</tbody></table></div>
+{% endif %}{% endfor %}
+
+{% elif vista == 'mes' %}
+<h2>Total de {{ titulo|lower }}</h2>
+<div class="tabla-wrap"><table class="bloque-pt">
+<thead><tr><th class="campo">{{ titulo }}</th>{% for a in periodo.agentes %}<th title="{{ a.nombre_completo }}">{{ a.nombre|upper }}</th>{% endfor %}<th class="resa">RESA</th><th class="total">TOTAL</th></tr></thead>
+<tbody>{% for campo, etiqueta, vals, resa, total in periodo.filas %}<tr><td class="campo">{{ etiqueta|upper }}</td>{% for a, v in vals %}<td>{{ v|num }}</td>{% endfor %}<td class="resa">{{ resa|num }}</td><td class="total">{{ total|num }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>TOTAL por día</h2>
+<div class="tabla-wrap"><table class="puntos">
+<thead><tr><th>Día</th>{% for campo, etiqueta, vals, resa, total in periodo.filas %}<th class="num">{{ etiqueta }}</th>{% endfor %}</tr></thead>
+<tbody>{% for b in dias %}{% if b.total.contratos or b.total.cabinas or b.total.puntos_contrato or b.total.ad or b.total.puntos_ad or b.total.etapa4 or b.total.puntos_e4 %}<tr>
+<td class="t"><a href="?mes={{ ini|date:'Y-m' }}&dia={{ b.fecha|date:'Y-m-d' }}">{{ b.fecha|dia_corto }} {{ b.fecha|date:"d" }}</a></td>
+{% for campo, etiqueta, vals, resa, total in b.filas %}<td class="num">{{ total|num }}</td>{% endfor %}</tr>{% endif %}{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="acciones" style="margin:.6rem 0">
+{% if dia_ant %}<a class="btn sec chico" href="?mes={{ ini|date:'Y-m' }}&dia={{ dia_ant|date:'Y-m-d' }}">← {{ dia_ant|date:"d" }}</a>{% endif %}
+<form method="get" class="inline"><input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="date" name="dia" value="{{ dia|date:'Y-m-d' }}" min="{{ ini|date:'Y-m-d' }}" max="{{ fin|date:'Y-m-d' }}" onchange="this.form.submit()" style="width:auto"></form>
+{% if dia_sig %}<a class="btn sec chico" href="?mes={{ ini|date:'Y-m' }}&dia={{ dia_sig|date:'Y-m-d' }}">{{ dia_sig|date:"d" }} →</a>{% endif %}
+</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="dia" value="{{ dia|date:'Y-m-d' }}">
+<div class="tabla-wrap"><table class="bloque-pt">
+<thead><tr><th class="campo" style="color:#c00000">{{ dia|date:"j" }}-{{ dia|date:"M"|lower }} · {{ dia|dia }}</th>{% for a in bloque.agentes %}<th title="{{ a.nombre_completo }}">{{ a.nombre|upper }}</th>{% endfor %}<th class="resa">RESA</th><th class="total">TOTAL</th></tr></thead>
+<tbody>{% for campo, etiqueta, vals, resa, total in bloque.filas %}<tr><td class="campo">{{ etiqueta|upper }}</td>
+{% for a, v in vals %}<td>{% if puede|get:a.id %}<input class="pt" type="number" min="0" step="{% if campo in decimales %}0.01{% else %}1{% endif %}" name="e{{ a.id }}-{{ campo }}" value="{{ v|num:'' }}" placeholder="0">{% else %}{{ v|num }}{% endif %}</td>{% endfor %}
+<td class="resa">{% if puede_resa %}<input class="pt" type="number" min="0" step="{% if campo in decimales %}0.01{% else %}1{% endif %}" name="resa-{{ campo }}" value="{{ resa|num:'' }}" placeholder="0">{% else %}{{ resa|num }}{% endif %}</td>
+<td class="total">{{ total|num }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if puede_resa %}<div class="acciones barra-guardar"><button class="btn">Guardar {{ dia|date:"d/m" }}</button></div>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

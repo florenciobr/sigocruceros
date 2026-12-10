@@ -1,0 +1,27 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Configuración{% endblock %}
+{% block contenido %}
+<h1>Configuración</h1><p class="sub">Reglas de retardos, bonos, pausas y rotación. · <a href="{% url 'bitacora' %}">Bitácora de cambios</a> · <a href="{% url 'aceptaciones' %}">Aceptación del aviso</a>{% if user.is_superuser %} · <a href="{% url 'respaldos' %}">Respaldos</a>{% endif %}</p>
+<div class="card" style="border-left:4px solid {% if ips %}var(--electric){% else %}#b00{% endif %}"><h2 style="margin-top:0">Checar solo desde la oficina</h2>
+{% if ips %}<p class="small">Solo se puede checar desde la computadora en estas redes: <b>{{ ips|linebreaksbr }}</b>. Tu IP pública ahora es <b>{{ mi_ip }}</b>.</p>
+{% else %}<p class="small" style="color:#b00"><b>Sin restricción:</b> hoy se puede checar desde cualquier lugar. Abre esta página <b>desde una computadora de la oficina</b> y presiona el botón para permitir solo esa red.</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="agregar_ip"><button class="btn sec chico">Permitir checar desde esta red ({{ mi_ip }})</button></form></div>
+<form method="post" class="card">{% csrf_token %}<div class="grid2">{% include "asistencia/_form.html" %}</div><button class="btn">Guardar</button></form>
+<div class="card"><h2 style="margin-top:0">Envío de correos (códigos)</h2>
+<p class="small">Método activo: <b>{{ metodo_correo }}</b></p>
+<form method="post" action="{% url 'correo_prueba' %}" class="acciones">{% csrf_token %}
+  <input type="email" name="destino" value="{{ user.email }}" style="max-width:320px" required>
+  <button class="btn sec">Enviar correo de prueba</button></form></div>
+<div class="card" id="administradores"><h2 style="margin-top:0">Administradores</h2>
+<p class="small">Tienen acceso a todo el sistema. Los que no tienen ficha de empleado no registran asistencia.</p>
+<div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Correo (usuario)</th><th>Asistencia</th><th>Último acceso</th><th></th></tr></thead><tbody>
+{% for a in admins %}<tr><td><b>{{ a.get_full_name|default:a.username }}</b></td><td>{{ a.email }}</td>
+<td>{% if a.empleado %}Sí · {{ a.empleado.nombre }}{% else %}<span class="muted">No checa</span>{% endif %}</td>
+<td class="small">{% if a.last_login %}{{ a.last_login|date:"d/m/Y H:i" }}{% else %}<span class="tag ambar">Nunca ha entrado</span>{% endif %}</td>
+<td>{% if a.pk != user.pk %}<form method="post" action="{% url 'admin_enviar_acceso' a.pk %}" class="inline">{% csrf_token %}<button class="btn sec chico">Enviar acceso</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card"><h2 style="margin-top:0">Arrancar de cero</h2>
+<p class="small">Borra checadas y códigos de asistencia hasta una fecha, con respaldo previo. Conserva vacaciones, empleados, planeación, comedor y puntos.</p>
+<a class="btn sec" href="{% url 'depurar_registros' %}">Depurar registros de asistencia</a></div>
+<p class="muted small">Administración técnica avanzada: <a href="{% url 'admin:index' %}">{% url 'admin:index' %}</a></p>
+{% endblock %}

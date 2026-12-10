@@ -1,0 +1,107 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Dirección{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between;margin-bottom:1rem">
+  <div><h1>Dirección</h1>
+  <p class="sub" style="margin:0">{{ hoy|dia }} {{ hoy|fecha_corta }} · actualizado a las {{ ahora|time:"H:i" }} · tope legal: {{ tope_hoy }} h por semana{% if tope_enero %} ({{ tope_enero }} h desde el 1 de enero){% endif %}</p></div>
+  <div class="acciones"><a class="btn sec chico" href="?actualizar=1" title="Los números se guardan 3 minutos; esto los recalcula ya">Actualizar</a>
+  <a class="btn sec chico" href="{% url 'tablero' %}">Detalle de hoy</a>
+  <form method="post" action="{% url 'direccion_correo_prueba' %}" class="inline">{% csrf_token %}<button class="btn sec chico" title="Te envía este panel por correo">Enviarme el resumen</button></form></div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><b>{{ resumen.presentes }}<small class="muted"> / {{ resumen.programados }}</small></b><span>llegaron hoy</span></div>
+  <div class="kpi {% if resumen.retardos %}alerta{% endif %}"><b>{{ resumen.retardos }}</b><span>retardos hoy</span></div>
+  <div class="kpi"><b>{{ ventas.hoy_total|num }}</b><span>puntos hoy</span></div>
+  <div class="kpi"><b>{{ ventas.mes_total|num }}</b><span>puntos en {{ ventas.mes_nombre }}</span></div>
+  <div class="kpi {% if plan_excedidas %}alerta{% endif %}"><b>{{ plan_excedidas|length }}</b><span>semanas planeadas sobre el tope</span></div>
+  <div class="kpi {% if firmas %}alerta{% endif %}"><b>{{ firmas|length }}</b><span>sin aceptar el aviso</span></div>
+</div>
+{% if avisos %}<h2 class="titulo-seccion">Atención hoy · {{ avisos|length }}</h2>
+<div class="avisos">{% for a in avisos %}<a class="aviso" href="{{ a.url }}"><span class="a-ico {{ a.color }}">{{ a.ico }}</span><span class="a-txt"><b>{{ a.titulo }}</b><span>{{ a.txt }}</span></span><span class="fila-flecha" aria-hidden="true">›</span></a>{% endfor %}</div>{% endif %}
+
+{% include "asistencia/rh/_linea_dia.html" %}
+{% include "asistencia/rh/_detalle_dia.html" %}
+
+<h2 class="titulo-seccion" id="ventas">Ventas de {{ ventas.mes_nombre }}</h2>
+<div class="card dir-resumen">
+  <div><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta</div>
+  {% if ventas.global.meta %}<div class="dir-barra" role="img" aria-label="Equipo: {{ ventas.global.porcentaje }}% de la meta global"><span style="width:{% if ventas.global.porcentaje > 100 %}100{% else %}{{ ventas.global.porcentaje }}{% endif %}%"></span></div>
+  <div class="small muted">Meta global del equipo: {{ ventas.global.meta|num }} puntos · {{ ventas.global.porcentaje }}%{% if ventas.global.faltan %} · faltan {{ ventas.global.faltan|num }}{% endif %}</div>{% endif %}
+</div>
+<div class="tabla-wrap"><table class="dir-tabla">
+<thead><tr><th>Agente</th><th class="num">Hoy</th><th class="num">Mes</th><th class="num">Meta</th><th>Avance</th><th class="num">Contratos</th></tr></thead>
+<tbody>{% for f in ventas.filas %}<tr>
+  <td><b>{{ f.empleado.nombre }}</b></td>
+  <td class="num">{{ f.hoy|num:"—" }}</td>
+  <td class="num"><b>{{ f.mes|num }}</b></td>
+  <td class="num">{{ f.meta|num:"—" }}</td>
+  <td>{% if f.porcentaje is not None %}<div class="dir-mini {% if f.porcentaje >= 100 %}ok{% endif %}"><span style="width:{% if f.porcentaje > 100 %}100{% else %}{{ f.porcentaje }}{% endif %}%"></span></div><span class="small">{{ f.porcentaje }}%</span>{% else %}<span class="small muted" title="Menos de 6 meses: todavía no tiene meta">Nuevo</span>{% endif %}</td>
+  <td class="num">{{ f.contratos }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">Sin agentes con captura de puntos.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">«Nuevo»: menos de 6 meses, todavía sin meta. La forma de sumar los puntos del agente está por confirmarse; a los agentes solo se les muestra su meta.</p>
+
+<h2 class="titulo-seccion" id="cumplimiento">Cumplimiento de la jornada (reforma 2027)</h2>
+<div class="grid2">
+  <div class="card">
+    <b>Planning: semanas sobre el tope</b>
+    <p class="small muted" style="margin:.2rem 0 .6rem">Del {{ plan_desde|fecha_corta }} al {{ plan_hasta|fecha_corta }}. Cuenta las horas planeadas sin la comida (los descansos sí cuentan).</p>
+    {% if plan_excedidas %}<ul class="dir-lista">{% for s in plan_excedidas|slice:":12" %}<li><span><b>{{ s.empleado.nombre }}</b> · semana del {{ s.lunes|fecha_corta }}</span><span class="tag rojo">{{ s.horas }} · +{{ s.exceso }} sobre {{ s.tope }} h</span></li>{% endfor %}</ul>
+    {% if plan_excedidas|length > 12 %}<p class="small muted">Y {{ plan_excedidas|length|add:"-12" }} más.</p>{% endif %}
+    <a class="small" href="{% url 'planeacion' %}">Revisar el planning →</a>
+    {% else %}<p class="ok-txt">Ninguna semana planeada pasa el tope.</p>{% endif %}
+  </div>
+  <div class="card">
+    <b>Registrado este mes: semanas sobre el tope</b>
+    <p class="small muted" style="margin:.2rem 0 .6rem">Según las checadas reales (entrada a salida, menos la comida).</p>
+    {% if real_excedidas %}<ul class="dir-lista">{% for s in real_excedidas|slice:":8" %}<li><span><b>{{ s.empleado.nombre }}</b> · semana del {{ s.lunes|fecha_corta }}</span><span class="tag ambar">{{ s.horas }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="ok-txt">Nadie pasó el tope este mes.</p>{% endif %}
+  </div>
+  <div class="card">
+    <b>Aviso de privacidad sin aceptar · {{ firmas|length }} de {{ firmas_total }}</b>
+    <p class="small muted" style="margin:.2rem 0 .6rem">Versión vigente {{ firmas_version }}. El convenio de registro y el anexo de cuenta se firman en papel.</p>
+    {% if firmas %}<p class="small">{% for e in firmas %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% else %}<p class="ok-txt">Todos aceptaron.</p>{% endif %}
+    <a class="small" href="{% url 'aceptaciones' %}">Ver constancias →</a>
+  </div>
+  <div class="card">
+    <b>Registros capturados a mano este mes · {{ correcciones.total }}</b>
+    <p class="small muted" style="margin:.2rem 0 .6rem">Checadas que puso RH en lugar del Dahua o la computadora. Muchas correcciones debilitan el registro como prueba.</p>
+    {% if correcciones.por_empleado %}<ul class="dir-lista">{% for e, n in correcciones.por_empleado %}<li><span>{{ e.nombre }}</span><span class="tag gris">{{ n }}</span></li>{% endfor %}</ul>{% else %}<p class="ok-txt">Ninguno.</p>{% endif %}
+  </div>
+</div>
+
+<h2 class="titulo-seccion" id="tendencia">Tendencia del mes</h2>
+<div class="tabla-wrap"><table class="dir-tabla">
+<thead><tr><th></th><th class="num">Faltas</th><th class="num">Retardos</th><th class="num">De más de 25 min</th><th class="num">Horas efectivas por día</th></tr></thead>
+<tbody>
+{% with a=tendencia.actual b=tendencia.anterior %}
+<tr><td><b>{{ a.titulo }}</b></td><td class="num">{{ a.faltas }}</td><td class="num">{{ a.retardos }}</td><td class="num">{{ a.graves }}</td><td class="num">{{ a.horas_dia }}</td></tr>
+<tr class="muted"><td>{{ b.titulo }}</td><td class="num">{{ b.faltas }}</td><td class="num">{{ b.retardos }}</td><td class="num">{{ b.graves }}</td><td class="num">{{ b.horas_dia }}</td></tr>
+{% endwith %}
+</tbody></table></div>
+{% if tendencia.actual.semanas %}<div class="dir-semanas">{% for s in tendencia.actual.semanas %}
+  <div class="dir-semana"><span class="small muted">Semana del {{ s.lunes|fecha_corta }}</span><b>{{ s.promedio }}</b><span class="small muted">promedio por persona · tope {{ s.tope }} h</span></div>{% endfor %}</div>{% endif %}
+
+<h2 class="titulo-seccion" id="cobertura">Cobertura de la semana · agentes por hora de entrada</h2>
+<div class="acciones" style="margin-bottom:.6rem"><a class="btn sec chico" href="?semana={{ semana_ant|date:'Y-m-d' }}#cobertura">← Semana anterior</a>
+{% if not semana_es_actual %}<a class="btn sec chico" href="?#cobertura">Esta semana</a>{% endif %}
+<a class="btn sec chico" href="?semana={{ semana_sig|date:'Y-m-d' }}#cobertura">Semana siguiente →</a></div>
+<div class="tabla-wrap"><table class="dir-tabla dir-cob">
+<thead><tr><th>Entrada</th>{% for d in cobertura.dias %}<th class="c{% if d.fecha == hoy %} hoy{% endif %}">{{ d.dia }} {{ d.fecha.day }}</th>{% endfor %}</tr></thead>
+<tbody>{% for t in cobertura.turnos %}<tr><td><b>{{ t }}</b></td>{% for d in cobertura.dias %}<td class="c">{{ d.cuenta|index:forloop.parentloop.counter0|num }}</td>{% endfor %}</tr>{% endfor %}
+<tr class="total"><td><b>Total</b></td>{% for d in cobertura.dias %}<td class="c{% if d.total and d.total == cobertura.minimo %} bajo{% endif %}"><b>{{ d.total|num }}</b></td>{% endfor %}</tr></tbody></table></div>
+<p class="small muted">Solo agentes (sin supervisoras, administrativos, contador ni IT). En rojo, el día con menos agentes.</p>
+
+<h2 class="titulo-seccion" id="vacaciones">Vacaciones</h2>
+<div class="grid2">
+  <div class="card"><b>Salen en los próximos 15 días · {{ vacaciones.proximas|length }}</b>
+    {% if vacaciones.proximas %}<ul class="dir-lista">{% for v in vacaciones.proximas %}<li><span><b>{{ v.empleado.nombre }}</b></span><span class="small">{% if v.desde == v.hasta %}{{ v.desde|dia_corto }} {{ v.desde|fecha_corta }}{% else %}{{ v.desde|fecha_corta }} al {{ v.hasta|fecha_corta }}{% endif %} · {{ v.dias }} día{{ v.dias|pluralize }}</span></li>{% endfor %}</ul>{% else %}<p class="ok-txt">Nadie sale de vacaciones.</p>{% endif %}
+    {% if vacaciones.pendientes %}<a class="small" href="{% url 'vacaciones_rh' %}">{{ vacaciones.pendientes }} solicitud{{ vacaciones.pendientes|pluralize:"es" }} por aprobar →</a>{% endif %}
+  </div>
+  <div class="card"><b>Saldos negativos (adelantos) · {{ vacaciones.negativos|length }}</b>
+    <p class="small muted" style="margin:.2rem 0 .6rem">Días tomados por adelantado; se compensan en su aniversario.</p>
+    {% if vacaciones.negativos %}<ul class="dir-lista">{% for v in vacaciones.negativos %}<li><span>{{ v.empleado.nombre }}</span><span class="tag ambar">{{ v.dias }} días</span></li>{% endfor %}</ul>{% else %}<p class="ok-txt">Nadie tiene saldo negativo.</p>{% endif %}
+  </div>
+</div>
+<p class="small muted" style="margin-top:1.2rem">«Enviarme el resumen» manda este panel por correo{% if correos_resumen %} a {{ correos_resumen|join:", " }}{% endif %}. No se envía solo.</p>
+{% endblock %}

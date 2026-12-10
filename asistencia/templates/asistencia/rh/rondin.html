@@ -1,0 +1,23 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Rondín del comedor{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Rondín del comedor</h1>
+<p class="sub">Semana del {{ lunes|date:"d/m/Y" }}. Lunes a viernes 12:30 y 19:00 · sábado 13:00 y 18:00. A quien le toca lo ve en su Jornada y marca cada rondín cuando lo hace; si no pudo, un administrador lo marca aquí.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?semana={{ anterior|date:'Y-m-d' }}">← Semana anterior</a><a class="btn sec chico" href="?semana={{ siguiente|date:'Y-m-d' }}">Semana siguiente →</a></div></div>
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}">
+<table class="tabla"><thead><tr><th>Día</th><th>Le toca</th><th>Antes de la comida</th><th>Después de la comida</th></tr></thead><tbody>
+{% for d, r in filas %}<tr{% if d == hoy %} style="background:var(--ice)"{% endif %}><td><b>{{ d|date:"l d/m" }}</b></td>
+<td><select name="d{{ d|date:'Ymd' }}"><option value="">—</option>{% for e in empleados %}<option value="{{ e.pk }}" {% if r and r.empleado_id == e.pk %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></td>
+{% if r %}{% with h=r.horas %}<td>{{ h.0|time:"H:i" }} · {% if r.hecho_1 %}<span class="tag verde">hecho{% if r.hecho_1_por %} (marcado por {{ r.hecho_1_por.get_full_name|default:r.hecho_1_por.username }}){% else %} {{ r.hecho_1|time:"H:i" }}{% endif %}</span>{% if user.is_staff %} <button class="btn sec chico" data-confirmar="¿Quitar la marca de este rondín?" name="marcar" value="quitar-{{ r.pk }}-1" formnovalidate>Quitar</button>{% endif %}{% else %}{% if d < hoy %}<span class="tag rojo">no marcado</span>{% else %}<span class="muted">pendiente</span>{% endif %}{% if user.is_staff and d <= hoy %} <button class="btn chico" name="marcar" value="{{ r.pk }}-1" formnovalidate>Marcar hecho</button>{% endif %}{% endif %}</td>
+<td>{{ h.1|time:"H:i" }} · {% if r.hecho_2 %}<span class="tag verde">hecho{% if r.hecho_2_por %} (marcado por {{ r.hecho_2_por.get_full_name|default:r.hecho_2_por.username }}){% else %} {{ r.hecho_2|time:"H:i" }}{% endif %}</span>{% if user.is_staff %} <button class="btn sec chico" data-confirmar="¿Quitar la marca de este rondín?" name="marcar" value="quitar-{{ r.pk }}-2" formnovalidate>Quitar</button>{% endif %}{% else %}{% if d < hoy %}<span class="tag rojo">no marcado</span>{% else %}<span class="muted">pendiente</span>{% endif %}{% if user.is_staff and d <= hoy %} <button class="btn chico" name="marcar" value="{{ r.pk }}-2" formnovalidate>Marcar hecho</button>{% endif %}{% endif %}</td>{% endwith %}
+{% else %}<td></td><td></td>{% endif %}</tr>{% endfor %}
+</tbody></table>
+<div class="campo"><label>Instrucciones (una por línea; las ve quien tiene el rondín)</label><textarea name="instrucciones" rows="8">{{ instrucciones }}</textarea></div>
+{% if user.is_staff %}<div class="grid2"><div class="campo"><label>Hora del recordatorio (lunes a sábado)</label><input type="time" name="aviso_hora" value="{{ cfg.rondin_aviso_hora|time:'H:i' }}">
+<p class="small muted">A esa hora le llega un correo a quien le toca el rondín ese día.</p></div>
+<div class="campo"><label>Avisar si falta asignar el rondín a</label><textarea name="aviso_correo" rows="2">{{ cfg.rondin_aviso_correo }}</textarea>
+<p class="small muted">Si de hoy al sábado hay días sin nadie (o la persona está de vacaciones), se avisa a estos correos una vez al día.</p></div>
+<div class="campo"><label>Hora del aviso de rondín sin asignar</label><input type="time" name="falta_hora" value="{{ cfg.rondin_falta_hora|time:'H:i' }}"></div></div>{% endif %}
+<button class="btn">Guardar</button>
+</form>
+{% endblock %}

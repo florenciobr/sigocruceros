@@ -1,0 +1,93 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Asistencia {{ etiqueta }}{% endblock %}
+{% block main_class %}ancho{% endblock %}
+{% block contenido %}
+<h1>Asistencia</h1>{% include "asistencia/rh/_asis_nav.html" with sec='mensual' %}
+<div class="acciones" style="justify-content:space-between;margin-bottom:.8rem">
+  <div class="acciones">
+    <div class="chips" style="margin:0"><a href="?tipo=mes&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'mes' %}class="on"{% endif %}>Mes</a><a href="?tipo=quincena&fecha={{ ref|date:'Y-m-d' }}" {% if tipo == 'quincena' %}class="on"{% endif %}>Quincena</a></div>
+    <a class="btn sec chico" href="?tipo={{ tipo }}&fecha={{ ant|date:'Y-m-d' }}">←</a>
+    <b style="font-size:1.1rem">{{ etiqueta }}</b>
+    <a class="btn sec chico" href="?tipo={{ tipo }}&fecha={{ sig|date:'Y-m-d' }}">→</a>
+    <a class="btn sec chico" href="?tipo={{ tipo }}">Hoy</a>
+  </div>
+  <a class="btn" href="?{{ query }}&excel=1">Descargar Excel</a>
+</div>
+<div class="kpis">
+  <div class="kpi"><b>{{ tabla|length }}</b><span>empleados</span></div>
+  <div class="kpi {% if sin_puntualidad %}alerta{% endif %}"><b>{{ sin_puntualidad }}</b><span>sin bono de puntualidad</span></div>
+  <div class="kpi {% if sin_despensa %}alerta{% endif %}"><b>{{ sin_despensa }}</b><span>sin vales de despensa</span></div>
+  <div class="kpi"><b>${{ total_comedor|floatformat:2 }}</b><span>comedor del periodo</span></div>
+</div>
+<p class="small muted">Haz clic en cualquier celda para cambiar su código (retardo o falta justificada, descanso movido por producción, suspensión…). Las celdas con <span class="punto-manual"></span> tienen un cambio manual; las que tienen <span class="punto-salida"></span> son días en que salió antes de su hora. Pasa el mouse sobre una celda para ver su entrada y salida.</p>
+<div class="tabla-wrap mensual-wrap am-wrap"><table class="mensual">
+<thead>
+<tr><th class="fijo c1">Nick</th><th class="fijo c2">Nombre</th>
+{% for t, d in cols %}{% if t == 'dia' %}<th class="{% if d.weekday >= 5 %}finde{% endif %}{% if d == hoy %} hoy{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ d|dia_corto }}</div></th>{% else %}<th class="com">COMEDOR{% if t == 'comedor_q1' %}<div class="dsem">1–15</div>{% elif t == 'comedor_q2' %}<div class="dsem">16–fin</div>{% endif %}</th>{% endif %}{% endfor %}
+<th class="res">RET 11-25</th><th class="res">RET &gt;25</th><th class="res">TOTAL RET</th><th class="res">FALTAS</th><th class="res">B. PUNTUALIDAD</th><th class="res">VALES D.</th></tr>
+</thead>
+<tbody>
+{% for fila in tabla %}{% with e=fila.f.empleado r=fila.f.resumen %}<tr>
+<td class="fijo c1 nick">{{ e.nombre }}</td><td class="fijo c2 nom" title="{{ e.nombre_completo }}">{{ e.nombre_completo|default:e.nombre }}</td>
+{% for x in fila.celdas %}{% if x.tipo == 'dia' %}{% with c=x.c %}
+<td class="cod{% if c.manual %} manual{% endif %}{% if c.salida_antes %} sal-antes{% endif %}{% if c.estilo == 'bi' %} bi{% elif c.estilo == 'b' %} b{% endif %}"
+  style="{% if c.fondo %}background:#{{ c.fondo }};color:#{{ c.texto }}{% endif %}"
+  data-emp="{{ e.pk }}" data-nombre="{{ e.nombre }}" data-fecha="{{ c.fecha|date:'Y-m-d' }}" data-fechatxt="{{ c.fecha|dia }} {{ c.fecha|date:'d/m/Y' }}" data-codigo="{{ c.codigo }}" data-manual="{{ c.manual|yesno:'1,' }}" data-nota="{{ c.nota }}"
+  title="{{ c.descripcion }}{% if c.hora %} · entrada {{ c.hora }}{% endif %}{% if c.salida %} · salida {{ c.salida }}{% if c.salida_antes %} ({{ c.salida_antes }} min antes){% elif c.salida_despues %} ({{ c.salida_despues }} min después){% endif %}{% endif %}{% if c.nota %} — {{ c.nota }}{% endif %}">{% if c.codigo %}<span class="k">{{ c.codigo }}</span>{% if c.hora %}<span class="h">{{ c.hora }}</span>{% endif %}{% endif %}</td>
+{% endwith %}{% else %}<td class="com">{% if x.monto %}${{ x.monto|floatformat:2 }}{% else %}–{% endif %}</td>{% endif %}{% endfor %}
+<td class="res">{{ r.ret_leves }}</td><td class="res">{{ r.ret_graves }}</td>
+<td class="res {% if r.pierde_puntualidad %}mal{% elif r.total_ret %}ret-aviso{% endif %}"><b>{{ r.total_ret }}</b></td>
+<td class="res">{{ r.faltas }}</td>
+<td class="res txt">{% if r.pierde_puntualidad %}<b class="exceso">SIN B. PUNTUALIDAD</b>{% endif %}</td>
+<td class="res txt">{% if r.pierde_despensa %}<b class="exceso">SIN DESPENSA</b>{% endif %}</td>
+</tr>{% endwith %}{% empty %}<tr><td colspan="40" class="muted">Sin empleados en el periodo.</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% if user.is_staff %}<div class="grid2" style="margin-top:1.2rem;align-items:start">
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  <input type="hidden" name="accion" value="rango"><input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="ref" value="{{ ref|date:'Y-m-d' }}">
+  <h2 style="margin-top:0">Cambiar varios días o empleados</h2>
+  <p class="small muted">Por ejemplo: suspensión de 3 días, un sábado que se trabaja por producción («Laborable») para todos, o un día festivo.</p>
+  <div class="grid2"><div class="campo"><label>Desde</label><input type="date" name="desde" required></div><div class="campo"><label>Hasta</label><input type="date" name="hasta"></div></div>
+  <div class="campo"><label>Código</label><select name="codigo">{% for v, t in codigos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}<option value="AUTO">Quitar cambios manuales (cálculo automático)</option></select></div>
+  <div class="campo"><label>Nota / motivo</label><input type="text" name="nota" maxlength="200"></div>
+  <div class="campo"><label>Justificante (opcional)</label><input type="file" name="justificante" accept="application/pdf,image/jpeg,image/png,image/webp"><div class="ayuda">Incapacidad del IMSS, receta, acta… en PDF o foto. Solo si eliges a una persona. Se guarda cifrado en su expediente.</div></div>
+  <div class="campo"><label>Empleados <button type="button" class="btn sec chico" onclick="document.querySelectorAll('[name=empleados]').forEach(c=>c.checked=!c.checked)">Invertir selección</button></label>
+  <div class="lista-checks">{% for e in empleados %}<label title="{{ e.nombre_completo }}"><input type="checkbox" name="empleados" value="{{ e.pk }}"> {{ e.nombre }} <span class="muted small">{{ e.nombre_completo }}</span></label>{% endfor %}</div></div>
+  <button class="btn">Aplicar</button>
+</form>
+<div>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  <input type="hidden" name="accion" value="archivo"><input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="ref" value="{{ ref|date:'Y-m-d' }}">
+  <h2 style="margin-top:0">Cargar códigos desde tu hoja</h2>
+  <p class="small muted">Para pasar días anteriores al sistema. Excel o CSV con una columna <b>Nick</b> (nombre interno) y una columna por día (encabezado «01-nov» o la fecha) con el código. Las celdas vacías no se tocan.</p>
+  <div class="campo"><input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></div>
+  <button class="btn sec">Cargar</button>
+</form>
+<div class="card"><h2 style="margin-top:0">Códigos</h2>
+<table class="leyenda">{% for c, desc, fondo, texto, est in leyenda %}<tr><td class="cod{% if est == 'bi' %} bi{% elif est == 'b' %} b{% endif %}" style="background:#{{ fondo }};color:#{{ texto }}"><span class="k">{{ c }}</span></td><td>{{ desc }}</td></tr>{% endfor %}
+<tr><td class="cod" style="background:#{{ naranja }}"><span class="k">A</span><span class="h">09:00</span></td><td>Domingo trabajado (prima dominical)</td></tr></table>
+<p class="small muted" style="margin-bottom:0">Sábado y domingo son descanso (R). Si alguien viene en su descanso se marca RW; si es domingo, en naranja. En sábado, domingo y festivos la entrada es a las {{ hora_especial|time:"H:i" }}: retardo (AB) desde 10 min después y ABC después de 25. Las faltas cuentan solo en días laborables.</p></div>
+</div>
+{% endif %}</div>
+
+{% if user.is_staff %}<dialog id="dlg" class="dlg"><form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <input type="hidden" name="accion" value="celda"><input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="ref" value="{{ ref|date:'Y-m-d' }}">
+  <input type="hidden" name="empleado" id="dlg-emp"><input type="hidden" name="fecha" id="dlg-fecha">
+  <h2 style="margin-top:0" id="dlg-titulo"></h2>
+  <p class="small muted" id="dlg-actual"></p>
+  <div class="campo"><label>Nuevo código</label><select name="codigo" id="dlg-codigo">{% for v, t in codigos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}<option value="AUTO">Automático (quitar cambio manual)</option></select></div>
+  <div class="campo"><label>Motivo</label><input type="text" name="nota" id="dlg-nota" maxlength="200" placeholder="Ej. retardo justificado por cita médica"></div>
+  <div class="campo"><label>Justificante (opcional)</label><input type="file" name="justificante" accept="application/pdf,image/jpeg,image/png,image/webp"><div class="ayuda">Incapacidad del IMSS, receta, acta… en PDF o foto. Se guarda cifrado en su expediente.</div></div>
+  <div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn sec" onclick="document.getElementById('dlg').close()">Cerrar</button></div>
+</form></dialog>{% endif %}
+{% endblock %}
+{% block scripts %}{% if user.is_staff %}<script>
+document.querySelectorAll('table.mensual td.cod').forEach(function(td){td.addEventListener('click',function(){
+  var d=document.getElementById('dlg');
+  document.getElementById('dlg-emp').value=td.dataset.emp;document.getElementById('dlg-fecha').value=td.dataset.fecha;
+  document.getElementById('dlg-titulo').textContent=td.dataset.nombre+' · '+td.dataset.fechatxt;
+  document.getElementById('dlg-actual').textContent='Código actual: '+(td.dataset.codigo||'—')+(td.dataset.manual?' (manual)':' (automático)')+(td.dataset.nota?' — '+td.dataset.nota:'');
+  var sel=document.getElementById('dlg-codigo');sel.value=td.dataset.codigo||'A';document.getElementById('dlg-nota').value=td.dataset.nota||'';
+  d.showModal();});});
+</script>{% endif %}{% endblock %}

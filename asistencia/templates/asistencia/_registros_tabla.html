@@ -1,0 +1,17 @@
+{% load asis %}
+<div class="tabla-wrap"><table class="registros">
+<thead><tr><th>Día</th><th>Horario</th><th>Entrada</th><th>Descanso 1</th><th>Comida</th><th>Descanso 2</th><th>Salida</th><th class="num">Exceso</th></tr></thead>
+<tbody>{% for f in filas %}{% with j=f.j %}<tr class="{% if f.exceso or f.avisar or f.antes %}con-falta{% endif %}">
+<td class="t">{% if user.is_staff %}<a href="{% url 'empleado_dia' j.empleado.pk j.fecha|date:'Y-m-d' %}" title="Ver o corregir el día">{{ j.fecha|dia_corto }} {{ j.fecha|date:"d/m" }}</a>{% else %}{{ j.fecha|dia_corto }} {{ j.fecha|date:"d" }}{% endif %}</td>
+{% if f.cel and f.cel.codigo and f.cel.codigo != 'A' and f.cel.codigo != 'AB' and f.cel.codigo != 'ABC' and f.cel.codigo != 'RW' and f.cel.codigo != 'OHW' and not j.entrada %}
+<td colspan="7"><span class="tag" style="background:#{{ f.info.1 }};color:#{{ f.info.2 }}">{{ f.cel.codigo }}</span> {{ f.info.0 }}</td>
+{% else %}
+<td class="t muted">{% if j.entrada_programada %}{{ j.entrada_programada|hm }}–{{ j.salida_programada|hm }}{% endif %}</td>
+<td class="t">{% if j.entrada %}{{ j.entrada|hm }}{% if j.minutos_tarde %} <span class="{% if j.retardo %}rojo-min{% else %}ambar-min{% endif %}" title="{% if j.retardo %}Retardo: se suma{% else %}Dentro de la tolerancia: no se suma{% endif %}">+{{ j.minutos_tarde }} min</span>{% endif %}{% elif f.cel and f.cel.codigo %}<span class="tag" style="background:#{{ f.info.1 }};color:#{{ f.info.2 }}" title="{{ f.info.0 }}">{{ f.cel.codigo }}</span>{% elif j.falta %}<span class="tag rojo">Falta</span>{% else %}—{% endif %}</td>
+{% for p in j.pausas.values %}<td class="t">{% if p.tomada %}{{ p.inicio|hm }}–{% if p.fin %}{{ p.fin|hm }}{% else %}…{% endif %}{% if p.exceso_min %} <span class="rojo-min">+{{ p.exceso_min }} min</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+<td class="t">{% if j.salida %}{{ j.salida|hm }}{% if f.antes %} <span class="rojo-min">{{ f.antes }} min antes</span>{% endif %}{% if f.despues %} <span class="{% if f.avisar %}ambar-min{% else %}muted small{% endif %}">+{{ f.despues }} min</span>{% endif %}{% if f.avisar %}<div class="small ambar-min">Sal a la hora de tu horario</div>{% endif %}{% else %}—{% endif %}</td>
+<td class="num">{% if f.exceso %}<span class="rojo-min">{{ f.exceso }} min</span>{% endif %}</td>
+{% endif %}
+</tr>{% endwith %}{% empty %}<tr><td colspan="8" class="muted">Sin registros en este mes.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><th colspan="2">Acumulado del mes</th><th class="t">Retardos <span class="rojo-min">{{ t.tarde_min|duracion|default:"0 min" }}</span></th><th colspan="3" class="t">Descansos <span class="rojo-min">{{ t.desc_min|duracion|default:"0 min" }}</span> · Comida <span class="rojo-min">{{ t.comida_min|duracion|default:"0 min" }}</span></th><th class="t">Antes <span class="rojo-min">{{ t.antes_min|duracion|default:"0 min" }}</span><br>Después {{ t.extra_min|duracion|default:"0 min" }}</th><th class="num"><span class="rojo-min">{{ t.excedidos|duracion|default:"0 min" }}</span></th></tr></tfoot>
+</table></div>

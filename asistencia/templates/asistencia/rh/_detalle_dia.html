@@ -1,0 +1,21 @@
+{% load asis %}<h2 class="titulo-seccion" id="detalle">Detalle del día</h2>
+<div class="tabla-wrap"><table>
+<thead>
+<tr><th rowspan="2">Empleado</th><th rowspan="2">Estado</th><th rowspan="2">Horario</th><th rowspan="2">Entrada</th>
+<th colspan="2" class="c grupo-pausa">Descanso 1</th><th colspan="2" class="c grupo-pausa">Comida</th><th colspan="2" class="c grupo-pausa">Descanso 2</th><th rowspan="2" class="grupo-pausa">Salida</th></tr>
+<tr><th class="grupo-pausa">Salió</th><th>Regresó</th><th class="grupo-pausa">Salió</th><th>Regresó</th><th class="grupo-pausa">Salió</th><th>Regresó</th></tr>
+</thead><tbody>
+{% for j in jornadas %}<tr>
+  <td>{% if user.is_staff %}<a href="{% url 'empleado_dia' j.empleado.pk fecha|date:'Y-m-d' %}">{{ j.empleado.nombre }}</a>{% else %}<b>{{ j.empleado.nombre }}</b>{% endif %}<div class="muted small">{{ j.empleado.nombre_completo }}{% if j.empleado.nombre_completo %} · {% endif %}{{ j.empleado.numero }}{% if j.empleado.tipo_horario == 'REMOTO' %} · remoto{% endif %}</div></td>
+  <td><span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
+    {% if j.cambio %}<div class="small" style="color:var(--electric)">Cambió horario{% if j.cambio.con %} con {{ j.cambio.con.nombre }}{% endif %}: {{ j.cambio.horario.entrada|time:"H:i" }}–{{ j.cambio.horario.salida|time:"H:i" }}{% if j.cambio.motivo %} · {{ j.cambio.motivo }}{% endif %}</div>{% endif %}
+    {% if j.codigo_admin %}<div class="small muted">{% if j.asistencia_por_admin %}Asistencia puesta por el administrador{% else %}{{ j.codigo_admin.codigo }} puesto por el administrador{% endif %}{% if j.codigo_admin.actualizado_por %} ({{ j.codigo_admin.actualizado_por|usuario }}){% endif %}</div>{% endif %}
+    {% for p in j.pausas.values %}{% if p.en_curso %}<div class="small {% if p.exceso_min %}exceso{% else %}muted{% endif %}">desde {{ p.inicio|hm }} · {{ p.duracion_min }} min</div>{% endif %}{% endfor %}</td>
+  <td class="t">{% if j.dia_libre %}<span class="muted small">{{ j.dia_libre.get_tipo_display }}</span>{% elif j.horario %}{{ j.entrada_programada|hm }}–{{ j.salida_programada|hm }}{% endif %}</td>
+  <td class="t">{{ j.entrada|hm }}{% if j.tarde_justificado_min %} <span class="tag verde" title="Llegó {{ j.tarde_justificado_min }} min después de su horario; el administrador le puso A">A</span>{% endif %}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">+{{ j.minutos_tarde }} min</span>{% endif %}</td>
+  {% include "asistencia/rh/_pausa_td.html" with p=j.desc1 %}
+  {% include "asistencia/rh/_pausa_td.html" with p=j.comida %}
+  {% include "asistencia/rh/_pausa_td.html" with p=j.desc2 %}
+  <td class="t grupo-pausa">{{ j.salida|hm }}</td>
+</tr>{% empty %}<tr><td colspan="11" class="muted">No hay empleados activos. <a href="{% url 'empleado_nuevo' %}">Da de alta el primero</a>.</td></tr>{% endfor %}
+</tbody></table></div>

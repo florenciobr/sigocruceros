@@ -1,0 +1,70 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instala {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
+<link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
+<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'asistencia/apple-touch-icon.png' %}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SIGO">
+<meta name="theme-color" content="#F5F8F9">
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
+</head>
+<body><div class="login-wrap"><div>
+<div class="login instalar">
+  <img class="instalar-icono" src="{% static 'asistencia/pwa/icon-192.png' %}" alt="" width="96" height="96">
+  <p class="login-sistema sici">{{ sistema.marca }}</p>
+  <p class="login-sistema-largo">Registro de jornada y control de personal</p>
+
+  <div id="paso-boton" hidden>
+    <button type="button" class="btn grande" id="instalar-btn">Instalar SIGO</button>
+    <p class="small muted">Queda un ícono en tu pantalla de inicio y se abre como aplicación, sin la barra del navegador.</p>
+  </div>
+
+  <div id="paso-listo" hidden>
+    <p><b>SIGO ya está instalado en este teléfono.</b> Búscalo en tu pantalla de inicio.</p>
+  </div>
+
+  <div id="paso-android">
+    <h2 class="instalar-t">En Android (Chrome)</h2>
+    <ol class="instalar-pasos">
+      <li>Abre este enlace en <b>Chrome</b>.</li>
+      <li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+      <li>Elige <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b> y confirma.</li>
+    </ol>
+  </div>
+  <div id="paso-iphone">
+    <h2 class="instalar-t">En iPhone (Safari)</h2>
+    <ol class="instalar-pasos">
+      <li>Abre este enlace en <b>Safari</b>.</li>
+      <li>Toca <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li>
+      <li>Elige <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li>
+    </ol>
+  </div>
+
+  <a class="btn sec grande" href="/">Abrir SIGO en el navegador</a>
+  <p class="small muted" style="margin-top:.8rem">Entra con tu correo empresarial y tu contraseña. Desde el celular no se registra asistencia; sí puedes pedir comida, ver tus registros, pedir vacaciones y ver el planning.</p>
+</div>
+<p class="login-pie pie-sistema-login">{{ sistema.marca }} v{{ sistema.version }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</p>
+</div></div>
+<script>
+(function () {
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+  var $ = function (id) { return document.getElementById(id); }, evento = null;
+  if (ios) { $('paso-android').hidden = true; } else if (android) { $('paso-iphone').hidden = true; }
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+    $('paso-listo').hidden = false; $('paso-android').hidden = true; $('paso-iphone').hidden = true; return;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); evento = e; $('paso-boton').hidden = false; $('paso-android').hidden = true; $('paso-iphone').hidden = true;
+  });
+  $('instalar-btn').addEventListener('click', function () {
+    if (!evento) return;
+    evento.prompt();
+    evento.userChoice.then(function (r) { if (r.outcome === 'accepted') { $('paso-boton').hidden = true; $('paso-listo').hidden = false; } evento = null; });
+  });
+  window.addEventListener('appinstalled', function () { $('paso-boton').hidden = true; $('paso-listo').hidden = false; });
+})();
+</script>
+</body></html>

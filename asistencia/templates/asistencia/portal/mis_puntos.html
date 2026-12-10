@@ -1,0 +1,50 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Puntos{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Puntos · {{ titulo }}</h1>{% include "asistencia/portal/_yo.html" %}
+<p class="sub">{% if abierto %}Registra tus ventas de cada día. Puedes corregir cualquier día de este mes; al cerrar el mes ya no se puede modificar.{% else %}Mes cerrado: solo consulta.{% endif %}</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">← {{ anterior|date:'M'|lower }}</a><a class="btn sec chico" href="?">Este mes</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">{{ siguiente|date:'M'|lower }} →</a></div></div>
+
+{% include "asistencia/_meta_global.html" with solo_meta=True %}
+<div class="card meta-agente">
+{# Avance oculto mientras se define cómo se suman los puntos del agente: solo se muestra la meta. #}
+{% if meta.meta %}
+  <div><span class="muted small">Tu meta de {{ titulo|lower }} · {{ meta.grupo_txt|lower }}</span><b>{{ meta.meta|num }} puntos</b></div>
+{% else %}
+  <div><span class="muted small">Tu meta de {{ titulo|lower }}</span><b>Aún sin meta</b></div>
+  <div class="small">Tendrás meta al cumplir 6 meses{% if cambia_grupo %}: a partir de {{ cambia_grupo|date:"F Y"|lower }}{% endif %}.</div>
+{% endif %}
+</div>
+<div class="kpis">
+<div class="kpi"><b>{{ mi_total.contratos|num }}</b><span>mis contratos</span></div>
+<div class="kpi"><b>{{ mi_total.cabinas|num }}</b><span>mis cabinas</span></div>
+<div class="kpi"><b>{{ mi_total.puntos_contrato|num }}</b><span>mis puntos/contrato</span></div>
+<div class="kpi"><b>{{ equipo_total.contratos|num }}</b><span>contratos del equipo</span></div>
+</div>
+
+<form method="post">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}">
+<div class="tabla-wrap"><table class="puntos">
+<thead><tr><th>Día</th>{% for c, et in campos %}<th class="num">{{ et }}</th>{% endfor %}</tr></thead>
+<tbody>{% for f in filas %}<tr class="{% if f.hoy %}hoy{% endif %}{% if f.d.weekday >= 5 %} finde{% endif %}">
+<td class="t">{{ f.d|dia_corto }} {{ f.d|date:"d" }}</td>
+{% for c, et in campos %}<td class="num">{% if f.editable %}<input class="pt" type="number" min="0" step="{% if c in decimales %}0.01{% else %}1{% endif %}" inputmode="decimal" name="d{{ f.d|date:'Ymd' }}-{{ c }}" value="{{ f.mio|get:c|num:'' }}" placeholder="0">{% else %}{{ f.mio|get:c|num:'' }}{% endif %}</td>{% endfor %}
+</tr>{% endfor %}</tbody>
+<tfoot><tr><th>Mi total</th>{% for c, et in campos %}<th class="num">{{ mi_total|get:c|num }}</th>{% endfor %}</tr></tfoot>
+</table></div>
+{% if abierto %}<div class="acciones barra-guardar"><button class="btn">Guardar</button></div>{% endif %}
+</form>
+
+{% comment %}Oculto para el agente: RESA y total del equipo.
+<h2>RESA y total del equipo</h2>
+<p class="sub">Solo consulta. RESA lo capturan las supervisoras; TOTAL es la suma de todos los agentes más RESA.</p>
+<div class="tabla-wrap"><table class="puntos equipo">
+<thead><tr><th rowspan="2">Día</th>{% for c, et in campos %}<th colspan="2" class="num grupo">{{ et }}</th>{% endfor %}</tr>
+<tr>{% for c, et in campos %}<th class="num resa">RESA</th><th class="num">TOTAL</th>{% endfor %}</tr></thead>
+<tbody>{% for f in filas %}{% if f.total.contratos or f.total.cabinas or f.total.puntos_contrato or f.total.ad or f.total.etapa4 or f.total.puntos_ad or f.total.puntos_e4 %}<tr>
+<td class="t">{{ f.d|dia_corto }} {{ f.d|date:"d" }}</td>
+{% for c, et in campos %}<td class="num resa">{{ f.resa|get:c|num }}</td><td class="num"><b>{{ f.total|get:c|num }}</b></td>{% endfor %}
+</tr>{% endif %}{% endfor %}</tbody>
+<tfoot><tr><th>Mes</th>{% for c, et in campos %}<th class="num resa">{{ resa_total|get:c|num }}</th><th class="num">{{ equipo_total|get:c|num }}</th>{% endfor %}</tr></tfoot>
+</table></div>
+{% endcomment %}
+{% endblock %}

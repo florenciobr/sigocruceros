@@ -1,0 +1,47 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Expediente · {{ emp.nombre }}{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between">
+  <div><h1>Expediente · {{ emp.nombre }}</h1>
+  <p class="sub" style="margin:0">{{ emp.nombre_completo }}{% if emp.numero_nomina %} · {{ emp.numero_nomina }}{% endif %}{% if not emp.activo %} · <span class="tag gris">Baja</span>{% endif %}</p></div>
+  <div class="acciones"><a class="btn sec chico" href="{% url 'empleado_editar' emp.pk %}">Datos del empleado</a></div>
+</div>
+
+<div class="kpis" style="margin-top:1rem">
+  <div class="kpi {% if faltan %}alerta{% endif %}"><b>{{ faltan }}</b><span>documentos de alta pendientes</span></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card exp-subir">{% csrf_token %}
+  <h2 style="margin-top:0">Subir documento</h2>
+  <div class="grid2">
+    <div class="campo"><label for="tipo">Tipo de documento</label>
+      <select name="tipo" id="tipo" required><option value="">Elige…</option>
+      {% regroup tipos by 2 as grupos %}{% for g in grupos %}<optgroup label="{{ g.grouper }}">{% for t in g.list %}<option value="{{ t.0 }}"{% if tipo_inicial == t.0 %} selected{% endif %}>{{ t.1 }}{% if t.3 %} *{% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+      </select></div>
+    <div class="campo"><label for="archivo">Archivo (PDF o imagen)</label><input type="file" name="archivo" id="archivo" accept="application/pdf,image/jpeg,image/png,image/webp" multiple required>
+      <div class="ayuda">Hasta 10 MB cada uno. Puedes elegir varios (por ejemplo, el frente y la vuelta de la INE).</div></div>
+    <div class="campo"><label for="vence">Vence (opcional)</label><input type="date" name="vence" id="vence"><div class="ayuda">Para identificaciones o contratos con vigencia.</div></div>
+    <div class="campo"><label for="nota">Nota (opcional)</label><input type="text" name="nota" id="nota" maxlength="200"></div>
+    <div class="campo"><label for="desde">Incapacidad o justificante: días que cubre</label>
+      <div class="acciones" style="gap:.4rem"><input type="date" name="desde" id="desde" style="width:auto"> al <input type="date" name="hasta" style="width:auto"></div>
+      <div class="ayuda">Así sale en el reporte de Incidencias junto a esas ausencias.</div></div>
+  </div>
+  <button class="btn">Subir al expediente</button>
+  <p class="small muted" style="margin:.6rem 0 0">* Se pide al dar de alta. Los archivos se guardan cifrados y solo los ven administradores y Contabilidad. Cada alta o baja de un documento queda en la Bitácora. No se piden documentos que la ley prohíbe exigir, como el certificado de no embarazo (art. 133 LFT).</p>
+</form>
+
+{% for etapa, items in etapas %}
+<h2 class="titulo-seccion">{{ etapa }}</h2>
+<div class="tabla-wrap"><table class="exp-tabla">
+<tbody>{% for it in items %}<tr>
+  <td class="exp-nombre"><b>{{ it.nombre }}</b>{% if it.requerido %} <span class="small muted">· de alta</span>{% endif %}</td>
+  <td class="exp-estado">{% if it.docs %}<span class="tag verde">{{ it.docs|length }} archivo{{ it.docs|length|pluralize }}</span>{% elif it.requerido %}<span class="tag ambar">Falta</span>{% else %}<span class="muted small">—</span>{% endif %}</td>
+  <td>{% for d in it.docs %}<div class="exp-doc">
+      <a href="{% url 'documento_ver' d.pk %}" target="_blank" rel="noopener">{{ d.nombre_archivo }}</a>
+      <span class="muted small">{% if d.mime == "application/pdf" %}PDF{% else %}imagen{% endif %} · {{ d.tamano|filesizeformat }} · {{ d.subido|date:"d/m/Y" }}{% if d.subido_por %} · {{ d.subido_por|usuario }}{% endif %}{% if d.vence %} · vence {{ d.vence|date:"d/m/Y" }}{% endif %}{% if d.desde %} · cubre {{ d.desde|date:"d/m" }}{% if d.hasta != d.desde %} al {{ d.hasta|date:"d/m/Y" }}{% else %}/{{ d.desde|date:"Y" }}{% endif %}{% endif %}{% if d.nota %} · {{ d.nota }}{% endif %}</span>
+      <a class="small" href="{% url 'documento_ver' d.pk %}?descargar=1">Descargar</a>
+      {% if user.is_staff %}<form method="post" action="{% url 'documento_borrar' d.pk %}" class="inline">{% csrf_token %}<button class="enlace small" data-confirmar="¿Quitar «{{ d.nombre_archivo }}» del expediente? Quedará registrado en la Bitácora.">Quitar</button></form>{% endif %}
+    </div>{% empty %}<a class="small" href="?tipo={{ it.clave }}#tipo">Subir</a>{% endfor %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endfor %}
+{% endblock %}

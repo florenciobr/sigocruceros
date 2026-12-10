@@ -1,0 +1,32 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Revisar carga de empleados{% endblock %}
+{% block contenido %}
+<h1>Revisar: {{ imp.nombre_archivo }}</h1>
+{% if an.errores %}<ul class="msgs">{% for e in an.errores %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+<a class="btn sec" href="{% url 'empleados_cargar' %}">Subir otro archivo</a>
+{% else %}
+<div class="kpis">
+  <div class="kpi"><b>{{ an.filas|length }}</b><span>filas leídas</span></div>
+  <div class="kpi vac-disp"><b>{{ an.nuevas|length }}</b><span>empleados nuevos</span></div>
+  <div class="kpi"><b>{{ an.actualizar|length }}</b><span>se actualizan</span></div>
+  <div class="kpi {% if an.con_error %}alerta{% endif %}"><b>{{ an.con_error|length }}</b><span>filas con error (no se guardan)</span></div>
+</div>
+<form method="post" class="card acciones">{% csrf_token %}
+  <label style="font-weight:400;display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="enviar_acceso" value="1" style="width:auto"> Enviar a cada empleado nuevo sus datos de acceso por correo</label>
+  <button class="btn" {% if not an.validas %}disabled{% endif %}>Guardar {{ an.validas|length }} empleado{{ an.validas|length|pluralize }}</button>
+  <a class="btn sec" href="{% url 'empleados_cargar' %}">Cancelar</a>
+  {% if an.con_error %}<span class="small muted">Las filas con error se omiten; corrígelas y vuelve a subir el archivo (los ya guardados solo se actualizan).</span>{% endif %}
+</form>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Fila</th><th></th><th>ID</th><th>Nomilínea</th><th>Nombre interno</th><th>Nombre real</th><th>Ingreso</th><th>Correo</th><th>Horario</th><th class="num">Vac. le quedan</th><th>Problemas</th></tr></thead>
+<tbody>{% for f in an.filas %}<tr class="{% if f.errores %}fila-rojo{% endif %}">
+  <td>{{ f.fila }}</td>
+  <td>{% if f.accion == 'crear' %}<span class="tag verde">Nuevo</span>{% elif f.accion == 'actualizar' %}<span class="tag azul">Actualizar</span>{% else %}<span class="tag rojo">Error</span>{% endif %}</td>
+  <td>{{ f.datos.numero }}</td><td>{{ f.datos.numero_nomina }}</td><td>{{ f.datos.nombre }}</td><td>{{ f.datos.nombre_completo }}</td>
+  <td class="t">{{ f.datos.fecha_alta|date:"d/m/Y" }}</td><td class="small">{{ f.datos.email }}</td>
+  <td class="small">{% if f.datos.tipo_horario == 'ROTATIVO' %}Rotativo · G{{ f.datos.grupo_rotacion }}{% elif f.datos.tipo_horario == 'FIJO' %}Fijo · {{ f.datos.horario_fijo.nombre }}{% elif f.datos.tipo_horario == 'REMOTO' %}Remoto{% endif %}{% if not f.datos.marca_web %} · no marca en compu{% endif %}</td>
+  <td class="num">{% if f.datos.vac_quedan is not None %}{{ f.datos.vac_quedan }}{% else %}—{% endif %}</td>
+  <td class="small exceso">{{ f.errores|join:"; " }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

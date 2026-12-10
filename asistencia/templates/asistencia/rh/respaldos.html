@@ -1,0 +1,14 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Respaldos{% endblock %}
+{% block contenido %}
+<h1>Respaldos de la base de datos</h1>
+<p class="sub">Se generan solos todos los días a las 23:30. Se guardan 30 diarios y uno por mes durante un año. Descarga al menos uno por semana y guárdalo <b>fuera del servidor</b> (OneDrive o SharePoint de la empresa). RFC, CURP, NSS y CLABE van cifrados dentro del respaldo.</p>
+{% if not existe %}<div class="card" style="color:#b00">La carpeta de respaldos todavía no existe en este servidor. Aparece en cuanto se despliegue el servicio «respaldos» de docker-compose.</div>{% endif %}
+<div class="card"><table class="tabla"><thead><tr><th>Archivo</th><th>Tipo</th><th>Fecha</th><th class="num">Tamaño</th><th></th></tr></thead><tbody>
+{% for f in filas %}<tr><td>{{ f.nombre }}</td><td>{% if f.mensual %}mensual{% else %}diario{% endif %}</td><td>{{ f.fecha|date:"d/m/Y H:i" }}</td><td class="num">{{ f.mb|floatformat:2 }} MB</td><td><a class="btn sec chico" href="?descargar={{ f.nombre|urlencode }}">Descargar</a></td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Todavía no hay respaldos.</td></tr>{% endfor %}</tbody></table></div>
+{% if puede_restaurar %}<div class="card restaurar-aviso"><b>Restaurar un respaldo en esta instancia</b>
+<p class="small" style="margin:.3rem 0 .6rem">Sube un respaldo completo (.sql.gz) para cargar aquí todos los datos de otro sistema SIGO: usuarios, empleados, checadas, incidencias, vacaciones y documentos.</p>
+<a class="btn chico" href="{% url 'restaurar_respaldo' %}">Restaurar un respaldo</a></div>
+{% else %}<div class="card small"><b>Para restaurar</b>: en el servidor activa la variable <code>PERMITIR_RESTAURAR=1</code>, vuelve a desplegar y aquí aparecerá el botón «Restaurar un respaldo». Quítala al terminar. Practícalo una vez al mes en una instancia de prueba.</div>{% endif %}
+{% endblock %}

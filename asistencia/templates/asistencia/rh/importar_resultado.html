@@ -1,0 +1,12 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Importación{% endblock %}
+{% block contenido %}
+<h1>Importación: {{ imp.nombre_archivo }}</h1><p class="sub">{{ imp.creado|date:"d/m/Y H:i" }} · {{ imp.subido_por.username }}</p>
+<div class="kpis"><div class="kpi"><b>{{ imp.importados }}</b><span>checadas nuevas</span></div><div class="kpi"><b>{{ imp.duplicados }}</b><span>ya existían</span></div>
+<div class="kpi {% if imp.sin_empleado %}alerta{% endif %}"><b>{{ imp.sin_empleado|length }}</b><span>IDs sin empleado</span></div>
+<div class="kpi"><b style="font-size:1.1rem">{{ imp.fecha_min|date:"d/m" }} – {{ imp.fecha_max|date:"d/m/Y" }}</b><span>periodo</span></div></div>
+<div class="acciones"><a class="btn" href="{% url 'reporte_detalle' %}?desde={{ imp.fecha_min|date:'Y-m-d' }}&hasta={{ imp.fecha_max|date:'Y-m-d' }}">Ver reporte del periodo</a><a class="btn sec" href="{% url 'importar' %}">Importar otro</a></div>
+{% if imp.sin_empleado %}<h2>IDs sin empleado (no importados)</h2><div class="tabla-wrap"><table><thead><tr><th>ID</th><th>Nombre en Dahua</th><th class="num">Checadas</th></tr></thead><tbody>
+{% for s in imp.sin_empleado %}<tr><td>{{ s.id }}</td><td>{{ s.nombre }}</td><td class="num">{{ s.filas }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if imp.errores %}<h2>Filas con error</h2><div class="card small">{% for e in imp.errores %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+{% endblock %}

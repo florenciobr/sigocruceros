@@ -1,0 +1,10 @@
+{% load asis %}{% if linea %}<h2 class="titulo-seccion">Línea del día</h2>
+<div class="linea-dia" style="--horas:{{ linea.n_horas }}">
+  <div class="linea-cab"><div class="linea-ley"><span><i class="ley-turno"></i>Turno</span><span><i class="ley-trabajo"></i>Trabajó</span><span><i class="ley-tarde"></i>Llegó tarde</span><span><i class="ley-pausa"></i>Descanso o comida</span></div></div>
+  <div class="linea-fila linea-eje" aria-hidden="true"><span></span><div class="linea-horas">{% for h in linea.horas %}<span class="{% if not h.par %}impar{% endif %}" style="left:{{ h.left|stringformat:'s' }}%">{{ h.txt }}</span>{% endfor %}</div><span></span></div>
+  {% for f in linea.filas %}<div class="linea-fila">
+    <div>{% if user.is_staff %}<a href="{% url 'empleado_dia' f.j.empleado.pk fecha|date:'Y-m-d' %}"><b>{{ f.j.empleado.nombre }}</b></a>{% else %}<b>{{ f.j.empleado.nombre }}</b>{% endif %}<div class="muted small">{% if f.j.dia_libre %}{{ f.j.dia_libre.get_tipo_display }}{% elif f.j.horario %}{{ f.j.entrada_programada|hm }} a {{ f.j.salida_programada|hm }}{% endif %}</div></div>
+    <div class="linea-barra" role="img" aria-label="{{ f.j.empleado.nombre }}: {{ f.j.estado|estado_txt }}">{% if f.turno %}<span class="turno" style="left:{{ f.turno.left|stringformat:'s' }}%;width:{{ f.turno.width|stringformat:'s' }}%"></span>{% endif %}{% for sg in f.segs %}<span class="seg {{ sg.clase }}" style="left:{{ sg.left|stringformat:'s' }}%;width:{{ sg.width|stringformat:'s' }}%"></span>{% endfor %}{% if linea.ahora is not None %}<span class="ahora" style="left:{{ linea.ahora|stringformat:'s' }}%"></span>{% endif %}</div>
+    <span class="tag {{ f.j.estado|estado_color }}">{% if f.j.retardo %}Retardo · {{ f.j.minutos_tarde }} min{% else %}{{ f.j.estado|estado_txt }}{% endif %}</span>
+  </div>{% endfor %}
+</div>{% endif %}

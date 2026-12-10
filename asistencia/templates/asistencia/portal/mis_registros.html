@@ -1,0 +1,49 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Registros{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Registros · {{ titulo }}</h1>
+<p class="sub">Del 1 al último día del mes. En rojo, los minutos que llegaste tarde o te excediste. Los retardos de 1 a {{ cfg.tolerancia_min }} min se muestran pero no se suman; descansos, comida y salidas cuentan desde el minuto 1.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">← {{ anterior|date:'M'|lower }}</a><a class="btn sec chico" href="?">Este mes</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">{{ siguiente|date:'M'|lower }} →</a></div></div>
+
+<div class="card ficha-registro">
+<div><span class="muted small">Nombre</span><b>{{ emp.nombre_completo|default:emp.nombre }}</b></div>
+<div><span class="muted small">Nombre interno</span><b>{{ emp.nombre }}</b></div>
+<div><span class="muted small">ID</span><b>{{ emp.numero }}</b></div>
+{% if emp.numero_nomina %}<div><span class="muted small">No. de trabajador</span><b>{{ emp.numero_nomina }}</b></div>{% endif %}
+{% if emp.puesto %}<div><span class="muted small">Puesto</span><b>{{ emp.puesto }}</b></div>{% endif %}
+</div>
+
+{% if bonos %}{% with r=bonos.r %}
+<div class="card">
+<h2 style="margin-top:0">Tus bonos de {{ mes_nombre }}{% if not cerrado %} (hasta hoy){% endif %}</h2>
+<div class="kpis" style="margin:0">
+<div class="kpi {% if r.pierde_puntualidad %}alerta{% endif %}"><b>{% if r.pierde_puntualidad %}Perdido{% else %}Lo conservas{% endif %}</b><span>Bono de puntualidad · {% if r.pierde_puntualidad %}{{ bonos.motivo_p }}{% else %}llevas {{ r.total_ret }} retardo{{ r.total_ret|pluralize }}; te quedan {{ bonos.quedan_p }}. Un retardo de más de {{ cfg.retardo_grave_min }} min lo quita{% endif %}</span></div>
+<div class="kpi {% if r.pierde_despensa %}alerta{% endif %}"><b>{% if r.pierde_despensa %}Perdido{% else %}Lo conservas{% endif %}</b><span>Vales de despensa · {% if r.pierde_despensa %}{{ bonos.motivo_d }}{% else %}llevas {{ r.total_ret }} retardo{{ r.total_ret|pluralize }}; te quedan {{ bonos.quedan_d }}{% if cfg.falta_quita_despensa %}. Una falta los quita{% endif %}{% endif %}</span></div>
+</div>
+<p class="small muted" style="margin-bottom:0">Cuentan los retardos de más de {{ cfg.tolerancia_min }} min. Puntualidad: más de {{ cfg.max_retardos_puntualidad }} retardos en el mes, o uno de más de {{ cfg.retardo_grave_min }} min{% if cfg.falta_quita_puntualidad %}, o una falta{% endif %}. Despensa: más de {{ cfg.max_retardos_despensa }} retardos{% if cfg.falta_quita_despensa %} o una falta{% endif %}. Lo final lo confirma RH en el cierre del mes.</p>
+</div>
+{% endwith %}{% endif %}
+
+{% if not es_futuro %}
+<div class="kpis">
+<div class="kpi {% if t.tarde_min %}alerta{% endif %}"><b>{{ t.tarde_min|duracion|default:"0 min" }}</b><span>de retardos ({{ t.tarde_dias }} día{{ t.tarde_dias|pluralize }}); de 1 a {{ cfg.tolerancia_min }} min no se suman{% if t.tolerancia_dias %} ({{ t.tolerancia_dias }} día{{ t.tolerancia_dias|pluralize }}){% endif %}</span></div>
+<div class="kpi {% if t.desc_min %}alerta{% endif %}"><b>{{ t.desc_min|duracion|default:"0 min" }}</b><span>excedidos en descansos</span></div>
+<div class="kpi {% if t.comida_min %}alerta{% endif %}"><b>{{ t.comida_min|duracion|default:"0 min" }}</b><span>excedidos en comida</span></div>
+<div class="kpi {% if t.excedidos %}alerta{% endif %}"><b>{{ t.excedidos|duracion|default:"0 min" }}</b><span>total excedido</span></div>
+<div class="kpi {% if t.antes_min %}alerta{% endif %}"><b>{{ t.antes_min|duracion|default:"0 min" }}</b><span>antes de tu salida ({{ t.antes_dias }} día{{ t.antes_dias|pluralize }})</span></div>
+<div class="kpi"><b>{{ t.extra_min|duracion|default:"0 min" }}</b><span>después de tu salida ({{ t.extra_dias }} día{{ t.extra_dias|pluralize }})</span></div>
+</div>
+
+{% if t.excedidos or t.extra_dias or t.antes_dias %}
+<div class="card mensaje-mes">
+<b>{% if cerrado %}Tu resumen de {{ mes_nombre }}{% else %}Así vas en {{ mes_nombre }}{% endif %}</b>
+<p>{% if t.extra_dias %}Saliste tarde de tu horario {{ t.extra_dias }} {% if t.extra_dias == 1 %}vez{% else %}veces{% endif %} ({{ t.extra_min|duracion }} de más){% if t.excedidos %} y {% else %}. {% endif %}{% endif %}{% if t.excedidos %}{% if not t.extra_dias %}E{% else %}e{% endif %}xcediste {{ t.excedidos|duracion }} entre llegadas tarde, descansos y comida. {% endif %}{% if t.antes_dias %}Saliste antes de tu hora {{ t.antes_dias }} {% if t.antes_dias == 1 %}vez{% else %}veces{% endif %} ({{ t.antes_min|duracion }} en total). {% endif %}</p>
+<p style="margin-bottom:0"><b>Cumple con tu horario para dar el máximo, respeta tus descansos.</b></p>
+</div>
+{% elif filas %}
+<div class="card mensaje-mes bien"><b>¡Excelente!</b> {% if cerrado %}En {{ mes_nombre }}{% else %}Hasta hoy{% endif %} cumpliste con tu horario, tus descansos y tu comida.</div>
+{% endif %}
+{% endif %}
+
+{% include "asistencia/_registros_tabla.html" %}
+{% endblock %}

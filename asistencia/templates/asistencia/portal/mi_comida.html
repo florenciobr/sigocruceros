@@ -1,0 +1,72 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Comida{% endblock %}
+{% block contenido %}
+<h1>Comida</h1>{% include "asistencia/portal/_yo.html" %}
+<p class="sub">El comedor es de lunes a viernes. {% if cfg.comida_dias_anticipacion %}Pide tu comida <b>un día antes, hasta las {{ cfg.comida_hora_limite|time:"H:i" }}</b> (la del lunes se pide el viernes); el mismo día ya no se puede pedir.{% else %}Pide tu comida antes de las <b>{{ cfg.comida_hora_limite|time:"H:i" }}</b> del mismo día.{% endif %} Hasta esa hora puedes cambiarla o cancelarla. Tu comida del día cuesta <b>${{ cfg.comida_precio }}</b> (subsidiada) y se descuenta de tu quincena.</p>
+<div class="kpis">
+  <div class="kpi"><b>{{ linea.comidas|default:0 }}</b><span>comidas esta quincena ({{ q_ini|date:"d/m" }}–{{ q_fin|date:"d/m" }})</span></div>
+  <div class="kpi"><b>${{ linea.total|default:"0.00" }}</b><span>a descontar en esta quincena</span></div>
+</div>
+<div class="menu-grid">
+{% for d in dias %}
+  <div class="card menu-dia {% if d.pedido %}pedido{% endif %} {% if not d.abierto %}cerrado{% endif %}">
+    <div class="menu-fecha">{{ d.menu.fecha|dia }} {{ d.menu.fecha|fecha_corta }}{% if d.hoy %} <span class="tag azul">hoy</span>{% endif %}
+      {% if d.pedido %}<span class="tag verde" style="float:right">✓ Pedida</span>{% endif %}</div>
+    {% if d.abierto %}
+    <form method="post" action="{% url 'pedir_comida' %}" class="menu-form">{% csrf_token %}
+      <input type="hidden" name="fecha" value="{{ d.menu.fecha|date:'Y-m-d' }}">
+      <label>Platillo</label>
+      <select name="platillo" required>
+        {% if not d.pedido and d.menu.platillos|length > 1 %}<option value="">— Elige —</option>{% endif %}
+        {% for p in d.menu.platillos %}<option {% if d.pedido.platillo == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+      {% if d.menu.guarniciones %}
+      <label>Guarnición 1</label>
+      <select name="guarnicion1"><option value="">— Sin guarnición —</option>
+        {% for g in d.menu.guarniciones %}<option {% if d.pedido.guarnicion1 == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+      <label>Guarnición 2</label>
+      <select name="guarnicion2"><option value="">— Sin guarnición —</option>
+        {% for g in d.menu.guarniciones %}<option {% if d.pedido.guarnicion2 == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+      {% endif %}
+      <div class="menu-accion"><button class="btn chico">{% if d.pedido %}Guardar cambio{% else %}Pedir comida{% endif %}</button></div>
+    </form>
+    {% if d.pedido %}<form method="post" action="{% url 'cancelar_mi_comida' d.pedido.pk %}">{% csrf_token %}<button class="btn sec chico">Cancelar pedido</button></form>{% endif %}
+    <div class="small muted">Hasta {{ d.limite|date:"d/m" }} a las {{ d.limite|hm }}</div>
+    {% else %}
+      {% if d.pedido %}<div class="menu-platillo">{{ d.pedido.platillo }}</div>
+        {% if d.pedido.guarnicion1 or d.pedido.guarnicion2 %}<div class="small muted">con {{ d.pedido.guarnicion1 }}{% if d.pedido.guarnicion1 and d.pedido.guarnicion2 %} y {% endif %}{{ d.pedido.guarnicion2 }}</div>{% endif %}
+      {% else %}<div class="small muted">Platillos: {{ d.menu.platillos|join:", " }}</div>{% endif %}
+      <div class="menu-accion"><span class="tag gris">Pedido cerrado</span>{% if d.extras %} <span class="tag azul">+{{ d.extras }} extra</span>{% endif %}</div>
+    {% endif %}
+  </div>
+{% empty %}
+  <div class="card muted">Todavía no hay menú publicado para estos días.</div>
+{% endfor %}
+</div>
+<p class="small muted">¿Quieres más de una comida? Pídela con un administrador; cada comida adicional cuesta <b>${{ cfg.comida_precio_extra }}</b> (sin subsidio).</p>
+
+<h2 id="mis-pedidos">Mis pedidos</h2>
+<div class="chips">
+  <a href="?ver=dia&fecha={{ ref|date:'Y-m-d' }}#mis-pedidos" {% if ver == 'dia' %}class="on"{% endif %}>Día</a>
+  <a href="?ver=semana&fecha={{ ref|date:'Y-m-d' }}#mis-pedidos" {% if ver == 'semana' %}class="on"{% endif %}>Semana</a>
+  <a href="?ver=quincena&fecha={{ ref|date:'Y-m-d' }}#mis-pedidos" {% if ver == 'quincena' %}class="on"{% endif %}>Quincena</a>
+  <a href="?ver=mes&fecha={{ ref|date:'Y-m-d' }}#mis-pedidos" {% if ver == 'mes' %}class="on"{% endif %}>Mes</a>
+</div>
+<div class="acciones" style="justify-content:space-between;margin-bottom:.8rem">
+  <b>{% if p_desde == p_hasta %}{{ p_desde|dia }} {{ p_desde|date:"d/m/Y" }}{% else %}Del {{ p_desde|date:"d/m/Y" }} al {{ p_hasta|date:"d/m/Y" }}{% endif %}</b>
+  <div class="acciones"><a class="btn sec chico" href="?ver={{ ver }}&fecha={{ ant|date:'Y-m-d' }}#mis-pedidos">← Anterior</a><a class="btn sec chico" href="?ver={{ ver }}#mis-pedidos">Actual</a><a class="btn sec chico" href="?ver={{ ver }}&fecha={{ sig|date:'Y-m-d' }}#mis-pedidos">Siguiente →</a></div>
+</div>
+<div class="kpis">
+  <div class="kpi"><b>{{ subsidiadas }}</b><span>comida{{ subsidiadas|pluralize }} subsidiada{{ subsidiadas|pluralize }}</span></div>
+  <div class="kpi"><b>{{ extras }}</b><span>comida{{ extras|pluralize }} extra</span></div>
+  <div class="kpi vac-disp"><b>${{ total|floatformat:2 }}</b><span>{% if ver == 'quincena' %}se descontará de esta quincena{% else %}total del periodo{% endif %}</span></div>
+</div>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Fecha</th><th>Platillo</th><th>Guarnición 1</th><th>Guarnición 2</th><th>Tipo</th><th class="num">Importe</th></tr></thead>
+<tbody>{% for p in pedidos %}<tr>
+  <td class="t">{{ p.fecha|dia_corto }} {{ p.fecha|date:"d/m/Y" }}</td><td><b>{{ p.platillo }}</b></td><td>{{ p.guarnicion1 }}</td><td>{{ p.guarnicion2 }}</td>
+  <td>{% if p.extra %}<span class="tag azul">Extra</span>{% else %}Subsidiada{% endif %}</td><td class="num">${{ p.precio }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">No pediste comida en este periodo.</td></tr>{% endfor %}</tbody>
+{% if pedidos %}<tfoot><tr><td colspan="5" style="text-align:right"><b>Total</b></td><td class="num"><b>${{ total|floatformat:2 }}</b></td></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

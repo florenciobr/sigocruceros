@@ -1,0 +1,57 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Planeación {{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Planeación mensual · {{ titulo }}</h1>
+<p class="sub">El turno de cada quien por día, como tu Excel de planeación. Manda sobre la rotación semanal; los cambios de código en Asistencia mandan sobre la planeación.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">← {{ anterior|date:'M'|lower }}</a><a class="btn sec chico" href="?">Este mes</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">{{ siguiente|date:'M'|lower }} →</a>
+<a class="btn sec chico" href="{% url 'horarios_semanales' %}">Horarios por semana</a>
+<a class="btn sec chico" href="{% url 'horarios_descanso' %}">Horarios de descanso</a>
+<a class="btn chico" href="{% url 'planeacion_plantilla' %}?mes={{ ini|date:'Y-m' }}">Descargar plantilla de Excel</a></div></div>
+
+{% if not hay_plan %}<ul class="msgs"><li class="info">Este mes no tiene planeación cargada: se usa la rotación semanal y los horarios fijos. Sube el Excel abajo.</li></ul>{% endif %}
+<p class="small muted">Haz clic en una celda para cambiar el turno de ese día. Las celdas con <span class="punto-manual"></span> se cambiaron aquí (no vienen del Excel). Las vacías siguen el horario automático.</p>
+<div class="tabla-wrap mensual-wrap plan-wrap"><table class="mensual plan">
+<thead><tr><th class="fijo c1">Nick</th>{% for d in dias %}<th class="{% if d.weekday >= 5 %}finde{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ dsem|index:d.weekday }}</div></th>{% endfor %}</tr></thead>
+<tbody>
+{% for e, celdas in filas %}<tr><td class="fijo c1 nick" style="{% if e.supervisora and e.supervisora.color_equipo %}background:{{ e.supervisora.color_equipo|color_suave }};{% elif e.color_equipo %}background:{{ e.color_equipo|color_suave }};{% endif %}" title="{{ e.nombre_completo }}{% if e.supervisora %} · equipo de {{ e.supervisora.nombre }}{% endif %}">{{ e.nombre }}{% if e.tipo_horario == 'FIJO' %} <span class="fijo-tag">(fijo)</span>{% endif %}</td>
+{% for c in celdas %}<td class="cod{% if c.manual %} manual{% endif %}" style="{% if c.fondo %}background:#{{ c.fondo }};{% if c.fondo == 'E02020' %}color:#fff;{% endif %}{% endif %}"
+ data-emp="{{ e.pk }}" data-nombre="{{ e.nombre }}" data-fecha="{{ c.d|date:'Y-m-d' }}" data-fechatxt="{{ c.d|dia }} {{ c.d|date:'d/m/Y' }}" data-valor="{{ c.valor }}"
+ title="{{ c.tip }}"><span class="k">{{ c.txt }}</span></td>{% endfor %}</tr>{% endfor %}
+</tbody>
+
+<tfoot>{% for t, cuenta in totales %}<tr{% if forloop.first %} class="plan-tot-ini"{% endif %}><td class="fijo c1 nick turno-tot">Turno {{ t.clave_plan }}<sub>{{ t.entrada|time:"G:i" }}</sub></td>{% for n in cuenta %}<td class="res">{{ n }}</td>{% endfor %}</tr>{% endfor %}<tr><td class="fijo c1 nick turno-tot">Total asistencia</td>{% for n in total_dia %}<td class="res"><b>{{ n }}</b></td>{% endfor %}</tr></tfoot>
+</table></div>
+
+<div class="grid2" style="margin-top:1.2rem;align-items:start">
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}<input type="hidden" name="accion" value="archivo"><input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}">
+<h2 style="margin-top:0">Subir el Excel de planeación</h2>
+<p class="small muted">El mismo archivo que ya usas (una hoja por mes). Lee la fila «NOMBRE…», las fechas de la columna A y en cada celda: <b>1, 2, 3</b> = turno · <b>amarillo</b> = descanso · <b>VAC</b> · <b>AUS</b> · <b>SUSP</b> · <b>rojo vacío</b> = festivo. Antes de guardar verás una vista previa y podrás elegir la hoja. Si lo vuelves a subir con cambios, reemplaza lo del Excel para ese mes.</p>
+<p class="small"><a href="{% url 'planeacion_plantilla' %}?mes={{ ini|date:'Y-m' }}">Descarga la plantilla de {{ titulo|lower }}</a>: ya trae los nombres, las fechas y lo que esté cargado; llénala y súbela aquí.</p>
+<div class="campo"><input type="file" name="archivo" accept=".xlsx" required></div><button class="btn">Revisar</button></form>
+<div class="card"><h2 style="margin-top:0">Turnos</h2>
+<table class="leyenda">{% for t in turnos %}<tr><td class="cod"><span class="k">{{ t.clave_plan }}</span></td><td>{{ t.nombre }} · {{ t.entrada|time:"H:i" }}–{{ t.salida|time:"H:i" }}</td></tr>{% endfor %}
+<tr><td class="cod" style="background:#FFA726"><span class="k">D</span></td><td>Descanso</td></tr>
+<tr><td class="cod" style="background:#7CC94A"><span class="k">VAC</span></td><td>Vacaciones</td></tr>
+<tr><td class="cod" style="background:#E02020;color:#fff"><span class="k">OH</span></td><td>Festivo (AUS en rojo: ausencia)</td></tr>
+<tr><td class="cod" style="background:#A8A8A8"><span class="k">SUSP</span></td><td>Suspensión</td></tr></table>
+<p class="small muted" style="margin-bottom:0">Las claves (1, 2, 3) se cambian en <a href="{% url 'horarios_catalogo' %}">Catálogo de horarios</a>. Empleados con horario <b>fijo</b>: la planeación decide qué días trabajan y descansan, pero conservan su hora fija.</p></div>
+</div>
+
+<dialog id="dlg" class="dlg"><form method="post">{% csrf_token %}
+  <input type="hidden" name="accion" value="celda"><input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}">
+  <input type="hidden" name="empleado" id="dlg-emp"><input type="hidden" name="fecha" id="dlg-fecha">
+  <h2 style="margin-top:0" id="dlg-titulo"></h2>
+  <div class="campo"><label>Ese día</label><select name="valor" id="dlg-valor">
+    {% for t in turnos %}<option value="h:{{ t.pk }}">Turno {{ t.clave_plan }} ({{ t.entrada|time:"H:i" }}–{{ t.salida|time:"H:i" }})</option>{% endfor %}
+    {% for v, txt in opciones %}<option value="{{ v }}">{{ txt }}</option>{% endfor %}
+    <option value="">Sin planeación (horario automático)</option></select></div>
+  <div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn sec" onclick="document.getElementById('dlg').close()">Cerrar</button></div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}{% include "asistencia/_ajustar_plan.html" %}<script>
+document.querySelectorAll('table.plan tbody td.cod').forEach(function(td){td.addEventListener('click',function(){
+  document.getElementById('dlg-emp').value=td.dataset.emp;document.getElementById('dlg-fecha').value=td.dataset.fecha;
+  document.getElementById('dlg-titulo').textContent=td.dataset.nombre+' · '+td.dataset.fechatxt;
+  document.getElementById('dlg-valor').value=td.dataset.valor||'';
+  document.getElementById('dlg').showModal();});});
+</script>{% endblock %}

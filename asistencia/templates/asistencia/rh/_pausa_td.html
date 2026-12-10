@@ -1,0 +1,2 @@
+{% load asis %}<td class="t grupo-pausa">{% if p.tomada %}{{ p.inicio|hm }}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td class="t">{% if p.fin %}{{ p.fin|hm }}{% elif p.en_curso %}<span class="tag azul">en curso</span>{% elif p.sin_regreso %}<span class="tag rojo">sin regreso</span>{% endif %}{% if p.exceso_min %}<div class="exceso small">+{{ p.exceso_min }} min</div>{% endif %}</td>

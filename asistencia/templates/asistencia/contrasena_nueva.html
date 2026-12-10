@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contraseña nueva · {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
+<link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
+<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'asistencia/apple-touch-icon.png' %}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SIGO">
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
+<meta name="theme-color" content="#F5F8F9">
+<meta name="format-detection" content="telephone=no, email=no, address=no"></head>
+<body><div class="login-wrap"><div>
+<form class="login" method="post">{% csrf_token %}
+  <img class="logo-login" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal.png' %}{% endif %}" alt="{{ nombre_empresa }}">
+  <p class="login-sistema sici">{{ sistema.marca }}</p>
+  <p class="login-sistema-largo">Contraseña nueva</p>
+  <p class="small" style="text-align:left">Escribe tu correo empresarial. Si está registrado, el sistema genera una contraseña nueva y te la envía a ese correo. La anterior deja de funcionar.</p>
+  <div class="campo"><label for="id_email">Correo empresarial</label><input type="email" name="email" id="id_email" autofocus autocomplete="username" required></div>
+  <button class="btn grande">Enviarme una contraseña nueva</button>
+</form>
+<p class="login-pie"><a href="{% url 'login' %}">← Volver a entrar</a></p>
+<p class="login-pie pie-sistema-login">{{ sistema.marca }} v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</p>
+</div></div></body></html>

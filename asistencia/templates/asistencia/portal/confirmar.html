@@ -1,0 +1,17 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Confirmar{% endblock %}{% block main_class %}estrecho{% endblock %}
+{% block contenido %}
+<div class="card">
+  <h1>{{ accion }}</h1>
+  <p class="sub">Presionaste el botón a las <b>{{ cv.solicitado_en|hm }}</b>. Escribe el código de 6 dígitos que enviamos a <b>{{ email }}</b>.</p>
+  <form method="post"{% if not empleado_actual.marca_celular %} data-disp{% endif %}>{% csrf_token %}
+    <div class="campo"><input type="text" class="codigo-input" name="codigo" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" autofocus required placeholder="000000"></div>
+    <button class="btn grande">Confirmar</button>
+  </form>
+  <div class="acciones" style="margin-top:1rem;justify-content:space-between">
+    <form method="post" action="{% url 'reenviar' cv.pk %}">{% csrf_token %}<button class="btn sec chico">No me llegó, reenviar</button></form>
+    <form method="post" action="{% url 'cancelar_codigo' cv.pk %}">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form>
+  </div>
+  <p class="muted small">El código vence a las {{ cv.expira|hm }}.</p>
+</div>
+{% endblock %}

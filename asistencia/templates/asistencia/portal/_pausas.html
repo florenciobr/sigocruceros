@@ -1,0 +1,13 @@
+{% load asis %}
+<div class="pausas3">
+{% for clave, p in j.pausas.items %}
+  <div class="pausa-box {% if p.exceso_min %}mal{% elif p.en_curso %}curso{% endif %}">
+    <b>{{ p.nombre }} <span class="muted small">({{ p.permitido_min }} min)</span></b>
+    {% if p.programada %}<div class="muted small">Programada: {{ p.programada|hm }}</div>{% endif %}
+    {% if p.tomada %}
+      <div class="t">Salió {{ p.inicio|hm }} · {% if p.fin %}regresó {{ p.fin|hm }}{% elif p.en_curso %}<b>en curso</b>{% else %}<span class="exceso">sin regreso</span>{% endif %}</div>
+      {% if p.duracion_min is not None %}<div>{{ p.duracion_min|duracion }}{% if p.exceso_min %} · <span class="exceso">+{{ p.exceso_min }} min de exceso</span>{% endif %}</div>{% endif %}
+    {% else %}<div class="muted">No tomado</div>{% endif %}
+  </div>
+{% endfor %}
+</div>

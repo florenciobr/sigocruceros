@@ -1,0 +1,45 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Depurar registros{% if respaldos %}<div class="card"><h2 style="margin-top:0">Respaldos guardados</h2><ul>
+{% for r in respaldos %}<li><a href="?descargar={{ r.pk }}">{{ r.nombre_archivo }}</a> <span class="muted small">· {{ r.creado|date:"d/m/Y H:i" }} · {{ r.total_filas }} registros</span></li>{% endfor %}
+</ul></div>{% endif %}
+{% endblock %}
+{% block contenido %}
+<h1>Depurar registros de asistencia</h1>
+<p class="sub">Para arrancar de cero: borra lo registrado hasta la fecha que elijas. Primero descarga el respaldo.</p>
+
+<form method="get" class="card" style="display:flex;gap:.8rem;align-items:end;flex-wrap:wrap">
+  <div class="campo" style="margin:0"><label>Borrar hasta el día (inclusive)</label><input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></div>
+  <button class="btn sec">Ver qué se borra</button>
+</form>
+
+<div class="grid2" style="align-items:start">
+<div class="card">
+  <h2 style="margin-top:0">Se borra (hasta el {{ hasta|date:"d/m/Y" }})</h2>
+  <ul>
+    <li><b>{{ c.checadas }}</b> checadas (lector y computadora)</li>
+    <li><b>{{ c.codigos }}</b> códigos de asistencia del día (A, AB, ABC, AUS, SUSP, R…)</li>
+    <li><b>{{ c.importaciones }}</b> importaciones de archivos del lector Dahua</li>
+    <li><b>{{ c.codigos_correo }}</b> códigos de verificación enviados por correo</li>
+  </ul>
+  <a class="btn" href="?hasta={{ hasta|date:'Y-m-d' }}&respaldo=1">1. Descargar respaldo (Excel)</a>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Se conserva</h2>
+  <ul>
+    <li><b>{{ c.vacaciones_que_se_quedan }}</b> días con código de vacaciones (V)</li>
+    <li>Solicitudes de vacaciones y saldos</li>
+    <li>Días libres registrados (vacaciones, permisos, incapacidades, festivos)</li>
+    <li>Empleados, horarios y planeación</li>
+    <li>Comedor (menús, pedidos y descuentos) y puntos de venta</li>
+  </ul>
+</div>
+</div>
+
+{% if c.total %}
+<form method="post" class="card aviso-salida">{% csrf_token %}<input type="hidden" name="hasta" value="{{ hasta|date:'Y-m-d' }}">
+  <b>2. Borrar definitivamente</b>
+  <p style="margin:.3rem 0 .7rem">Esto <b>no se puede deshacer</b>. Escribe <b>BORRAR</b> para confirmar.</p>
+  <div class="acciones"><input type="text" name="confirmar" autocomplete="off" placeholder="BORRAR" style="max-width:180px"><button class="btn peligro">Borrar {{ c.total }} registros</button></div>
+</form>
+{% else %}<div class="card muted">No hay registros que borrar hasta esa fecha.</div>{% endif %}
+{% endblock %}

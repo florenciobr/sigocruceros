@@ -1,0 +1,17 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Importar Dahua{% endblock %}
+{% block contenido %}
+<h1>Importar checadas del lector facial</h1>
+<p class="sub">Exporta los <b>registros de asistencia</b> desde el Dahua (o SmartPSS) a Excel y súbelo aquí. Antes de guardar verás una vista previa.
+Puedes subir el mismo periodo varias veces: las checadas repetidas se ignoran.</p>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}{% include "asistencia/_form.html" %}<button class="btn">Revisar archivo</button></form>
+<div class="card small muted"><b>Cómo se interpreta:</b> cada fila es una checada. Por cada persona y día, la primera checada es la <b>entrada</b> y la última es la <b>salida</b> (si está al menos 1 hora después de la entrada).
+Se reconocen las columnas <b>Nombre</b>, <b>ID del Usuario</b> y <b>Hora</b> (fecha y hora) del lector de la oficina, además de otros formatos comunes.
+El «ID del Usuario» debe coincidir con el <b>ID</b> del empleado en este sistema; si el nombre no coincide con su nombre interno, la vista previa te avisa.</div>
+<h2>Importaciones anteriores</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Archivo</th><th>Periodo</th><th class="num">Nuevas</th><th class="num">Repetidas</th><th>IDs sin empleado</th><th>Usuario</th></tr></thead><tbody>
+{% for i in historial %}<tr><td class="t">{{ i.creado|date:"d/m/Y H:i" }}</td><td><a href="{% url 'importar_resultado' i.pk %}">{{ i.nombre_archivo }}</a></td>
+<td class="t">{{ i.fecha_min|date:"d/m" }} – {{ i.fecha_max|date:"d/m/Y" }}</td><td class="num">{{ i.importados }}</td><td class="num">{{ i.duplicados }}</td>
+<td>{{ i.sin_empleado|length }}</td><td class="small">{{ i.subido_por.username }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">Aún no hay importaciones.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

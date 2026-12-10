@@ -1,0 +1,56 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Vacaciones{% endblock %}
+{% block contenido %}
+<h1>Vacaciones</h1><p class="sub">Aprueba solicitudes, consulta saldos y registra vacaciones directamente.</p>
+
+<h2>Por aprobar {% if pendientes %}<span class="tag ambar">{{ pendientes|length }}</span>{% endif %}</h2>
+{% for p, s in pendientes %}
+<div class="card vac-solicitud">
+  <div class="acciones" style="justify-content:space-between;align-items:flex-start">
+    <div><b><a href="{% url 'vacaciones_empleado' p.empleado.pk %}">{{ p.empleado.nombre }}</a></b> <span class="muted small">{{ p.empleado.nombre_completo }}</span>
+      <div style="margin:.2rem 0"><span class="tag ambar">{{ p.dias }} días</span> {{ p.desde|dia_corto }} {{ p.desde|date:"d/m/Y" }} → {{ p.hasta|dia_corto }} {{ p.hasta|date:"d/m/Y" }}</div>
+      {% if p.comentario %}<div class="small">“{{ p.comentario }}”</div>{% endif %}
+      <div class="small muted">Para esa fecha, sin contar esta solicitud, le quedan <b>{{ s.disponibles }}</b>{% if s.limite_adelanto %} y puede adelantar {{ s.limite_adelanto }} (máximo {{ s.puede_pedir }}){% endif %}{% if p.dias > s.puede_pedir %} <span class="exceso">— no le alcanzan</span>{% endif %} · solicitada {{ p.creado|date:"d/m/Y H:i" }}</div>
+    </div>
+{% if user.is_staff %}    <form method="post" action="{% url 'resolver_solicitud' p.pk %}" class="acciones">{% csrf_token %}
+      <input type="text" name="respuesta" placeholder="Comentario (opcional)" style="width:220px">
+      {% if p.dias > s.puede_pedir %}<label class="small" style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0"><input type="checkbox" name="adelanto" value="1" style="width:auto"> autorizar por acuerdo</label>{% endif %}
+      <button class="btn" name="accion" value="aprobar">Aprobar</button>
+      <button class="btn sec" name="accion" value="rechazar">Rechazar</button>
+    </form>{% else %}<span class="tag ambar">Pendiente de aprobar</span>{% endif %}
+  </div>
+</div>
+{% empty %}<div class="card muted">No hay solicitudes pendientes.</div>{% endfor %}
+
+<div class="acciones" style="justify-content:space-between;margin-top:1.5rem"><h2 style="margin:0">Calendario · {{ mes|date:"F Y"|capfirst }}</h2>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">←</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">→</a></div></div>
+<p class="small muted"><span class="tag ambar">amarillo</span> en espera · <span class="tag verde">verde</span> aprobadas · debajo de cada día, cuántos agentes están disponibles (total de agentes menos los que están de vacaciones)</p>
+<div class="tabla-wrap"><table class="calendario">
+<thead><tr><th>Lunes</th><th>Martes</th><th>Miércoles</th><th>Jueves</th><th>Viernes</th><th>Sábado</th><th>Domingo</th></tr></thead>
+<tbody>{% for sem in semanas %}<tr>{% for c in sem %}
+<td class="{% if not c.del_mes %}fuera{% endif %}{% if c.hoy %} hoy{% endif %}"><div class="cal-dia"><span class="num">{{ c.fecha.day }}</span></div>{% if c.disp %}<div class="cal-disp {% if c.disp.vac %}con-vac{% endif %}" title="{{ c.disp.total }} agentes − {{ c.disp.vac }} de vacaciones"><b>{{ c.disp.libres }}</b> de {{ c.disp.total }} disponibles</div>{% endif %}
+{% for s in c.items %}<a class="tag {{ s.color }} cal-item" href="{% url 'vacaciones_empleado' s.empleado.pk %}" title="{{ s.empleado.nombre_completo }}">{{ s.empleado.nombre }}</a>{% endfor %}</td>
+{% endfor %}</tr>{% endfor %}</tbody></table></div>
+
+<h2>Saldos</h2>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Empleado</th><th>Ingreso</th><th>Antigüedad</th><th>Periodo</th><th class="num">Le corresponden</th><th class="num">Usados</th><th class="num">En espera</th><th class="num">Le quedan</th><th>Próximos días</th></tr></thead>
+<tbody>{% for s in saldos %}<tr>
+<td><a href="{% url 'vacaciones_empleado' s.empleado.pk %}">{{ s.empleado.nombre }}</a><div class="muted small">{{ s.empleado.nombre_completo }}</div></td>
+<td class="t">{{ s.empleado.fecha_alta|date:"d/m/Y" }}</td><td class="small">{{ s.anios }} a {{ s.meses }} m</td>
+<td class="small">{{ s.periodo.anio }}º año</td>
+<td class="num">{{ s.corresponden }}</td><td class="num">{{ s.usados }}</td><td class="num">{% if s.pendientes %}<span class="tag ambar">{{ s.pendientes }}</span>{% else %}0{% endif %}</td>
+<td class="num"><b {% if s.disponibles < 0 %}class="exceso" title="Adelanto: se descuenta de los días de su aniversario"{% endif %}>{{ s.disponibles }}</b>{% if s.adelanto %}<div class="small muted">adelanto</div>{% endif %}</td><td class="small">{% if s.proxima %}{{ s.proxima.dias }} el {{ s.proxima.fecha|date:"d/m/Y" }}{% if s.adelanto %}<div class="muted">→ le quedarán {{ s.tras_proxima }}</div>{% endif %}{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="muted">Sin empleados activos.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if user.is_staff %}<h2>Registrar vacaciones (quedan aprobadas)</h2>
+<form method="post" class="card">{% csrf_token %}<div class="grid2">{% include "asistencia/_form.html" %}</div>
+<button class="btn">Registrar</button><p class="small muted">Puedes registrar fechas pasadas, por ejemplo vacaciones que ya tomó.</p></form>{% endif %}
+
+<h2>Resueltas recientemente</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Empleado</th><th>Periodo</th><th class="num">Días</th><th>Estado</th><th>Por</th><th></th></tr></thead><tbody>
+{% for s in historial %}<tr><td>{{ s.empleado.nombre }}<div class="muted small">{{ s.empleado.nombre_completo }}</div></td><td class="t">{{ s.desde|date:"d/m/Y" }} – {{ s.hasta|date:"d/m/Y" }}</td><td class="num">{{ s.dias }}</td>
+<td><span class="tag {{ s.color }}">{{ s.get_estado_display }}</span></td><td class="small">{{ s.resuelto_por|usuario }} {{ s.resuelto_en|date:"d/m H:i" }}</td>
+<td>{% if user.is_staff %}{% if s.estado == 'APROBADA' %}<form method="post" action="{% url 'cancelar_solicitud_rh' s.pk %}" onsubmit="return confirm('¿Cancelar estas vacaciones? Los días regresan al saldo.')">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Nada todavía.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

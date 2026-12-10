@@ -1,0 +1,9 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Aceptaciones{% endblock %}
+{% block contenido %}
+<h1>Aceptación del aviso y los términos</h1>
+<p class="sub">Versión {{ cfg.documentos_version }} · {{ aceptaron }} de {{ total }} personas activas la aceptaron.{% if not cfg.pedir_aceptacion %} <b>La aceptación todavía no se pide</b> (actívala en Configuración cuando el abogado apruebe los textos).{% endif %}</p>
+<div class="card"><table class="tabla"><thead><tr><th>Empleado</th><th>Aceptó</th><th>Biometría</th><th>IP</th></tr></thead><tbody>
+{% for e, a in filas %}<tr><td>{{ e.nombre_completo|default:e.nombre }}</td><td>{% if a %}{{ a.fecha|date:"d/m/Y H:i" }}{% elif not e.usuario_id %}<span class="muted">sin usuario</span>{% else %}<span class="tag ambar">pendiente</span>{% endif %}</td><td>{% if a %}{{ a.acepta_biometria|yesno:"Sí,No" }}{% endif %}</td><td class="small muted">{{ a.ip|default:"" }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

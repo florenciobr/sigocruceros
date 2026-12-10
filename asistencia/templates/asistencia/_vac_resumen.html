@@ -1,0 +1,27 @@
+{% load asis %}
+<div class="kpis">
+  <div class="kpi vac-disp"><b {% if saldo.disponibles < 0 %}class="exceso"{% endif %}>{{ saldo.disponibles }}</b><span>{% if saldo.adelanto %}días adelantados{% else %}días {% if es_rh %}le quedan{% else %}te quedan para solicitar{% endif %}{% endif %}</span></div>
+  <div class="kpi vac-pend"><b>{{ saldo.pendientes }}</b><span>en espera de aprobación</span></div>
+  <div class="kpi"><b>{% if saldo.proxima %}{{ saldo.proxima.dias }}{% else %}—{% endif %}</b><span>{% if saldo.proxima %}días nuevos el {{ saldo.proxima.fecha|date:"d/m/Y" }}{% else %}próximos días{% endif %}</span></div>
+  {% if es_rh %}
+  <div class="kpi"><b>{{ saldo.corresponden }}</b><span>le corresponden</span></div>
+  <div class="kpi"><b>{{ saldo.usados }}</b><span>usados</span></div>
+  {% endif %}
+</div>
+{% if saldo.limite_adelanto or saldo.proximo_adelanto %}<div class="card small vac-adelanto">
+  {% if saldo.limite_adelanto %}{% if es_rh %}Puede{% else %}Puedes{% endif %} adelantar hasta <b>{{ saldo.limite_adelanto }}</b> días de {% if es_rh %}su{% else %}tu{% endif %} próximo aniversario{% if saldo.proxima %} ({{ saldo.proxima.fecha|date:"d/m/Y" }}){% endif %}. Hoy {% if es_rh %}puede{% else %}puedes{% endif %} pedir <b>{{ saldo.puede_pedir }}</b> día{{ saldo.puede_pedir|pluralize }} en total.
+  {% else %}A partir del <b>{{ saldo.proximo_adelanto.fecha|date:"d/m/Y" }}</b> {% if es_rh %}podrá{% else %}podrás{% endif %} adelantar hasta {{ saldo.proximo_adelanto.dias }} días de {% if es_rh %}su{% else %}tu{% endif %} siguiente aniversario.{% endif %}
+</div>{% endif %}
+{% if saldo.adelanto %}<div class="card small" style="background:var(--espuma);border:0">
+  {% if es_rh %}Se le adelantaron <b>{{ saldo.adelanto }}</b> día{{ saldo.adelanto|pluralize }} antes de su aniversario{% else %}Se te adelantaron <b>{{ saldo.adelanto }}</b> día{{ saldo.adelanto|pluralize }} antes de tu aniversario{% endif %}.
+  {% if saldo.proxima %}El <b>{{ saldo.proxima.fecha|date:"d/m/Y" }}</b> se suman {{ saldo.proxima.dias }} días nuevos y {% if es_rh %}le quedarán{% else %}te quedarán{% endif %} <b>{{ saldo.tras_proxima }}</b>.{% endif %}
+</div>{% endif %}
+<div class="card small">
+  Antigüedad: <b>{{ saldo.anios }} año{{ saldo.anios|pluralize }} y {{ saldo.meses }} mes{{ saldo.meses|pluralize:"es" }}</b> (ingreso {{ saldo.empleado.fecha_alta|date:"d/m/Y" }}).
+  {% if saldo.periodo.dias %}Periodo vigente: <b>{{ saldo.periodo.anio }}º año de servicio</b>, {{ saldo.periodo.dias }} días según la Ley Federal del Trabajo.{% else %}Aún no {% if es_rh %}cumple su{% else %}cumples tu{% endif %} primer año: los días se suman al cumplirlo.{% endif %}
+  {% if es_rh %}<div class="muted" style="margin-top:.3rem">
+    {% if saldo.corte and saldo.capturo_quedan %}El {{ saldo.corte|date:"d/m/Y" }} le quedaban {{ saldo.base }} días (capturado por RH){% if saldo.liberados %}, +{{ saldo.liberados }} liberados después{% endif %}{% if saldo.tomados %}, {{ saldo.tomados }} aprobados en el sistema{% endif %}.
+    {% elif saldo.corte %}Desde el {{ saldo.corte|date:"d/m/Y" }}: {{ saldo.base }} días del periodo, {{ saldo.usados_corte }} ya usados (capturados){% if saldo.liberados %}, +{{ saldo.liberados }} liberados después{% endif %}{% if saldo.tomados %}, {{ saldo.tomados }} aprobados en el sistema{% endif %}.
+    {% else %}Ingresó con el sistema funcionando: {{ saldo.liberados }} días liberados, {{ saldo.tomados }} aprobados.{% endif %}
+    {% if saldo.ajuste %} Días extra por acuerdo: {{ saldo.ajuste }}.{% endif %}</div>{% endif %}
+</div>

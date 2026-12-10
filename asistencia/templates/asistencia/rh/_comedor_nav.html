@@ -1,0 +1,6 @@
+<div class="chips" style="margin-bottom:1.2rem">
+  <a href="{% url 'pedidos_dia' %}" {% if sec == 'pedidos' %}class="on"{% endif %}>Pedidos del día</a>
+  <a href="{% url 'pedidos_semana' %}" {% if sec == 'semana' %}class="on"{% endif %}>Anotar por semana</a>
+  <a href="{% url 'reporte_comedor' %}" {% if sec == 'reporte' %}class="on"{% endif %}>Reporte para el comedor</a>
+  <a href="{% url 'menu_semanal' %}" {% if sec == 'menu' %}class="on"{% endif %}>Menú semanal</a>
+</div>

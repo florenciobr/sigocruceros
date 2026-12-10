@@ -1,0 +1,51 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Cambio de horario{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Cambio de horario · {{ fecha|date:"d/m/Y" }}</h1>
+<p class="sub">Una persona cambia de horario ese día, o dos personas se lo intercambian. Con el nuevo horario se calculan retardo, descansos, comida y salida, y se ve en Hoy, en su Jornada y en el Planning.</p></div>
+<div class="acciones"><a class="btn sec chico" href="{% url 'tablero' %}?fecha={{ fecha|date:'Y-m-d' }}">← Volver a Hoy</a></div></div>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="modo" value="solo">
+<h2 style="margin-top:0">Solo esta persona</h2>
+<p class="small muted">Por un asunto personal u otra razón, entra en otro horario ese día. No afecta a nadie más.</p>
+<div class="grid2">
+<div class="campo"><label>Fecha</label><input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" onchange="location.search='?fecha='+this.value"></div>
+<div class="campo"><label>Persona</label><select name="empleado" required><option value="">—</option>
+{% for e, h in opciones %}<option value="{{ e.pk }}">{{ e.nombre }} · {% if h %}{{ h.entrada|time:"H:i" }}–{{ h.salida|time:"H:i" }}{% else %}no trabaja{% endif %}</option>{% endfor %}</select></div>
+<div class="campo"><label>Horario que se toma en cuenta</label><select name="horario" required onchange="document.getElementById('otro').style.display=this.value==='otro'?'':'none'"><option value="">—</option>
+{% for h in horarios %}<option value="{{ h.pk }}">{{ h.nombre }} · {{ h.entrada|time:"H:i" }}–{{ h.salida|time:"H:i" }} (comida {{ h.comida_inicio|time:"H:i" }})</option>{% endfor %}
+<option value="otro">Otro horario…</option></select></div>
+<div class="campo"><label>Motivo (opcional)</label><input name="motivo" maxlength="200" placeholder="Asunto personal, cita médica…"></div>
+</div>
+<div id="otro" class="grid2" style="display:none">
+<div class="campo"><label>Entrada</label><input type="time" name="entrada"></div>
+<div class="campo"><label>Salida</label><input type="time" name="salida"></div>
+<div class="campo"><label>Inicio de comida</label><input type="time" name="comida"></div>
+</div>
+<button class="btn">Guardar cambio</button>
+</form>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="modo" value="intercambio"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+<h2 style="margin-top:0">Intercambio con otra persona</h2>
+<p class="small muted">Las dos personas se cambian el horario ese día. Ejemplo: Celia (11:00) con Denis (09:00) → Celia entra a las 09:00 y Denis a las 11:00.</p>
+<div class="grid2">
+<div class="campo"><label>Persona</label><select name="empleado" required><option value="">—</option>
+{% for e, h in opciones %}<option value="{{ e.pk }}">{{ e.nombre }} · {% if h %}{{ h.entrada|time:"H:i" }}–{{ h.salida|time:"H:i" }}{% else %}no trabaja{% endif %}</option>{% endfor %}</select></div>
+<div class="campo"><label>Cambió horario con</label><select name="con" required><option value="">—</option>
+{% for e, h in opciones %}<option value="{{ e.pk }}">{{ e.nombre }} · {% if h %}{{ h.entrada|time:"H:i" }}–{{ h.salida|time:"H:i" }}{% else %}no trabaja{% endif %}</option>{% endfor %}</select></div>
+<div class="campo"><label>Motivo (opcional)</label><input name="motivo" maxlength="200"></div>
+</div>
+<button class="btn">Guardar intercambio</button>
+</form>
+
+<div class="card"><h2 style="margin-top:0">Cambios del {{ fecha|date:"d/m/Y" }}</h2>
+<table class="tabla"><thead><tr><th>Persona</th><th>Nuevo horario</th><th>Cambió con</th><th>Motivo</th><th>Registró</th><th></th></tr></thead><tbody>
+{% for c in cambios %}<tr><td><b>{{ c.empleado.nombre }}</b></td><td>{{ c.horario.entrada|time:"H:i" }}–{{ c.horario.salida|time:"H:i" }}</td><td>{{ c.con.nombre|default:"Solo esta persona" }}</td><td class="small">{{ c.motivo|default:"—" }}</td>
+<td class="small muted">{{ c.creado_por.get_full_name|default:c.creado_por.username|default:"—" }} · {{ c.creado|date:"d/m H:i" }}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}"><button class="btn sec chico" data-confirmar="¿Quitar este cambio de horario? Cada quien vuelve a su horario." name="deshacer" value="{{ c.pk }}">Deshacer</button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Sin cambios de horario este día.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if recientes %}<div class="card"><h2 style="margin-top:0">Cambios anteriores</h2><table class="tabla"><thead><tr><th>Fecha</th><th>Persona</th><th>Horario</th><th>Con</th><th>Motivo</th></tr></thead><tbody>
+{% for c in recientes %}<tr><td><a href="?fecha={{ c.fecha|date:'Y-m-d' }}">{{ c.fecha|date:"d/m/Y" }}</a></td><td>{{ c.empleado.nombre }}</td><td>{{ c.horario.entrada|time:"H:i" }}–{{ c.horario.salida|time:"H:i" }}</td><td>{{ c.con.nombre|default:"Solo"}}</td><td class="small">{{ c.motivo|default:"—" }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

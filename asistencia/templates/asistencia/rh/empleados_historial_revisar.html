@@ -1,0 +1,35 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Revisar historial{% endblock %}
+{% block contenido %}
+<h1>Revisar: {{ imp.nombre_archivo }}</h1>
+{% if errores %}<ul class="msgs">{% for e in errores %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+<a class="btn sec" href="{% url 'empleados_historial' %}">Subir otro archivo</a>
+{% else %}
+<div class="kpis">
+  <div class="kpi"><b>{{ nuevos|length }}</b><span>se agregan como baja</span></div>
+  <div class="kpi"><b>{{ existentes|length }}</b><span>ya están en SIGO (no se tocan)</span></div>
+</div>
+<form method="post">{% csrf_token %}
+<h2 class="titulo-seccion">Se agregarán como baja · {{ nuevos|length }}</h2>
+<p class="small muted">Desmarca a quien no quieras agregar. La fecha de baja queda por capturar en su ficha.</p>
+<div class="tabla-wrap"><table>
+<thead><tr><th><input type="checkbox" checked onclick="document.querySelectorAll('input[name=fila]:not(:disabled)').forEach(c=>c.checked=this.checked)"></th><th>No. de empleado</th><th>Nombre real</th><th>Ingreso</th><th>Puesto</th><th>Observaciones</th></tr></thead>
+<tbody>{% for f in nuevos %}<tr>
+  <td><input type="checkbox" name="fila" value="{{ f.numero_fila }}"{% if f.errores %} disabled{% else %} checked{% endif %}></td>
+  <td>{{ f.datos.numero_nomina }}</td><td><b>{{ f.nombre_real }}</b></td>
+  <td>{{ f.datos.fecha_alta|date:"d/m/Y" }}</td><td>{{ f.datos.puesto }}</td>
+  <td>{% if f.errores %}<span class="tag rojo">{{ f.errores|join:"; " }}</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">Nadie nuevo: todos ya están en SIGO.</td></tr>{% endfor %}</tbody></table></div>
+<div class="acciones" style="margin:1rem 0"><button class="btn"{% if not nuevos %} disabled{% endif %}>Agregar como baja</button><a class="btn sec" href="{% url 'empleados' %}">Cancelar</a></div>
+</form>
+<h2 class="titulo-seccion">Ya están en SIGO · {{ existentes|length }}</h2>
+<p class="small muted">No se modifica nada de ellos.</p>
+<div class="tabla-wrap"><table>
+<thead><tr><th>En el archivo</th><th>En SIGO</th><th>Reconocido por</th></tr></thead>
+<tbody>{% for f in existentes %}<tr>
+  <td>{{ f.datos.numero_nomina }} · {{ f.nombre_real }}</td>
+  <td><a href="{% url 'empleado_editar' f.existente.pk %}">{{ f.existente.nombre }}</a> <span class="muted small">{{ f.existente.nombre_completo }}</span>{% if not f.existente.activo %} <span class="tag gris">Baja</span>{% endif %}</td>
+  <td class="small muted">{{ f.motivo }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

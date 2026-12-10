@@ -1,0 +1,9 @@
+<div class="chips">{% for et, d, h in rapidos %}<a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}{% if form.cleaned_data.empleado %}&empleado={{ form.cleaned_data.empleado.pk }}{% endif %}{% if solo %}&solo=1{% endif %}">{{ et }}</a>{% endfor %}</div>
+<form class="filtros" method="get">
+  <div class="campo"><label>Desde</label>{{ form.desde }}</div><div class="campo"><label>Hasta</label>{{ form.hasta }}</div>
+  <div class="campo"><label>Empleado</label>{{ form.empleado }}</div>
+  {% if filtro_etiqueta %}<label class="filtro-solo"><input type="checkbox" name="solo" value="1"{% if solo %} checked{% endif %} onchange="this.form.submit()"> {{ filtro_etiqueta }}</label>{% endif %}
+  <button class="btn sec">Ver</button>
+  {% if form.is_valid %}<a class="btn" href="?{{ query }}&excel=1">Descargar Excel</a>{% endif %}
+</form>
+{% if form.non_field_errors %}<ul class="msgs">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>{% endif %}

@@ -1,0 +1,47 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Anotar comidas por semana{% endblock %}
+{% block contenido %}
+<h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='semana' %}
+<p class="sub">Elige al empleado para ver el menú de la semana y anotarle comidas por adelantado. Si aún no tiene su comida del día, la primera es la subsidiada (${{ cfg.comida_precio }}); las demás son extra (${{ cfg.comida_precio_extra }} c/u). Las extras se anotan con la misma anticipación: un día hábil antes hasta las {{ cfg.comida_hora_limite|time:"H:i" }}.</p>
+<form method="get" class="filtros">
+  <input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}">
+  <div class="campo"><label>Empleado</label><select name="empleado" onchange="this.form.submit()" style="min-width:260px"><option value="">— Elige —</option>
+  {% for e in empleados %}<option value="{{ e.pk }}" {% if emp and emp.pk == e.pk %}selected{% endif %}>{{ e.nombre }} · {{ e.nombre_completo }}</option>{% endfor %}</select></div>
+  <div class="acciones"><a class="btn sec" href="?semana={{ anterior|date:'Y-m-d' }}{% if emp %}&empleado={{ emp.pk }}{% endif %}">← Semana anterior</a>
+  <a class="btn sec" href="?semana={{ siguiente|date:'Y-m-d' }}{% if emp %}&empleado={{ emp.pk }}{% endif %}">Semana siguiente →</a></div>
+</form>
+<h2>Semana del {{ lunes|fecha_corta }}{% if emp %} · {{ emp.nombre }}{% endif %}</h2>
+{% if emp %}
+<div class="kpis"><div class="kpi"><b>{{ comidas }}</b><span>comidas anotadas en la semana</span></div><div class="kpi"><b>${{ total|floatformat:2 }}</b><span>a descontar por esta semana</span></div></div>
+<div class="menu-grid semana5">
+{% for d in dias %}
+<div class="card menu-dia {% if d.pedidos %}pedido{% endif %} {% if not d.abierto %}cerrado{% endif %}">
+  <div class="menu-fecha">{{ d.fecha|dia }} {{ d.fecha|fecha_corta }}</div>
+  {% if not d.menu %}<div class="muted small">Sin menú todavía. <a href="{% url 'menu_semanal' %}?semana={{ lunes|date:'Y-m-d' }}">Capturar</a></div>
+  {% else %}
+  <div class="small muted">{{ d.menu.platillos|join:" · " }}</div>
+  {% for p in d.pedidos %}
+  <div class="pedido-linea"><div><b>{{ p.platillo }}</b>{% if p.guarnicion1 or p.guarnicion2 %}<span class="muted"> · {{ p.guarnicion1 }}{% if p.guarnicion1 and p.guarnicion2 %}, {% endif %}{{ p.guarnicion2 }}</span>{% endif %}
+    <div class="small">{% if p.extra %}<span class="tag azul">Extra</span>{% else %}<span class="tag verde">Subsidiada</span>{% endif %} ${{ p.precio }}</div></div>
+    <form method="post" action="{% url 'cancelar_comida_semana' p.pk %}" onsubmit="return confirm('¿Cancelar esta comida?')">{% csrf_token %}<button class="btn sec chico" title="Cancelar">✕</button></form></div>
+  {% endfor %}
+  {% if d.abierto %}
+  <form method="post" class="menu-form" style="margin-top:.4rem">{% csrf_token %}
+    <input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}"><input type="hidden" name="empleado" value="{{ emp.pk }}"><input type="hidden" name="fecha" value="{{ d.fecha|date:'Y-m-d' }}">
+    <label>Platillo</label><select name="platillo" required>{% if d.menu.platillos|length > 1 %}<option value="">— Elige —</option>{% endif %}{% for p in d.menu.platillos %}<option>{{ p }}</option>{% endfor %}</select>
+    {% if d.menu.guarniciones %}
+    <label>Guarnición 1</label><select name="guarnicion1"><option value="">— Ninguna —</option>{% for g in d.menu.guarniciones %}<option>{{ g }}</option>{% endfor %}</select>
+    <label>Guarnición 2</label><select name="guarnicion2"><option value="">— Ninguna —</option>{% for g in d.menu.guarniciones %}<option>{{ g }}</option>{% endfor %}</select>
+    {% endif %}
+    <label>Cantidad</label><select name="cantidad">{% for n in "12345" %}<option>{{ n }}</option>{% endfor %}</select>
+    <div class="menu-accion"><button class="btn chico">{% if d.tiene_normal %}Agregar extra{% else %}Anotar comida{% endif %}</button></div>
+  </form>
+  <div class="small muted">Hasta {{ d.limite|date:"d/m" }} a las {{ d.limite|hm }}</div>
+  {% else %}<div class="menu-accion"><span class="tag gris">Cerrado</span></div>{% endif %}
+  {% if d.subtotal %}<div class="small"><b>Subtotal: ${{ d.subtotal|floatformat:2 }}</b></div>{% endif %}
+  {% endif %}
+</div>
+{% endfor %}
+</div>
+{% else %}<div class="card muted">Elige un empleado.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}{{ emp.nombre }} · {{ fecha|fecha_corta }}{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between">
+  <div><h1>{{ emp.nombre }}</h1><p class="sub"><b>{{ emp.nombre_completo }}</b> · {{ fecha|dia }} {{ fecha|date:"d/m/Y" }} · ID {{ emp.numero }}</p></div>
+  <div class="acciones"><a class="btn sec chico" href="{% url 'empleado_dia' emp.pk ayer|date:'Y-m-d' %}">← Anterior</a>
+  <a class="btn sec chico" href="{% url 'empleado_dia' emp.pk manana|date:'Y-m-d' %}">Siguiente →</a>
+  <a class="btn sec chico" href="{% url 'empleado_editar' emp.pk %}">Ficha</a></div>
+</div>
+<div class="card">
+  {% if j.dia_libre %}<span class="tag gris">{{ j.dia_libre.get_tipo_display }}</span>{% elif j.horario %}Horario: <b>{{ j.horario }}</b> · comida {{ j.horario.comida_inicio|time:"H:i" }}{% endif %}
+  <span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
+  <ul class="linea-tiempo" style="margin-top:.6rem">
+    <li><span>Entrada</span><span class="t">{{ j.entrada|hm|default:"—" }}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">retardo {{ j.minutos_tarde }} min</span>{% endif %}</span></li>
+    <li><span>Salida</span><span class="t">{{ j.salida|hm|default:"—" }}</span></li>
+    <li><span>Tiempo neto (sin pausas)</span><span class="t">{{ j.minutos_trabajados|duracion|default:"—" }}</span></li>
+  </ul>
+</div>
+{% if j.de_vacaciones %}<div class="card" style="margin-top:1rem;border-left:4px solid var(--azul);background:var(--azul-f)">
+  <b>Este día está de vacaciones</b>: no cuenta entrada, descansos, comida ni salida.
+  {% if j.marcajes_ignorados %}Checó {{ j.marcajes_ignorados|length }} vez{{ j.marcajes_ignorados|length|pluralize:"es" }} y no se toman en cuenta.{% endif %}
+  Si vino a trabajar, quita el día en <a href="{% url 'vacaciones_empleado' emp.pk %}">sus vacaciones</a> o en Asistencia; sus checadas vuelven a contar solas.
+</div>{% else %}{% include "asistencia/portal/_pausas.html" %}{% endif %}
+{% if j.incidencias %}<div class="card" style="margin-top:1rem"><b>Incidencias:</b> {{ j.incidencias|join:" · " }}</div>{% endif %}
+
+<h2>Registros del día</h2>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Hora</th><th>Registro</th><th>Origen</th><th>IP</th><th>Nota</th><th></th></tr></thead><tbody>
+{% for m in marcajes %}<tr {% if m.anulado %}style="opacity:.5;text-decoration:line-through"{% endif %}>
+  <td class="t">{{ m.fecha_hora|date:"H:i:s" }}</td><td>{{ m.get_tipo_display }}</td><td>{{ m.get_origen_display }}</td>
+  <td class="small">{{ m.ip|default:"" }}</td><td class="small">{{ m.nota }}{% if m.creado_por and m.origen == 'MANUAL' %} ({{ m.creado_por.username }}){% endif %}</td>
+  <td><form method="post" action="{% url 'marcaje_anular' m.pk %}">{% csrf_token %}<button class="btn sec chico" data-confirmar="{% if m.anulado %}¿Restaurar este registro?{% else %}¿Anular este registro? Queda en la bitácora.{% endif %}">{% if m.anulado %}Restaurar{% else %}Anular{% endif %}</button></form></td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">Sin registros.</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2>Agregar registro manual</h2>
+<form method="post" class="card">{% csrf_token %}<div class="grid2">{% include "asistencia/_form.html" %}</div><button class="btn">Agregar</button>
+<p class="muted small">Úsalo para corregir olvidos (p. ej. no marcó su regreso de comida). Queda registrado quién lo capturó.</p></form>
+{% endblock %}

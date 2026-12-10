@@ -1,0 +1,9 @@
+# Versiones fijas (se permiten parches de seguridad dentro de la misma serie)
+Django~=5.2.20            # 5.2 LTS: soporte de seguridad hasta abril de 2028
+psycopg[binary]~=3.3.9
+gunicorn~=23.0
+whitenoise~=6.12.0
+openpyxl~=3.1.5
+xlrd~=2.0.2
+cryptography>=44,<52     # cifrado de RFC, CURP, NSS y CLABE
+Pillow~=13.0            # logotipo de Mi negocio (validar y ajustar la imagen)

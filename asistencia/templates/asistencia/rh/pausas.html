@@ -1,0 +1,46 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Pausas{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Pausas</h1>
+<p class="sub">Quién está ahora en pausa, en descanso, en comida o ya terminó su jornada. Se actualiza cada minuto.</p></div>
+<span class="small muted">Al {{ ahora|hm }}</span></div>
+
+<div class="eq-estados">
+{% for clave, titulo, clase in titulos %}{% with lista=estado|get:clave %}
+<div class="card eq-estado {{ clase }}"><h3>{{ titulo }} <span class="muted">{{ lista|length }}</span></h3>
+{% if lista %}<ul>{% for x in lista %}<li><b>{{ x.e.nombre }}</b>{% if x.motivo %} · {{ x.motivo }}{% endif %}
+{% if con_tiempos %}<small>{% if clave == 'fin' %}terminó a las {{ x.desde|hm }}{% else %}desde las {{ x.desde|hm }} · <b{% if x.excede %} class="exceso"{% endif %}>{{ x.min|duracion_corta }}</b>{% endif %}</small>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="small muted" style="margin:0">Nadie</p>{% endif %}</div>
+{% endwith %}{% endfor %}
+</div>
+<p class="small muted">«Fin de jornada»: quienes trabajaban hoy y ya pasó su hora de salida según su horario. La comida se ve cuando se importan las checadas del lector facial.</p>
+
+{% if con_tiempos %}
+<h2 style="margin-top:1.5rem">Tiempo en pausa</h2>
+<p class="small muted" style="margin-top:0">Solo lo ven el administrador y Dirección. Las pausas no tienen límite; aquí se acumula el tiempo fuera.</p>
+<form method="get" class="acciones bano-filtros">
+  {% for k, n in vistas %}<a class="btn chico{% if ver != k %} sec{% endif %}" href="?ver={{ k }}&fecha={{ ref|date:'Y-m-d' }}{% if todos %}&todos=1{% endif %}">{{ n }}</a>{% endfor %}
+  {% if ver == 'rango' %}<input type="hidden" name="ver" value="rango"><input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" style="width:auto"> al <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" style="width:auto"><button class="btn chico">Ver</button>
+  {% else %}<a class="btn sec chico" href="?ver={{ ver }}&fecha={{ ant|date:'Y-m-d' }}{% if todos %}&todos=1{% endif %}">←</a>
+  <b>{% if desde == hasta %}{{ desde|dia_corto }} {{ desde|date:"d/m/Y" }}{% else %}{{ desde|date:"d/m" }} al {{ hasta|date:"d/m/Y" }}{% endif %}</b>
+  {% if sig <= hoy %}<a class="btn sec chico" href="?ver={{ ver }}&fecha={{ sig|date:'Y-m-d' }}{% if todos %}&todos=1{% endif %}">→</a>{% endif %}{% endif %}
+  <label class="small" style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0 0 0 auto"><input type="checkbox" style="width:auto" {% if todos %}checked{% endif %} onchange="var u=new URL(location.href);this.checked?u.searchParams.set('todos','1'):u.searchParams.delete('todos');location.href=u"> Mostrar a todos</label>
+</form>
+<div class="kpis"><div class="kpi"><b>{{ total_salidas }}</b><span>pausas</span></div><div class="kpi"><b>{{ total_min|duracion_corta }}</b><span>tiempo total fuera</span></div></div>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Empleado</th><th class="num">Pausas</th><th class="num">WC</th><th class="num">Llamada</th><th class="num">Otro</th><th class="num">Días</th><th class="num">Tiempo total</th><th class="num">Promedio</th><th class="num">La más larga</th><th></th></tr></thead>
+<tbody>{% for f in filas %}<tr{% if persona and persona.e.id == f.e.id %} class="sel"{% endif %}>
+<td><b>{{ f.e.nombre }}</b> <span class="muted small">{{ f.e.nombre_completo }}</span></td>
+<td class="num">{{ f.salidas }}</td><td class="num">{{ f.motivos.WC|default:"" }}</td><td class="num">{{ f.motivos|get:"Llamada personal"|default:"" }}</td><td class="num">{{ f.motivos.Otro|default:"" }}</td>
+<td class="num">{{ f.dias }}</td><td class="num"><b>{{ f.min|duracion_corta }}</b></td>
+<td class="num">{% if f.salidas %}{{ f.prom }} min{% endif %}</td><td class="num">{% if f.max %}{{ f.max }} min{% endif %}</td>
+<td>{% if f.salidas %}<a class="small" href="?{{ request.GET.urlencode }}&empleado={{ f.e.id }}#detalle">Detalle</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="10" class="muted">Nadie tomó pausa en este periodo.</td></tr>{% endfor %}</tbody></table></div>
+{% if persona %}<h2 id="detalle">{{ persona.e.nombre }} · detalle</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Motivo</th><th>Inició</th><th>Regresó</th><th class="num">Minutos</th></tr></thead>
+<tbody>{% for d, ini, fin, mins, motivo in persona.detalle %}<tr><td>{{ d|dia_corto }} {{ d|date:"d/m/Y" }}</td><td>{{ motivo }}</td><td>{{ ini|hm }}</td>
+<td>{% if fin %}{{ fin|hm }}{% elif mins %}<span class="tag ambar">en pausa</span>{% else %}<span class="tag rojo">sin registro de regreso</span>{% endif %}</td>
+<td class="num">{{ mins|default:"" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>setTimeout(function(){document.cookie='sigo_auto=1;path=/;max-age=20;samesite=lax';location.reload();},60000);</script>{% endblock %}

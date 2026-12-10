@@ -1,0 +1,18 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Bitácora de cambios{% endblock %}
+{% block contenido %}
+<h1>Bitácora de cambios</h1>
+<p class="sub">Quién cambió qué y cuándo en checadas, códigos de Asistencia, cambios de horario, vacaciones, empleados, puntos, comida y cierres. No se puede modificar ni borrar.</p>
+<form method="get" class="card acciones" style="flex-wrap:wrap">
+<label class="small">Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+<label class="small">Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+<label class="small">Empleado <select name="empleado"><option value="">Todos</option>{% for e in empleados %}<option value="{{ e.pk }}" {% if emp == e.pk|stringformat:'d' %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></label>
+<label class="small">Qué <select name="modelo"><option value="">Todo</option>{% for m in modelos %}<option {% if modelo == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+<button class="btn sec chico">Filtrar</button></form>
+<p class="small muted">{{ total }} cambio(s){% if total > 300 %}; se muestran los 300 más recientes{% endif %}.</p>
+<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Qué</th><th>Empleado</th><th>Cambios</th></tr></thead><tbody>
+{% for b, cambios in filas %}<tr><td class="small">{{ b.fecha|date:"d/m/Y H:i:s" }}</td><td class="small">{{ b.usuario_texto }}{% if b.ip %}<div class="muted">{{ b.ip }}</div>{% endif %}</td>
+<td><span class="tag {% if b.accion == 'BORRAR' %}rojo{% elif b.accion == 'CREAR' %}verde{% else %}ambar{% endif %}">{{ b.accion|lower }}</span></td><td>{{ b.modelo }} #{{ b.objeto_id }}</td><td>{{ b.empleado_texto }}</td>
+<td class="small">{% for k, a, d in cambios %}<div><b>{{ k }}</b>: {% if b.accion != 'CREAR' %}<span class="muted">{{ a|default_if_none:"—" }}</span> → {% endif %}{{ d|default_if_none:"—" }}</div>{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Sin cambios en el periodo.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

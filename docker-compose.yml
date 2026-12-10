@@ -1,0 +1,90 @@
+# SIGO Laboral · instancia de cruceros.com (https://cruceros.sigolaboral.com)
+# Despliegue en Dokploy: ver docs/DESPLIEGUE.md
+#   Servicio "Docker Compose" → este repositorio → variables en Environment → dominio en Domains
+#   (servicio: web, puerto: 8000, HTTPS). Dokploy agrega la red y las etiquetas de Traefik.
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    expose:
+      - "8000"
+    volumes:
+      - sigo-respaldos:/respaldos:ro
+    ports:
+      - "${PUERTO_PUBLICO:-127.0.0.1:8000}:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+      DATABASE_URL: postgres://asistencia:${DB_PASSWORD:?Define DB_PASSWORD}@db:5432/asistencia
+      # Vacías = valores seguros para cruceros.sigolaboral.com (ver config/settings.py)
+      DOMINIO: ${DOMINIO:-cruceros.sigolaboral.com}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      PROXY_SALTOS: ${PROXY_SALTOS:-1}
+      COOKIES_SEGURAS: ${COOKIES_SEGURAS:-}
+      ADMIN_URL: ${ADMIN_URL:-}
+      CIFRADO_LLAVE: ${CIFRADO_LLAVE:-}
+      TZ_EMPRESA: ${TZ_EMPRESA:-America/Cancun}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-0}
+      MS_TENANT_ID: ${MS_TENANT_ID:-}
+      MS_CLIENT_ID: ${MS_CLIENT_ID:-}
+      MS_CLIENT_SECRET: ${MS_CLIENT_SECRET:-}
+      MS_REMITENTE: ${MS_REMITENTE:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-SIGO Laboral <no-responder@sigolaboral.com>}
+      # 1 = permite restaurar un respaldo aunque la instancia ya tenga datos (quitar al terminar)
+      PERMITIR_RESTAURAR: ${PERMITIR_RESTAURAR:-}
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: asistencia
+      POSTGRES_USER: asistencia
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      TZ: America/Cancun
+    volumes:
+      - sigo-db:/var/lib/postgresql/data
+
+  # Respaldo diario de la base (23:30, hora de Cancún) + uno al arrancar si hoy no hay.
+  # Guarda 30 diarios y el del día 1 de cada mes durante 12 meses. Se descargan desde Configuración → Respaldos
+  # para guardarlos FUERA del servidor (OneDrive/SharePoint de la empresa).
+  respaldos:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      TZ: America/Cancun
+    volumes:
+      - sigo-respaldos:/respaldos
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        respaldar() {
+          F=/respaldos/sigo-$$(date +%F).sql.gz
+          until pg_isready -h db -U asistencia -q; do sleep 5; done
+          pg_dump -h db -U asistencia --no-owner asistencia | gzip > "$$F.tmp" && mv "$$F.tmp" "$$F" && echo "Respaldo $$F"
+          if [ "$$(date +%d)" = "01" ]; then mkdir -p /respaldos/mensual && cp "$$F" /respaldos/mensual/; fi
+          find /respaldos -maxdepth 1 -name 'sigo-*.sql.gz' -mtime +30 -delete
+          find /respaldos/mensual -name 'sigo-*.sql.gz' -mtime +366 -delete 2>/dev/null || true
+        }
+        [ -f /respaldos/sigo-$$(date +%F).sql.gz ] || respaldar
+        while true; do
+          if [ "$$(date +%H%M)" = "2330" ]; then respaldar; sleep 61; fi
+          sleep 30
+        done
+
+volumes:
+  sigo-db:
+  sigo-respaldos:

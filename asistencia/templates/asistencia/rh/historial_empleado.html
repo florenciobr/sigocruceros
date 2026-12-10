@@ -1,0 +1,51 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Historial{% if emp %} · {{ emp.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+<h1>Asistencia</h1>{% include "asistencia/rh/_asis_nav.html" with sec='historial' %}
+<h2 style="margin-top:0">Historial por empleado</h2>
+<p class="sub">Elige al empleado y el periodo: un día, la semana, la quincena, el mes o un rango (hasta 1 año).</p>
+{% include "asistencia/rh/_periodo.html" %}
+
+{% if not emp %}<div class="card muted">Elige un empleado para ver su historial.</div>{% else %}
+<div class="card ficha-registro">
+<div><span class="muted small">Nombre real</span><b>{{ emp.nombre_completo|default:"—" }}</b></div>
+<div><span class="muted small">Nombre interno</span><b>{{ emp.nombre }}</b></div>
+<div><span class="muted small">ID</span><b>{{ emp.numero }}</b></div>
+{% if emp.numero_nomina %}<div><span class="muted small">No. Nomilínea</span><b>{{ emp.numero_nomina }}</b></div>{% endif %}
+{% if emp.puesto %}<div><span class="muted small">Puesto</span><b>{{ emp.puesto }}</b></div>{% endif %}
+{% if emp.supervisora %}<div><span class="muted small">Equipo</span><b>{{ emp.supervisora.nombre }}</b></div>{% endif %}
+<div><span class="muted small">Ingreso</span><b>{{ emp.fecha_alta|date:"d/m/Y" }}</b></div>
+<div><span class="muted small">Periodo</span><b>{{ h.desde|date:"d/m/Y" }} – {{ h.hasta|date:"d/m/Y" }}</b></div>
+</div>
+
+<h3>Asistencia y llegadas</h3>
+<div class="kpis">
+<div class="kpi"><b>{{ t.asistencias }}</b><span>asistencias de {{ t.dias_laborables }} días laborables</span></div>
+<div class="kpi {% if t.faltas %}alerta{% endif %}"><b>{{ t.faltas }}</b><span>faltas</span></div>
+<div class="kpi {% if t.retardos_total %}alerta{% endif %}"><b>{{ t.retardos_total }}</b><span>retardos ({{ t.retardos }} AB · {{ t.retardos_graves }} ABC)</span></div>
+<div class="kpi {% if t.tarde_min %}alerta{% endif %}"><b>{{ t.tarde_min|duracion|default:"0 min" }}</b><span>de retardos en {{ t.tarde_dias }} día{{ t.tarde_dias|pluralize }}{% if t.tolerancia_dias %}; {{ t.tolerancia_dias }} día{{ t.tolerancia_dias|pluralize }} dentro de tolerancia (no se suman){% endif %}</span></div>
+{% for k, desc, v in t.libres %}<div class="kpi"><b>{{ v }}</b><span>{{ desc|lower }} ({{ k }})</span></div>{% endfor %}
+</div>
+
+<h3>Descansos y comida</h3>
+<div class="tabla-wrap"><table class="resumen-pausas">
+<thead><tr><th></th><th class="num">Tomados</th><th class="num">No tomados</th><th class="num">Veces con exceso</th><th class="num">Minutos excedidos</th></tr></thead>
+<tbody>
+<tr><td>Descanso 1</td><td class="num">{{ t.desc1_tomados }}</td><td class="num">{% if t.desc1_no %}<b class="rojo-min">{{ t.desc1_no }}</b>{% else %}0{% endif %}</td><td class="num" rowspan="2">{{ t.desc_exceso_veces }}</td><td class="num" rowspan="2">{% if t.desc_min %}<b class="rojo-min">{{ t.desc_min }}</b>{% else %}0{% endif %}</td></tr>
+<tr><td>Descanso 2</td><td class="num">{{ t.desc2_tomados }}</td><td class="num">{% if t.desc2_no %}<b class="rojo-min">{{ t.desc2_no }}</b>{% else %}0{% endif %}</td></tr>
+<tr><td>Comida</td><td class="num">{{ t.comida_tomada }}</td><td class="num">{% if t.comida_no %}<b class="rojo-min">{{ t.comida_no }}</b>{% else %}0{% endif %}</td><td class="num">{{ t.comida_exceso_veces }}</td><td class="num">{% if t.comida_min %}<b class="rojo-min">{{ t.comida_min }}</b>{% else %}0{% endif %}</td></tr>
+</tbody></table></div>
+<p class="small muted">«No tomados» cuenta los días ya terminados en que asistió y no registró ese descanso. Con el lector Dahua solo hay entrada y salida, así que esos días aparecen como no tomados.{% if t.sin_regreso %} Hubo {{ t.sin_regreso }} pausa{{ t.sin_regreso|pluralize }} sin registro de regreso.{% endif %}</p>
+
+<h3>Salidas</h3>
+<div class="kpis">
+<div class="kpi {% if t.antes_dias %}alerta{% endif %}"><b>{{ t.antes_dias }}</b><span>salidas antes de su hora ({{ t.antes_min }} min)</span></div>
+<div class="kpi"><b>{{ t.extra_dias }}</b><span>salidas después de su hora ({{ t.extra_min|duracion }})</span></div>
+<div class="kpi {% if t.sin_salida %}alerta{% endif %}"><b>{{ t.sin_salida }}</b><span>días sin registro de salida</span></div>
+<div class="kpi {% if t.excedidos %}alerta{% endif %}"><b>{{ t.excedidos }} min</b><span>total excedido (tarde + descansos + comida)</span></div>
+</div>
+
+<h3>Día por día</h3>
+{% include "asistencia/_registros_tabla.html" %}
+{% endif %}
+{% endblock %}

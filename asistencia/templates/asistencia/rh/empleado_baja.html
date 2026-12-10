@@ -1,0 +1,5 @@
+{% extends "asistencia/base.html" %}{% block titulo %}Baja{% endblock %}{% block main_class %}estrecho{% endblock %}
+{% block contenido %}<h1>Dar de baja a {{ emp.nombre }}</h1>
+<p class="sub">Ya no podrá entrar al sistema ni aparecerá en el tablero. Su historial se conserva y se puede reactivar.</p>
+<form method="post" class="card">{% csrf_token %}{% include "asistencia/_form.html" %}
+<div class="acciones"><button class="btn peligro">Confirmar baja</button><a class="btn sec" href="{% url 'empleados' %}">Cancelar</a></div></form>{% endblock %}

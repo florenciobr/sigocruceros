@@ -1,0 +1,12 @@
+{% load asis %}
+<div class="tabla-wrap"><table>
+<thead><tr><th>Periodo</th><th class="num">Días</th><th>Estado</th><th>Comentarios</th><th></th></tr></thead><tbody>
+{% for s in solicitudes %}<tr class="fila-{{ s.color }}">
+  <td class="t">{{ s.desde|dia_corto }} {{ s.desde|date:"d/m/Y" }} – {{ s.hasta|dia_corto }} {{ s.hasta|date:"d/m/Y" }}</td>
+  <td class="num">{{ s.dias }}</td>
+  <td><span class="tag {{ s.color }}">{{ s.get_estado_display }}</span>{% if s.resuelto_por and s.estado != 'CANCELADA' %}<div class="muted small">{{ s.resuelto_en|date:"d/m/Y" }}</div>{% endif %}</td>
+  <td class="small">{% if s.comentario %}<div>{{ s.comentario }}</div>{% endif %}{% if s.respuesta %}<div class="muted">RH: {{ s.respuesta }}</div>{% endif %}</td>
+  <td>{% if s.estado == 'PENDIENTE' and not es_rh %}<form method="post" action="{% url 'cancelar_mi_solicitud' s.pk %}">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form>
+      {% elif es_rh and s.estado == 'APROBADA' or es_rh and s.estado == 'PENDIENTE' %}<form method="post" action="{% url 'cancelar_solicitud_rh' s.pk %}" onsubmit="return confirm('¿Cancelar estas vacaciones? Los días regresan al saldo.')">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button class="btn sec chico">Cancelar</button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">Sin solicitudes.</td></tr>{% endfor %}
+</tbody></table></div>

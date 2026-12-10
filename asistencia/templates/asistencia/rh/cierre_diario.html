@@ -1,0 +1,44 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Cierre del día{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Cierre del día · {{ fecha|date:"d/m/Y" }}</h1>
+<p class="sub">Se calcula solo con los puntos de venta y la asistencia del día; puedes corregir cualquier valor antes de enviarlo.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?fecha={{ anterior|date:'Y-m-d' }}">← {{ anterior|date:'d/m' }}</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?fecha={{ siguiente|date:'Y-m-d' }}">{{ siguiente|date:'d/m' }} →</a></div></div>
+<nav class="chips"><a href="{% url 'puntos_equipo' %}">Por día</a><a href="{% url 'puntos_equipo' %}?vista=mes">Total del mes</a><a href="{% url 'puntos_equipo' %}?vista=metas">Metas</a><a class="on" href="{% url 'cierre_diario' %}">Cierre del día</a></nav>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+<div class="tabla-scroll"><table class="tabla">
+<thead><tr><th>{{ fecha|date:"j" }}-{{ fecha|date:"M" }}</th>{% for k, e, v, dec, cv in campos %}<th>{{ e|upper }}</th>{% endfor %}</tr></thead>
+<tbody><tr><td><b>MX</b></td>{% for k, e, v, dec, cv in campos %}<td><input type="number" min="0" step="{% if dec %}0.01{% else %}1{% endif %}" name="{{ k }}" value="{{ v }}" data-calc="{{ cv }}" style="width:7.5em">{% if difiere and v != cv %}<div class="small" style="color:#b06b00">calc.: {{ cv }}</div>{% endif %}</td>{% endfor %}</tr></tbody>
+</table></div>
+{% if c.pk %}<p class="small muted">TOTAL: <b>{{ c.agents }}</b> agents · <b>{{ c.bk }}</b> BK · <b>{{ c.total_points|floatformat:2 }}</b> points.</p>{% endif %}
+<p class="small muted">{% if guardado %}Valores guardados.{% else %}<b>Calculado automáticamente</b> con los puntos capturados y la asistencia del día.{% endif %}
+AGENTS = agentes que trabajaron · BK = contratos + etapa 4 · REPORTS/AD = AD · POINTS BK = puntos/contrato + puntos E4 · POINTS REPORT/AD = puntos AD · TOTAL = suma de los dos.
+{% if difiere %}<br><span style="color:#b06b00">Los puntos cambiaron desde que se guardó: </span><button type="button" class="btn sec chico" onclick="document.querySelectorAll('[data-calc]').forEach(i=>i.value=i.dataset.calc)">Usar valores calculados</button>{% endif %}</p>
+<div class="campo"><label>Enviar a (uno por línea o separados por coma)</label><textarea name="destinatarios" rows="3" placeholder="correo1@empresa.com, correo2@empresa.com">{{ destinatarios }}</textarea>
+<p class="small muted">Se guardan con el primer envío y quedan para los siguientes días. Sale de notificaciones@ con tu nombre, vas en copia y las respuestas te llegan a ti.</p></div>
+<div class="acciones"><button class="btn sec" name="accion" value="guardar">Guardar</button><button class="btn" name="accion" value="enviar">Guardar y enviar cierre</button></div>
+{% if c.enviado_en %}<p class="small muted" style="margin-bottom:0">Enviado el {{ c.enviado_en|date:"d/m/Y H:i" }}{% if c.enviado_por %} por {{ c.enviado_por.get_full_name|default:c.enviado_por.username }}{% endif %} a {{ c.enviado_a }}.</p>{% endif %}
+</form>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="accion" value="auto"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+<h2 style="margin-top:0">Envío automático diario</h2>
+<p class="small muted">Todos los días, a la hora indicada, se envía el cierre del día desde notificaciones@ a estos correos. Si todavía no está capturado, el correo lo avisa.</p>
+<div class="grid2"><div class="campo"><label>Correos</label><textarea name="auto_correos" rows="2">{{ cfg.cierre_auto_correos }}</textarea></div>
+<div class="campo"><label>Hora</label><input type="time" name="auto_hora" value="{{ cfg.cierre_auto_hora|time:'H:i' }}"></div></div>
+<button class="btn sec">Guardar envío automático</button></form>
+
+<div class="card"><div class="acciones" style="justify-content:space-between"><h2 style="margin:0">Cierres enviados · {{ hist_mes|date:"F Y" }}</h2>
+<div class="acciones"><a class="btn sec chico" href="?fecha={{ hist_ant|date:'Y-m-d' }}">← mes anterior</a><a class="btn sec chico" href="?fecha={{ hist_sig|date:'Y-m-d' }}">mes siguiente →</a></div></div>
+<p class="small muted">Lo que salió en el correo de cada día (si se envió más de una vez, se muestra el último envío).</p>
+<div class="tabla-scroll"><table class="tabla">
+<thead><tr><th>Fecha</th><th class="num">Agents</th><th class="num">BK</th><th class="num">Reports/AD</th><th class="num">Points BK</th><th class="num">Points Report/AD</th><th class="num">Total points</th><th>Enviado</th></tr></thead>
+<tbody>{% for d, f in hist_filas %}{% with e=f.ultimo %}<tr>
+<td><a href="?fecha={{ d|date:'Y-m-d' }}">{{ d|date:"D d/m" }}</a></td>
+{% if e.capturado %}<td class="num">{{ e.agents }}</td><td class="num">{{ e.bk }}</td><td class="num">{{ e.reports_ad }}</td><td class="num">{{ e.points_bk|floatformat:2 }}</td><td class="num">{{ e.points_report_ad|floatformat:2 }}</td><td class="num"><b>{{ e.total_points|floatformat:2 }}</b></td>
+{% else %}<td colspan="6" class="small" style="color:#b00">Se envió sin capturar (aviso automático)</td>{% endif %}
+<td class="small">{{ e.enviado_en|date:"d/m H:i" }} · {% if e.tipo == "AUTO" %}automático{% else %}{{ e.enviado_por.get_full_name|default:e.enviado_por.username|default:"—" }}{% endif %}{% if f.veces > 1 %} <span class="muted">({{ f.veces }} envíos)</span>{% endif %}<div class="muted">{{ e.destinatarios }}</div></td>
+</tr>{% endwith %}{% empty %}<tr><td colspan="8" class="muted">Todavía no hay cierres enviados este mes.</td></tr>{% endfor %}</tbody>
+{% if hist_filas %}<tfoot><tr><td><b>TOTAL</b></td><td></td><td class="num"><b>{{ hist_total.bk }}</b></td><td class="num"><b>{{ hist_total.reports_ad }}</b></td><td class="num"><b>{{ hist_total.points_bk|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.points_report_ad|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.total_points|floatformat:2 }}</b></td><td></td></tr></tfoot>{% endif %}
+</table></div></div>
+{% endblock %}

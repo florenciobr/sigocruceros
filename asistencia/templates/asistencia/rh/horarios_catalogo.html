@@ -1,0 +1,13 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Catálogo de horarios{% endblock %}
+{% block contenido %}
+<h1>Catálogo de horarios</h1><p class="sub">Turnos disponibles. La hora de comida se usa para comparar contra la hora real.</p>
+<div class="tabla-wrap" style="margin-bottom:1rem"><table>
+<thead><tr><th>Nombre</th><th>Entrada</th><th>Comida</th><th>Salida</th><th>Clave en planeación</th><th>Activo</th><th></th></tr></thead><tbody>
+{% for h in horarios %}<tr><td>{{ h.nombre }}</td><td>{{ h.entrada|time:"H:i" }}</td><td>{{ h.comida_inicio|time:"H:i" }}</td><td>{{ h.salida|time:"H:i" }}</td><td>{{ h.clave_plan|default:"—" }}</td><td>{{ h.activo|yesno:"Sí,No" }}</td>
+<td><a class="btn sec chico" href="{% url 'horario_editar' h.pk %}">Editar</a></td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" class="card">{% csrf_token %}<h2 style="margin-top:0">{% if editando %}Editar {{ editando.nombre }}{% else %}Nuevo horario{% endif %}</h2>
+<div class="grid2">{% include "asistencia/_form.html" %}</div>
+<div class="acciones"><button class="btn">Guardar</button>{% if editando %}<a class="btn sec" href="{% url 'horarios_catalogo' %}">Cancelar</a>{% endif %}</div></form>
+{% endblock %}

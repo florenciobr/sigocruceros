@@ -1,0 +1,29 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Planning{% endblock %}
+{% block main_class %}ancho{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Planning · {{ titulo }}</h1>{% include "asistencia/portal/_yo.html" %}
+<p class="sub">Tus turnos y descansos del mes, y los de tus compañeros para saber quién está cada día.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">← {{ anterior|date:'M'|lower }}</a><a class="btn sec chico" href="?">Este mes</a>{% if siguiente %}<a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">{{ siguiente|date:'M'|lower }} →</a>{% endif %}</div></div>
+{% if not hay_plan %}<ul class="msgs"><li class="info">Recursos Humanos aún no sube la planeación de este mes; se muestra el horario automático.</li></ul>{% endif %}
+
+<h2 style="margin-top:.4rem">Tus semanas</h2>
+<div class="semanas-plan">{% for s in semanas %}
+<div class="card semana{% if s.actual %} actual{% endif %}">
+<div class="muted small">{{ s.desde|date:"d" }}–{{ s.hasta|date:"d M"|lower }}{% if s.actual %} · <b>esta semana</b>{% endif %}</div>
+{% if s.entra %}<div class="entra">Entras <b>{{ s.entra }}</b>{% if s.mixta %} <span class="muted small">(varía)</span>{% endif %}</div>{% else %}<div class="entra muted">Sin turnos</div>{% endif %}
+{% if s.fines %}<div class="small">Trabajas: {{ s.fines|join:", " }}</div>{% endif %}
+{% if s.descansos %}<div class="small">Descansas: {{ s.descansos|join:", " }}</div>{% endif %}
+{% if s.otros %}<div class="small">{{ s.otros|join:", " }}</div>{% endif %}
+</div>{% endfor %}</div>
+
+<h2>Todo el equipo</h2>
+<p class="small muted">{% for t in turnos %}<b>{{ t.clave_plan }}</b> = {{ t.entrada|time:"H:i" }}–{{ t.salida|time:"H:i" }} · {% endfor %}<span class="leyenda-chip" style="background:#FFA726">D</span> descanso · <span class="leyenda-chip" style="background:#7CC94A">VAC</span> vacaciones. El color del nombre es su equipo.</p>
+<div class="tabla-wrap mensual-wrap plan-wrap"><table class="mensual plan">
+<thead><tr><th class="fijo c1">Nombre</th>{% for d in dias %}<th class="{% if d.weekday >= 5 %}finde{% endif %}{% if d == hoy %} hoy{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ dsem|index:d.weekday }}</div></th>{% endfor %}</tr></thead>
+<tbody>{% for e, celdas in filas %}<tr class="{% if e.id == yo.id %}yo{% endif %}">
+<td class="fijo c1 nick" style="{% if e.supervisora and e.supervisora.color_equipo %}background:{{ e.supervisora.color_equipo|color_suave }};{% elif e.color_equipo %}background:{{ e.color_equipo|color_suave }};{% endif %}" title="{{ e.nombre_completo }}{% if e.supervisora %} · equipo de {{ e.supervisora.nombre }}{% endif %}">{{ e.nombre|upper }}</td>
+{% for c in celdas %}<td class="ver{% if c.d == hoy %} hoy{% endif %}" style="{% if c.fondo %}background:#{{ c.fondo }};{% if c.fondo == 'E02020' %}color:#fff;{% endif %}{% endif %}" title="{{ e.nombre_completo|default:e.nombre }} · {{ c.d|date:'d/m' }}: {{ c.tip }}">{{ c.txt }}</td>{% endfor %}
+</tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}{% include "asistencia/_ajustar_plan.html" %}{% endblock %}

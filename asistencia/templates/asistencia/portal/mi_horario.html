@@ -1,0 +1,22 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Horario{% endblock %}{% block main_class %}estrecho{% endblock %}
+{% block contenido %}
+<h1>Horario</h1>{% include "asistencia/portal/_yo.html" %}
+<p class="sub">Elige tu horario para cada semana. Puedes cambiar las semanas futuras; la semana en curso solo si aún no la habías elegido.</p>
+<form method="post">{% csrf_token %}
+<div class="tabla-wrap"><table>
+<thead><tr><th>Semana</th><th>Horario</th></tr></thead>
+<tbody>
+{% for f in filas %}<tr>
+  <td>{{ f.semana|fecha_corta }} – {{ f.fin|fecha_corta }}{% if forloop.first %} <span class="tag azul">actual</span>{% endif %}</td>
+  <td>{% if f.editable %}
+    <select name="semana_{{ f.semana|date:'Y-m-d' }}">
+      {% if not f.actual %}<option value="">— Elegir — (si no eliges: {{ f.sugerido.nombre|default:'sin horario' }})</option>{% endif %}
+      {% for h in horarios %}<option value="{{ h.id }}" {% if f.actual and f.actual.id == h.id %}selected{% endif %}>{{ h }}</option>{% endfor %}
+    </select>
+  {% else %}<b>{{ f.actual|default:f.sugerido }}</b>{% if f.fijado_rh %} <span class="muted small">(asignado por RH)</span>{% endif %}{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+<p><button class="btn">Guardar</button></p>
+</form>
+{% endblock %}

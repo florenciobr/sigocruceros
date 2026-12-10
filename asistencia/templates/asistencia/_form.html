@@ -1,0 +1,12 @@
+{% if form.non_field_errors %}<ul class="msgs">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>{% endif %}
+{% for f in form %}
+  {% if f.is_hidden %}{{ f }}{% else %}
+  <div class="campo{% if f.widget_type == 'checkbox' %} check{% endif %}">
+    {% if f.widget_type == 'checkbox' %}<label>{{ f }} {{ f.label }}</label>
+    {% elif f.widget_type == 'checkboxselectmultiple' %}<label>{{ f.label }}</label><div class="lista-checks">{% for c in f %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+    {% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+    {% if f.help_text %}<div class="ayuda">{{ f.help_text }}</div>{% endif %}
+    {% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+{% endfor %}

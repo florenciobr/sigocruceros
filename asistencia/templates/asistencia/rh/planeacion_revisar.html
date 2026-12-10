@@ -1,0 +1,44 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Revisar planeación{% endblock %}
+{% block contenido %}
+<h1>Revisar planeación</h1>
+<p class="sub">Archivo <b>{{ imp.nombre_archivo }}</b>{% if imp.estado == 'APLICADA' %} · <span class="tag verde">ya se cargó una vez</span>{% endif %}</p>
+
+<form method="get" class="card" style="display:flex;gap:.8rem;align-items:end;flex-wrap:wrap">
+<div class="campo" style="margin:0"><label>Hoja (mes)</label><select name="hoja" onchange="this.form.submit()">{% for h in an.hojas %}<option {% if h == an.hoja %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>
+{% if an.desde %}<p style="margin:0">Días del {{ an.desde|date:"d/m/Y" }} al {{ an.hasta|date:"d/m/Y" }}</p>{% endif %}
+</form>
+
+{% if an.errores %}<ul class="msgs">{% for e in an.errores %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+{% else %}
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="aplicar"><input type="hidden" name="hoja" value="{{ an.hoja }}">
+<div class="kpis"><div class="kpi"><b>{{ an.reconocidas|length }}</b><span>agentes reconocidos</span></div>
+<div class="kpi {% if an.sin_empleado %}alerta{% endif %}"><b>{{ an.sin_empleado|length }}</b><span>nombres sin empleado</span></div>
+<div class="kpi"><b>{{ an.sin_columna|length }}</b><span>empleados que no vienen</span></div></div>
+
+<div class="tabla-wrap"><table>
+<thead><tr><th>Cargar</th><th>En el Excel</th><th>Empleado</th><th>Equipo</th><th>Lo que trae</th></tr></thead><tbody>
+{% for col in an.reconocidas %}<tr>
+<td><input type="checkbox" name="incluir" value="{{ col.clave }}" checked style="width:auto"></td>
+<td>{{ col.nombre }}</td>
+<td><b>{{ col.empleado.nombre }}</b> <span class="muted small">{{ col.empleado.nombre_completo }}</span>{% if col.por_alias %} <span class="muted small">(por nombre en planeación)</span>{% endif %}{% if col.empleado.tipo_horario == 'FIJO' %}<div class="small muted">Horario fijo: conserva su hora; la planeación marca sus descansos</div>{% endif %}</td>
+<td>{% if col.supervisora %}<span class="equipo-punto" style="background:#{{ col.color }}"></span> {{ col.supervisora.nombre }}{% if col.empleado.supervisora_id != col.supervisora.id %} <span class="tag ambar">cambia</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td class="small">{% for k, n in col.resumen.items %}<span class="tag gris">{% if k == 'R' %}Descanso{% elif k|length == 1 %}Turno {{ k }}{% else %}{{ k }}{% endif %}: {{ n }}</span> {% endfor %}</td>
+</tr>{% endfor %}
+{% for col in an.sin_empleado %}<tr>
+<td><input type="checkbox" name="incluir" value="{{ col.clave }}" checked style="width:auto"></td>
+<td><b>{{ col.nombre }}</b></td>
+<td><select name="asignar_{{ col.clave }}"><option value="">— No cargar —</option>{% for e in empleados %}<option value="{{ e.pk }}">{{ e.nombre }} · {{ e.nombre_completo }}</option>{% endfor %}</select>
+<div class="small muted">Si eliges a alguien, se recuerda para la próxima vez.</div></td>
+<td>{% if col.supervisora %}{{ col.supervisora.nombre }}{% endif %}</td>
+<td class="small">{% for k, n in col.resumen.items %}<span class="tag gris">{% if k == 'R' %}Descanso{% elif k|length == 1 %}Turno {{ k }}{% else %}{{ k }}{% endif %}: {{ n }}</span> {% endfor %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+
+{% if an.sin_columna %}<p class="small"><b>No vienen en esta hoja</b> (seguirán con su horario automático): {% for e in an.sin_columna %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if an.avisos %}<details class="card"><summary>{{ an.avisos|length }} aviso(s)</summary><ul class="small">{% for a in an.avisos %}<li>{{ a }}</li>{% endfor %}</ul></details>{% endif %}
+
+<div class="acciones" style="margin-top:1rem"><button class="btn">Cargar planeación</button><a class="btn sec" href="{% url 'planeacion' %}">Cancelar</a></div>
+</form>
+{% endif %}
+{% endblock %}

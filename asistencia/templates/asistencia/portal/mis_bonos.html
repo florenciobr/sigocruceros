@@ -1,0 +1,32 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Mis bonos{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Mis bonos · {{ titulo }}</h1>{% include "asistencia/portal/_yo.html" %}
+<p class="sub">Cómo vas con tu bono de puntualidad y tus vales de despensa{% if not cerrado %} hasta hoy{% endif %}.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?mes={{ anterior|date:'Y-m' }}">← {{ anterior|date:'M'|lower }}</a>{% if siguiente %}<a class="btn sec chico" href="?">Este mes</a><a class="btn sec chico" href="?mes={{ siguiente|date:'Y-m' }}">{{ siguiente|date:'M'|lower }} →</a>{% endif %}</div></div>
+
+<div class="bonos-yo">
+{% for b in e.bonos %}<div class="card bono-yo {{ b.estado }}">
+  <div class="bono-estado">{% if b.estado == 'pierde' %}Perdido{% elif b.estado == 'riesgo' %}A punto de perderlo{% else %}Lo conservas{% endif %}</div>
+  <h2>{{ b.nombre }}</h2><p>{{ b.mensaje }}</p>
+</div>{% endfor %}
+</div>
+
+<div class="kpis"><div class="kpi {% if e.retardos >= cfg.max_retardos_puntualidad %}alerta{% endif %}"><b>{{ e.retardos }}</b><span>retardo{{ e.retardos|pluralize }} (más de {{ cfg.tolerancia_min }} min)</span></div>
+<div class="kpi {% if e.graves %}alerta{% endif %}"><b>{{ e.graves }}</b><span>de más de {{ cfg.retardo_grave_min }} min</span></div>
+<div class="kpi {% if e.faltas %}alerta{% endif %}"><b>{{ e.faltas }}</b><span>falta{{ e.faltas|pluralize }}</span></div></div>
+
+<div class="card small"><b>Cómo se pierden</b>
+<ul style="margin:.3rem 0 0;padding-left:1.1rem">
+<li><b>Puntualidad:</b> con más de {{ cfg.max_retardos_puntualidad }} retardos en el mes, o con un solo retardo de más de {{ cfg.retardo_grave_min }} minutos{% if cfg.falta_quita_puntualidad %}, o con una falta{% endif %}.</li>
+<li><b>Despensa:</b> con más de {{ cfg.max_retardos_despensa }} retardos en el mes{% if cfg.falta_quita_despensa %} o con una falta{% endif %}.</li>
+<li>Retardo es entrar más de {{ cfg.tolerancia_min }} minutos después de tu hora{% if cfg.descanso_cuenta_retardo %}, o pasarte de tu descanso aunque sea 1 minuto{% endif %}.</li></ul></div>
+
+{% if e.detalle %}<h2>Tus retardos y faltas</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Qué pasó</th><th>Entrada</th><th class="num">Minutos</th></tr></thead>
+<tbody>{% for f, tipo, hora, mins in e.detalle %}<tr><td>{{ f|dia_corto }} {{ f|date:"d/m" }}</td>
+<td>{% if tipo == 'falta' %}<span class="tag rojo">Falta</span>{% elif tipo == 'descanso' %}<span class="tag ambar">{{ hora }} excedido</span>{% elif tipo == 'grave' %}<span class="tag rojo">Retardo de más de {{ cfg.retardo_grave_min }} min</span>{% else %}<span class="tag ambar">Retardo</span>{% endif %}</td>
+<td>{% if tipo == 'descanso' %}—{% else %}{{ hora|default:"—" }}{% endif %}</td><td class="num">{{ mins|default:"" }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Si algo no es correcto (por ejemplo, tenías permiso), habla con Recursos Humanos.</p>
+{% else %}<p class="ok-txt">Sin retardos ni faltas este mes. ¡Bien!</p>{% endif %}
+{% endblock %}

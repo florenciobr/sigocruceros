@@ -1,0 +1,8 @@
+{% load asis %}{% if global.meta and solo_meta %}<div class="card meta-global">
+  <div class="mg-cab"><div><span class="muted small">Meta del equipo · {{ titulo|lower }}</span><b>{{ global.meta|num }} puntos</b></div></div>
+</div>{% elif global.meta %}<div class="card meta-global">
+  <div class="mg-cab"><div><span class="muted small">Meta del equipo · {{ titulo|lower }}</span><b>{{ global.puntos|num }} de {{ global.meta|num }} puntos</b></div>
+  <div class="mg-pct{% if global.cumplida %} ok{% endif %}">{{ global.porcentaje }} %</div></div>
+  <div class="barra-meta grande"><span style="width:{% if global.porcentaje > 100 %}100{% else %}{{ global.porcentaje }}{% endif %}%" class="{% if global.cumplida %}ok{% endif %}"></span></div>
+  <div class="small">{% if global.cumplida %}<b class="verde-txt">¡El equipo cumplió la meta del mes!</b>{% else %}Faltan <b>{{ global.faltan|num }}</b> puntos · {{ global.agentes_con_puntos }} agente{{ global.agentes_con_puntos|pluralize }} ya aportaron este mes. ¡Todos suman!{% endif %}</div>
+</div>{% endif %}

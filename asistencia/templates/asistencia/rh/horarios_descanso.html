@@ -1,0 +1,39 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Horarios de descanso{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Horarios de descanso</h1>
+<p class="sub">En qué horario se puede salir a cada descanso según la hora de entrada del turno. Fuera de ese horario la computadora no deja registrarlo.</p></div>
+<a class="btn sec chico" href="{% url 'planeacion' %}">← Horarios y planning</a></div>
+
+<form method="post" class="card">{% csrf_token %}
+<div class="tabla-wrap"><table class="desc-tabla">
+<thead><tr><th>Días</th><th>Turno que entra a las</th><th colspan="2" class="g">Descanso 1</th><th colspan="2" class="g">Descanso 2</th><th></th></tr>
+<tr><th></th><th></th><th class="g">desde</th><th>hasta</th><th class="g">desde</th><th>hasta</th><th></th></tr></thead>
+<tbody>
+{% for v in ventanas %}<tr><input type="hidden" name="id" value="{{ v.pk }}">
+<td><select name="dias">{% for k, n in dias %}<option value="{{ k }}"{% if v.dias == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></td>
+<td><input type="time" name="hora_entrada" value="{{ v.hora_entrada|time:'H:i' }}" required></td>
+<td class="g"><input type="time" name="desc1_desde" value="{{ v.desc1_desde|time:'H:i' }}" required></td>
+<td><input type="time" name="desc1_hasta" value="{{ v.desc1_hasta|time:'H:i' }}" required></td>
+<td class="g"><input type="time" name="desc2_desde" value="{{ v.desc2_desde|time:'H:i' }}"></td>
+<td><input type="time" name="desc2_hasta" value="{{ v.desc2_hasta|time:'H:i' }}"></td>
+<td><button class="btn sec chico" name="borrar" value="{{ v.pk }}" formnovalidate onclick="return confirm('¿Quitar este horario de descanso?')">Quitar</button></td></tr>
+{% endfor %}
+<tr class="nueva"><input type="hidden" name="id" value="">
+<td><select name="dias">{% for k, n in dias %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></td>
+<td><input type="time" name="hora_entrada"></td>
+<td class="g"><input type="time" name="desc1_desde"></td><td><input type="time" name="desc1_hasta"></td>
+<td class="g"><input type="time" name="desc2_desde"></td><td><input type="time" name="desc2_hasta"></td>
+<td class="small muted">Nuevo</td></tr>
+</tbody></table></div>
+<div class="acciones" style="margin-top:.8rem"><button class="btn">Guardar horarios</button></div>
+</form>
+<div class="card small">
+<b>Cómo funciona</b>
+<ul style="margin:.3rem 0 0;padding-left:1.1rem">
+<li>El descanso solo se puede <b>iniciar</b> dentro de su horario (incluye la hora «hasta»). Antes o después, la computadora lo niega y le dice al agente su horario.</li>
+<li>El turno se reconoce por su hora de entrada del día (según su horario, el planning o un cambio de horario).</li>
+<li>Si un día o un turno no tiene horario aquí (por ejemplo, los sábados mientras se definen), se usa la regla general de Configuración.</li>
+<li>Cada descanso dura {{ cfg_descanso|default:"15" }} minutos; pasarse aunque sea 1 minuto cuenta como retardo para los bonos.</li>
+</ul></div>
+{% endblock %}

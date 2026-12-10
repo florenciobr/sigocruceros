@@ -1,0 +1,12 @@
+Cierre del día {{ c.fecha|date:"d/m/Y" }} - MX
+
+Agents: {{ c.agents }}
+BK: {{ c.bk }}
+Reports/AD: {{ c.reports_ad }}
+Points BK: {{ c.points_bk|floatformat:2 }}
+Points Report/AD: {{ c.points_report_ad|floatformat:2 }}
+Total points: {{ c.total_points|floatformat:2 }}
+
+TOTAL: {{ c.agents }} agents · {{ c.bk }} BK · {{ c.total_points|floatformat:2 }} points
+
+{{ nombre }}

@@ -1,0 +1,26 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Horarios{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Horarios por semana</h1>
+<p class="sub">«Automático» sigue la rotación (grupo 1 / grupo 2) o el horario fijo. Cambia una celda solo para excepciones.</p></div>
+<div class="acciones"><a class="btn sec chico" href="?desde={{ anterior|date:'Y-m-d' }}">← Anteriores</a><a class="btn sec chico" href="?">Esta semana</a><a class="btn sec chico" href="?desde={{ siguiente|date:'Y-m-d' }}">Siguientes →</a>
+<a class="btn chico" href="{% url 'planeacion' %}">Planeación mensual</a><a class="btn sec chico" href="{% url 'horarios_catalogo' %}">Catálogo de horarios</a></div></div>
+{% if not cfg.turno_rotacion_a or not cfg.semana_referencia %}<ul class="msgs"><li class="warning">Falta configurar la rotación en <a href="{% url 'configuracion' %}">Configuración</a>.</li></ul>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="tabla-wrap"><table>
+<thead><tr><th>Empleado</th>{% for s in semanas %}<th>{{ s|fecha_corta }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for f in filas %}<tr>
+  <td>{{ f.emp.nombre }}<div class="muted small">{{ f.emp.nombre_completo }}</div><div class="muted small">{% if f.emp.tipo_horario == 'ROTATIVO' %}Rotativo · G{{ f.emp.grupo_rotacion }}{% elif f.emp.tipo_horario == 'FIJO' %}Fijo{% else %}Remoto{% endif %}</div></td>
+  {% for c in f.celdas %}<td>
+    <select name="h_{{ f.emp.id }}_{{ c.semana|date:'Y-m-d' }}" style="min-width:150px{% if c.asignado %};border-color:var(--mar-2);background:var(--azul-f){% endif %}">
+      <option value="auto" {% if not c.asignado %}selected{% endif %}>Auto: {{ c.auto.etiqueta_corta|default:"—" }}</option>
+      {% for h in horarios %}<option value="{{ h.id }}" {% if c.asignado.id == h.id %}selected{% endif %}>{{ h.nombre }} ({{ h.etiqueta_corta }})</option>{% endfor %}
+    </select>
+    {% if c.por_empleado %}<div class="small muted">elegido por él</div>{% endif %}
+  </td>{% endfor %}
+</tr>{% endfor %}
+</tbody></table></div>
+<p><button class="btn">Guardar cambios</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% load asis %}
+<div class="tabla-wrap"><table>
+<thead>
+<tr><th rowspan="2">Fecha</th>{% if mostrar_nombre %}<th rowspan="2">Empleado</th>{% endif %}<th rowspan="2">Horario</th><th rowspan="2">Entrada</th>
+<th colspan="2" class="c grupo-pausa">Descanso 1</th><th colspan="2" class="c grupo-pausa">Comida</th><th colspan="2" class="c grupo-pausa">Descanso 2</th>
+<th rowspan="2" class="grupo-pausa">Salida</th><th rowspan="2" class="num">Horas</th><th rowspan="2">Incidencias</th></tr>
+<tr><th class="grupo-pausa">Salió</th><th>Regresó</th><th class="grupo-pausa">Salió</th><th>Regresó</th><th class="grupo-pausa">Salió</th><th>Regresó</th></tr>
+</thead>
+<tbody>
+{% for j in jornadas %}<tr>
+  <td class="t">{% if enlazar %}<a href="{% url 'empleado_dia' j.empleado.pk j.fecha|date:'Y-m-d' %}">{% endif %}{{ j.fecha|dia_corto }} {{ j.fecha|fecha_corta }}{% if enlazar %}</a>{% endif %}</td>
+  {% if mostrar_nombre %}<td class="nombre">{% if enlazar %}<a href="{% url 'empleado_dia' j.empleado.pk j.fecha|date:'Y-m-d' %}">{% endif %}{{ j.empleado.nombre }}{% if enlazar %}</a>{% endif %}<div class="muted small">{{ j.empleado.nombre_completo }} · ID {{ j.empleado.numero }}</div></td>{% endif %}
+  <td class="t">{% if j.dia_libre %}<span class="tag gris">{{ j.dia_libre.get_tipo_display }}</span>{% elif j.horario %}{{ j.entrada_programada|hm }}–{{ j.salida_programada|hm }}{% endif %}</td>
+  <td class="t">{% if j.entrada %}{{ j.entrada|hm }}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">+{{ j.minutos_tarde }}</span>{% endif %}{% elif j.falta %}<span class="tag rojo">Falta</span>{% elif j.pendiente %}<span class="tag ambar">pendiente</span>{% endif %}</td>
+  {% include "asistencia/rh/_pausa_td.html" with p=j.desc1 %}
+  {% include "asistencia/rh/_pausa_td.html" with p=j.comida %}
+  {% include "asistencia/rh/_pausa_td.html" with p=j.desc2 %}
+  <td class="t grupo-pausa">{{ j.salida|hm }}{% if j.salida_anticipada %} <span class="tag rojo" title="Salió {{ j.salida_antes_min }} min antes de su hora">−{{ j.salida_antes_min }}</span>{% elif j.salida_tardia %} <span class="tag gris" title="Salió {{ j.salida_despues_min }} min después de su hora">+{{ j.salida_despues_min }}</span>{% endif %}</td>
+  <td class="num">{% if j.minutos_trabajados is not None %}{{ j.minutos_trabajados|duracion }}{% endif %}</td>
+  <td class="small">{% for i in j.incidencias %}{% if not 'Retardo' in i and i != 'Falta' %}<div>{{ i }}</div>{% endif %}{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="13" class="muted">Sin registros.</td></tr>{% endfor %}
+</tbody></table></div>

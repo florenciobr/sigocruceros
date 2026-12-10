@@ -1,0 +1,17 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Días libres{% endblock %}
+{% block contenido %}
+<h1>Asistencia</h1>{% include "asistencia/rh/_asis_nav.html" with sec='libres' %}<h2 style="margin-top:0">Días libres y festivos</h2><p class="sub">Vacaciones, incapacidades, permisos y días festivos oficiales (OH). Esos días no cuentan como falta ni retardo. Para suspensiones o cambios de descanso usa la vista mensual.</p>
+<form method="post" class="card">{% csrf_token %}
+  <div class="grid2">{% include "asistencia/_form.html" with form=form %}</div>
+  <div class="acciones"><button class="btn">Registrar</button>
+  <button type="button" class="btn sec chico" onclick="document.querySelectorAll('[name=empleados]').forEach(c=>c.checked=true)">Marcar todos</button>
+  <button type="button" class="btn sec chico" onclick="document.querySelectorAll('[name=empleados]').forEach(c=>c.checked=false)">Quitar todos</button></div>
+</form>
+<h2>Registrados (últimos 30 días y futuros)</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Empleado</th><th>Tipo</th><th>Nota</th><th></th></tr></thead><tbody>
+{% for d in lista %}<tr><td class="t">{{ d.fecha|dia_corto }} {{ d.fecha|date:"d/m/Y" }}</td><td>{{ d.empleado.nombre }}<div class="muted small">{{ d.empleado.nombre_completo }}</div></td><td>{{ d.get_tipo_display }}</td><td class="small">{{ d.nota }}</td>
+<td><form method="post" action="{% url 'dia_libre_borrar' d.pk %}">{% csrf_token %}<button class="btn sec chico">Quitar</button></form></td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Ninguno.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

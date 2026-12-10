@@ -1,0 +1,31 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Menú semanal{% endblock %}
+{% block contenido %}
+<h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='menu' %}
+<div class="acciones" style="justify-content:space-between"><h2 style="margin:0">Semana del {{ lunes|fecha_corta }}{% if es_esta %} (esta semana){% endif %}</h2>
+<div class="acciones"><a class="btn sec chico" href="?semana={{ anterior|date:'Y-m-d' }}">← Anterior</a><a class="btn sec chico" href="?semana={{ siguiente|date:'Y-m-d' }}">Siguiente →</a></div></div>
+<p class="small muted">Lunes a viernes. Los empleados piden un día hábil antes hasta la hora límite (la comida del lunes se pide el viernes), así que conviene publicar el menú el viernes temprano. Por día escribe hasta 3 platillos y hasta 3 guarniciones. El empleado elige 1 platillo y 2 guarniciones de esas opciones. Los días sin platillo no se pueden pedir.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}">
+<div class="tabla-wrap"><table class="menu-tabla">
+<thead><tr><th>Día</th><th>Platillos (opciones)</th><th>Guarniciones (opciones)</th><th class="num">Pedidos</th></tr></thead>
+<tbody>{% for f in filas %}{% with k=f.fecha|date:'Y-m-d' %}<tr>
+<td class="t"><b>{{ f.fecha|dia }}</b><div class="muted small">{{ f.fecha|date:"d/m/Y" }}</div>
+  {% if forloop.counter > 1 %}<button type="button" class="btn sec chico copiar" data-k="{{ k }}" style="margin-top:.4rem">Copiar día anterior</button>{% endif %}</td>
+<td class="opciones">
+  <input type="text" name="platillo_1_{{ k }}" value="{{ f.menu.platillo_1|default:'' }}" placeholder="Platillo 1 (ej. Pollo)">
+  <input type="text" name="platillo_2_{{ k }}" value="{{ f.menu.platillo_2|default:'' }}" placeholder="Platillo 2 (ej. Tostadas)">
+  <input type="text" name="platillo_3_{{ k }}" value="{{ f.menu.platillo_3|default:'' }}" placeholder="Platillo 3 (ej. Hamburguesa)"></td>
+<td class="opciones">
+  <input type="text" name="guarnicion_1_{{ k }}" value="{{ f.menu.guarnicion_1|default:'' }}" placeholder="Guarnición 1 (ej. Papa)">
+  <input type="text" name="guarnicion_2_{{ k }}" value="{{ f.menu.guarnicion_2|default:'' }}" placeholder="Guarnición 2 (ej. Arroz)">
+  <input type="text" name="guarnicion_3_{{ k }}" value="{{ f.menu.guarnicion_3|default:'' }}" placeholder="Guarnición 3 (ej. Ensalada)"></td>
+<td class="num">{% if f.pedidos %}<a href="{% url 'pedidos_dia' %}?fecha={{ k }}">{{ f.pedidos }}</a>{% else %}0{% endif %}</td>
+</tr>{% endwith %}{% endfor %}</tbody></table></div>
+<p><button class="btn">Guardar menú</button></p></form>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('.copiar').forEach(function(b){b.addEventListener('click',function(){
+  var fila=b.closest('tr'),prev=fila.previousElementSibling;if(!prev)return;
+  var a=prev.querySelectorAll('input[type=text]'),c=fila.querySelectorAll('input[type=text]');
+  a.forEach(function(x,i){c[i].value=x.value;});});});
+</script>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Incidencias{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Incidencias</h1>
+<p class="sub">Faltas sin justificar, ausencias justificadas con su documento y el conteo de faltas de los últimos {{ ventana_dias }} días (art. 47, fracción X, de la Ley Federal del Trabajo).</p></div>
+<div class="acciones"><a class="btn sec chico" href="?{{ query }}&excel=1">Descargar Excel</a></div></div>
+
+<div class="card inc-47">
+<h2 style="margin-top:0">Faltas en los últimos {{ ventana_dias }} días <span class="muted small">del {{ ventana.0|date:"d/m/Y" }} a hoy</span></h2>
+{% if causal or riesgo %}
+<table class="inc-lista">
+{% for f in causal %}<tr><td><span class="tag rojo">{{ f.faltas_30|length }} faltas</span></td><td><b>{{ f.empleado.nombre }}</b> <span class="muted small">{{ f.empleado.nombre_completo }}</span></td><td class="small">{% for d in f.faltas_30 %}{{ d|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="small"><b class="exceso">Más de {{ limite }} faltas: causal de rescisión</b></td></tr>{% endfor %}
+{% for f in riesgo %}<tr><td><span class="tag ambar">{{ f.faltas_30|length }} faltas</span></td><td><b>{{ f.empleado.nombre }}</b> <span class="muted small">{{ f.empleado.nombre_completo }}</span></td><td class="small">{% for d in f.faltas_30 %}{{ d|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="small">Una falta más en este lapso y se llega a la causal</td></tr>{% endfor %}
+</table>
+<p class="small muted" style="margin-bottom:0">Solo cuentan las faltas sin permiso ni causa justificada (AUS). Antes de cualquier decisión: revisa que no haya justificante pendiente, levanta acta administrativa con testigos y entrega el aviso de rescisión por escrito (art. 47, último párrafo). Consúltalo con el abogado o el contador.</p>
+{% else %}<p class="ok-txt" style="margin:0">Nadie tiene {{ limite }} o más faltas sin justificar en los últimos {{ ventana_dias }} días.</p>{% endif %}
+</div>
+
+<div class="acciones" style="justify-content:space-between;margin-top:1rem">
+<div class="acciones">
+  <a class="btn chico {% if ver != 'quincena' %}sec{% endif %}" href="?ver=quincena&fecha={{ ref|date:'Y-m-d' }}{% if not solo %}&todos=1{% endif %}">Quincena</a>
+  <a class="btn chico {% if ver != 'mes' %}sec{% endif %}" href="?ver=mes&fecha={{ ref|date:'Y-m-d' }}{% if not solo %}&todos=1{% endif %}">Mes</a>
+  <a class="btn chico {% if ver != 'anio' %}sec{% endif %}" href="?ver=anio&fecha={{ ref|date:'Y-m-d' }}{% if not solo %}&todos=1{% endif %}">Año</a>
+</div>
+<div class="acciones"><a class="btn sec chico" href="?ver={{ ver }}&fecha={{ ant|date:'Y-m-d' }}{% if not solo %}&todos=1{% endif %}">←</a>
+<b>{% if ver == 'anio' %}Año {{ desde|date:"Y" }}{% elif ver == 'mes' %}{{ desde|date:"F Y"|capfirst }}{% else %}Quincena del {{ desde|date:"j" }} al {{ hasta|date:"j \d\e F Y" }}{% endif %}</b>
+{% if sig %}<a class="btn sec chico" href="?ver={{ ver }}&fecha={{ sig|date:'Y-m-d' }}{% if not solo %}&todos=1{% endif %}">→</a>{% endif %}</div>
+<label class="small" style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0"><input type="checkbox" style="width:auto" {% if not solo %}checked{% endif %} onchange="location.href='?ver={{ ver }}&fecha={{ ref|date:'Y-m-d' }}'+(this.checked?'&todos=1':'')"> Mostrar a todos</label>
+</div>
+{% if inicio > periodos.anio.0 %}<p class="small muted">SIGO tiene información desde el {{ inicio|date:"d/m/Y" }}; los días anteriores no se cuentan.</p>{% endif %}
+
+<div class="tabla-wrap"><table class="inc-tabla">
+<thead><tr><th rowspan="2">Empleado</th>
+<th colspan="2" class="g">Quincena<br><small>{{ periodos.quincena.0|date:"d" }}–{{ periodos.quincena.1|date:"d/m" }}</small></th>
+<th colspan="2" class="g">Mes<br><small>{{ periodos.mes.0|date:"F"|capfirst }}</small></th>
+<th colspan="{{ justificadas|length|add:2 }}" class="g">Año {{ periodos.anio.0|date:"Y" }}</th>
+<th rowspan="2" class="num g">Faltas<br><small>últimos {{ ventana_dias }} días</small></th>
+<th rowspan="2" class="num">Sin<br><small>justificante</small></th></tr>
+<tr><th class="num g">Faltas</th><th class="num">Justif.</th><th class="num g">Faltas</th><th class="num">Justif.</th><th class="num g">Faltas</th><th class="num">Justif.</th>{% for c, n in justificadas.items %}<th class="num" title="{{ n }}">{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for f in filas %}<tr>
+<td><b>{{ f.empleado.nombre }}</b>{% if not f.empleado.activo %} <span class="tag gris">baja</span>{% endif %}<div class="muted small">{{ f.empleado.nombre_completo }}</div></td>
+<td class="num g">{% if f.quincena.faltas %}<b class="exceso">{{ f.quincena.faltas }}</b>{% else %}0{% endif %}</td><td class="num">{{ f.quincena.justificadas }}</td>
+<td class="num g">{% if f.mes.faltas %}<b class="exceso">{{ f.mes.faltas }}</b>{% else %}0{% endif %}</td><td class="num">{{ f.mes.justificadas }}</td>
+<td class="num g">{% if f.anio.faltas %}<b class="exceso">{{ f.anio.faltas }}</b>{% else %}0{% endif %}</td><td class="num">{{ f.anio.justificadas }}</td>
+{% for n in f.anio.por_tipo %}<td class="num muted">{{ n|default:"" }}</td>{% endfor %}
+<td class="num g">{% if f.nivel_47 == 'causal' %}<span class="tag rojo">{{ f.faltas_30|length }}</span>{% elif f.nivel_47 == 'riesgo' %}<span class="tag ambar">{{ f.faltas_30|length }}</span>{% else %}{{ f.faltas_30|length }}{% endif %}</td>
+<td class="num">{% if f.sin_documento %}<span class="tag ambar" title="Justificadas en el periodo elegido sin documento">{{ f.sin_documento }}</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="14" class="muted">Sin incidencias en el año.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">{% for c, n in justificadas.items %}<b>{{ c }}</b> = {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}. «Sin justificante» cuenta las ausencias justificadas del periodo elegido que no tienen documento.</p>
+
+<h2>Detalle del periodo</h2>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Fecha</th><th>Empleado</th><th>Código</th><th>Motivo</th><th>Justificante</th></tr></thead>
+<tbody>{% for e, d in detalle %}<tr>
+<td>{{ d.fecha|dia_corto }} {{ d.fecha|date:"d/m/Y" }}</td>
+<td><b>{{ e.nombre }}</b> <span class="muted small">{{ e.nombre_completo }}</span></td>
+<td>{% if d.codigo == 'AUS' %}<span class="tag rojo">AUS</span> <span class="small">falta</span>{% else %}<span class="tag verde">{{ d.codigo }}</span> <span class="small">{{ justificadas|get:d.codigo }}</span>{% endif %}</td>
+<td class="small">{{ d.nota }}</td>
+<td class="small">{% for x in d.documentos %}<a href="{% url 'documento_ver' x.pk %}" target="_blank" rel="noopener">{{ x.nombre_archivo }}</a>{% if not forloop.last %}<br>{% endif %}{% empty %}{% if d.codigo != 'AUS' %}<span class="exceso">Sin justificante</span> · {% endif %}{% if puede_editar %}<a href="{% url 'asistencia_mensual' %}?tipo=mes&fecha={{ d.fecha|date:'Y-m-d' }}">{% if d.codigo == 'AUS' %}justificar{% else %}subir{% endif %}</a>{% endif %}{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">Sin faltas ni ausencias justificadas en el periodo.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Para justificar una falta: en <a href="{% url 'asistencia_mensual' %}">Asistencia del mes</a> haz clic en el día, cambia el código (I, ABPP, ABP o FL), escribe el motivo y sube el documento. Queda en el expediente del empleado.</p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Restaurar respaldo{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between"><div><h1>Restaurar un respaldo</h1>
+<p class="sub">Carga en esta instancia todos los datos de un respaldo de SIGO (.sql.gz): usuarios y contraseñas, empleados, checadas, incidencias, vacaciones, planning, puntos de venta, comedor y documentos.</p></div>
+<a class="btn sec chico" href="{% url 'respaldos' %}">← Respaldos</a></div>
+
+<div class="card restaurar-aviso">
+<b>Antes de empezar</b>
+<ul style="margin:.3rem 0 0;padding-left:1.1rem">
+<li>Se <b>reemplaza todo</b> lo que hay en esta instancia{% if not nueva %} (ya tiene datos){% endif %}. El respaldo original no se modifica.</li>
+<li>Para que se lean RFC, CURP, NSS, cuentas y documentos, esta instancia debe tener el <b>mismo SECRET_KEY</b> (o CIFRADO_LLAVE) que el sistema de donde viene el respaldo.</li>
+<li>Al terminar se cierra tu sesión: entra con tu usuario y contraseña <b>del sistema anterior</b>.</li>
+<li>Si algo falla, no se cambia nada.</li>
+</ul></div>
+
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+<div class="campo"><label for="archivo">Respaldo (.sql.gz)</label><input type="file" name="archivo" id="archivo" accept=".gz,.sql" required>
+<div class="ayuda">En el sistema anterior: Ajustes → Respaldos → Descargar (el más reciente).</div></div>
+<div class="campo"><label for="confirmar">Escribe RESTAURAR para confirmar</label><input type="text" name="confirmar" id="confirmar" autocomplete="off" required style="max-width:220px"></div>
+<button class="btn">Restaurar respaldo</button>
+</form>
+{% endblock %}

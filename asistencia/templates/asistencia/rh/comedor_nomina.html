@@ -1,0 +1,30 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Descuentos de comedor{% endblock %}
+{% block contenido %}
+<h1>Comedor · descuentos por quincena</h1>
+<h2 style="margin-top:0">Descuentos del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</h2>
+<div class="chips">{% for et, d, h in rapidos %}<a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}">{{ et }}</a>{% endfor %}</div>
+<form class="filtros" method="get">
+  <div class="campo"><label>Desde</label><input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></div>
+  <div class="campo"><label>Hasta</label><input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></div>
+  <button class="btn sec">Ver</button>
+  <a class="btn" href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&excel=1">Descargar Excel para nómina</a>
+</form>
+{% if sin_nomina %}<ul class="msgs"><li class="warning">{{ sin_nomina|length }} empleado(s) sin número de trabajador de Nomilínea: {% for l in sin_nomina %}{{ l.empleado.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}. Captúralo en su ficha.</li></ul>{% endif %}
+<div class="kpis"><div class="kpi"><b>{{ lineas|length }}</b><span>empleados con descuento</span></div>
+<div class="kpi"><b>${{ total|floatformat:2 }}</b><span>total a descontar</span></div></div>
+<div class="tabla-wrap"><table>
+<thead><tr><th>No. Nomilínea</th><th>ID</th><th>Nombre real</th><th class="num">Subsidiadas</th><th class="num">Extras</th><th class="num">Total a descontar</th><th>Días</th></tr></thead>
+<tbody>{% for l in lineas %}<tr>
+<td>{{ l.empleado.numero_nomina|default:"—" }}</td><td>{{ l.empleado.numero }}</td>
+<td>{{ l.empleado.nombre_completo|default:l.empleado.nombre }}<div class="muted small">{{ l.empleado.nombre }}</div></td>
+<td class="num">{{ l.subsidiadas }} <span class="muted small">(${{ l.total_subsidiadas|floatformat:2 }})</span></td>
+<td class="num">{% if l.extras %}{{ l.extras }} <span class="muted small">(${{ l.total_extras|floatformat:2 }})</span>{% else %}0{% endif %}</td>
+<td class="num"><b>${{ l.total|floatformat:2 }}</b></td>
+<td class="small muted">{% for f in l.fechas %}{{ f|date:"d" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="muted">Sin pedidos en este periodo.</td></tr>{% endfor %}</tbody></table></div>
+{% if aparte %}<h2>Pago aparte (no se descuenta en nómina)</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th class="num">Comidas</th><th class="num">Importe</th><th>Días</th></tr></thead>
+<tbody>{% for l in aparte %}<tr><td>{{ l.empleado.nombre_completo|default:l.empleado.nombre }}</td><td class="num">{{ l.comidas }}</td><td class="num"><b>${{ l.total|floatformat:2 }}</b></td>
+<td class="small muted">{% for f in l.fechas %}{{ f|date:"d" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Jornada{% endblock %}{% block main_class %}estrecho{% endblock %}
+{% block contenido %}
+<div class="card">
+  <div class="muted">{{ j.fecha|dia }} {{ j.fecha|fecha_corta }} · {{ j.empleado.nombre_completo|default:j.empleado.nombre }}</div>
+  <div class="reloj" id="reloj">{{ ahora|time:"H:i:s" }}</div>
+  <div style="margin-top:.4rem">
+    {% if j.de_vacaciones %}<span class="muted">Hoy no tienes horario: estás de vacaciones.</span>
+    {% elif j.dia_libre %}<span class="tag gris">Hoy tienes día libre: {{ j.dia_libre.get_tipo_display }}</span>
+    {% elif j.horario %}Tu horario hoy: <b>{{ j.entrada_programada|hm }} a {{ j.salida_programada|hm }}</b> · {% if j.comida.ventana %}comida de 1 h, entre {{ j.comida.ventana.0|hm }} y {{ j.comida.ventana.1|hm }}{% else %}comida {{ j.horario.comida_inicio|time:"H:i" }}{% endif %}
+    {% else %}<span class="tag ambar">Sin horario asignado</span>{% endif %}
+  </div>
+  <div style="margin-top:.5rem"><span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
+    {% if j.retardo %}<span class="tag rojo">Retardo de {{ j.minutos_tarde }} min</span>{% endif %}</div>
+</div>
+
+{% if j.de_vacaciones %}
+<div class="card vac-hoy">
+  <svg class="vac-sol" aria-hidden="true" viewBox="0 0 64 64"><circle cx="32" cy="30" r="11"/><path d="M32 8v6M32 46v6M10 30h6M48 30h6M16.4 14.4l4.2 4.2M43.4 41.4l4.2 4.2M16.4 45.6l4.2-4.2M43.4 18.6l4.2-4.2"/><path class="ola" d="M6 58c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3 5-3 10-3 5 3 8 3"/></svg>
+  <h2>¡Disfruta tus vacaciones, {{ j.empleado.nombre_de_pila }}!</h2>
+  <p class="vac-sub">Hoy descansas: no necesitas registrar entrada, descansos, comida ni salida.</p>
+  {% if vacaciones %}<div class="vac-datos">
+    {% if vacaciones.hasta != j.fecha %}<div><span>Vacaciones hasta</span><b>{{ vacaciones.hasta|dia }} {{ vacaciones.hasta|fecha_corta }}</b></div>{% endif %}
+    {% if vacaciones.regreso %}<div><span>Te esperamos de regreso</span><b>{{ vacaciones.regreso|dia }} {{ vacaciones.regreso|fecha_corta }}</b></div>{% endif %}
+  </div>{% endif %}
+  <p class="vac-nota">¿No pediste vacaciones hoy? Avisa a tu administrador para que quite este día; mientras tanto el sistema no te deja checar.</p>
+</div>
+{% else %}
+{% if pendiente %}
+<div class="msgs"><div class="info" style="padding:.8rem 1rem;border-radius:10px;border:1px solid #bcd8ea;background:var(--azul-f)">
+  Tienes un código pendiente para <b>{{ pendiente.get_accion_display }}</b>.
+  <a href="{% url 'confirmar' pendiente.pk %}">Ingresar código</a></div></div>
+{% endif %}
+
+{% if rondin %}<div class="card" style="border-left:4px solid var(--chartreuse)">
+<h2 style="margin-top:0">🧹 Hoy te toca el rondín del comedor</h2>
+<div class="botonera">
+{% with h=rondin.horas %}
+<form method="post" action="{% url 'rondin_hecho' rondin.pk %}">{% csrf_token %}<input type="hidden" name="cual" value="1">
+{% if rondin.hecho_1 %}<span class="tag verde">{{ h.0|time:"H:i" }} hecho a las {{ rondin.hecho_1|time:"H:i" }}</span>{% else %}<button class="btn">Rondín {{ h.0|time:"H:i" }} (antes de la comida) — hecho</button>{% endif %}</form>
+<form method="post" action="{% url 'rondin_hecho' rondin.pk %}">{% csrf_token %}<input type="hidden" name="cual" value="2">
+{% if rondin.hecho_2 %}<span class="tag verde">{{ h.1|time:"H:i" }} hecho a las {{ rondin.hecho_2|time:"H:i" }}</span>{% else %}<button class="btn sec">Rondín {{ h.1|time:"H:i" }} (después de la comida) — hecho</button>{% endif %}</form>
+{% endwith %}
+</div>
+<ul class="small" style="margin-bottom:0">{% for l in rondin_lista %}<li>{{ l }}</li>{% endfor %}</ul>
+</div>{% endif %}
+
+{% if plan and j.entrada %}
+<div class="card tu-dia"><b>Tu día</b>
+<ul>
+{% if plan.desc1 %}<li class="{% if j.desc1.tomada %}hecho{% endif %}">Descanso 1 <span>{{ plan.desc1.0|hm }} – {{ plan.desc1.1|hm }}</span> <small class="muted">(15 min)</small></li>{% endif %}
+{% if plan.comida_flexible %}<li class="{% if j.comida.tomada %}hecho{% endif %}">Comida <span>entre {{ plan.comida_flexible.0|hm }} y {{ plan.comida_flexible.1|hm }}</span> <small class="muted">(1 hora)</small></li>
+{% elif plan.comida_ini %}<li class="{% if j.comida.tomada %}hecho{% endif %}">Comida <span>{{ plan.comida_ini|hm }} – {{ plan.comida_fin|hm }}</span></li>{% endif %}
+{% if plan.desc2 %}<li class="{% if j.desc2.tomada %}hecho{% endif %}">Descanso 2 <span>{{ plan.desc2.0|hm }} – {{ plan.desc2.1|hm }}</span> <small class="muted">(15 min)</small></li>{% endif %}
+{% if plan.salida %}<li>Salida <span>{{ plan.salida|hm }}</span></li>{% endif %}
+</ul>
+<p class="small muted" style="margin:0">Fuera de esos horarios no se puede iniciar un descanso.</p></div>
+{% endif %}
+{% if salida_antes and not celular %}
+<form method="post" action="{% url 'marcar' %}" class="card aviso-salida"{% if not empleado_actual.marca_celular %} data-disp{% endif %}>{% csrf_token %}
+  <input type="hidden" name="accion" value="SALIDA"><input type="hidden" name="confirmo_antes" value="1">
+  <b>Tu hora de salida es a las {{ j.salida_programada|hm }}.</b>
+  <p style="margin:.3rem 0 .7rem">Aún faltan {{ faltan_min|duracion }}. Si sales ahora quedará registrado como <b>salida anticipada</b>. Cumple con tu horario.</p>
+  <div class="acciones"><a class="btn" href="{% url 'mi_jornada' %}">Me quedo hasta mi hora</a><button class="btn sec">Salir de todos modos</button></div>
+</form>
+{% endif %}
+{% if frase %}<figure class="frase-jornada"><blockquote>«{{ frase.texto }}»</blockquote><figcaption>— {{ frase.autor }}</figcaption></figure>{% endif %}
+{% if empleado_actual.marca_web and celular %}
+<div class="card aviso-celular"><b>Desde el celular no se registra asistencia.</b>
+<p class="small" style="margin:.3rem 0 0">Tu entrada, comida y salida van en el checador facial y tus descansos en la computadora de la oficina. Aquí sí puedes pedir comida, revisar tus registros, pedir vacaciones y ver el planning.</p></div>
+{% elif empleado_actual.marca_web %}
+{% if not empleado_actual.marca_celular %}<div class="card aviso-celular" id="aviso-cel" hidden><b>Desde el celular no se registra asistencia.</b>
+<p class="small" style="margin:.3rem 0 0">Tu entrada, comida y salida van en el checador facial y tus descansos en la computadora de la oficina. Aquí sí puedes pedir comida, revisar tus registros, pedir vacaciones y ver el planning.</p></div>{% endif %}
+{% if solo_descansos %}<div class="card aviso-dahua"><b>Entrada, salida y comida: en el checador.</b>
+<p class="small" style="margin:.3rem 0 0">{{ msg_dahua }}</p></div>{% endif %}
+<form method="post" action="{% url 'marcar' %}"{% if not empleado_actual.marca_celular %} data-disp{% endif %} class="botonera" style="margin-bottom:1rem">{% csrf_token %}
+  {% for accion, etiqueta in acciones %}
+    {% if accion == 'BANO_INI' %}<details class="pausa-opc"><summary class="btn grande sec">{{ etiqueta }}</summary>
+      <div class="card pausa-panel"><b>¿Por qué tomas pausa?</b>
+        <label><input type="radio" name="motivo" value="WC"> WC</label>
+        <label><input type="radio" name="motivo" value="Llamada personal"> Llamada personal</label>
+        <label><input type="radio" name="motivo" value="Otro" id="motivo-otro"> Otro</label>
+        <input type="text" name="motivo_otro" maxlength="100" placeholder="Escribe la razón" class="pausa-otro">
+        <button class="btn" name="accion" value="BANO_INI">Iniciar pausa</button>
+      </div></details>
+    {% else %}<button class="btn grande{% if accion == 'SALIDA' %} sec{% endif %}" name="accion" value="{{ accion }}">{{ etiqueta }}</button>{% endif %}
+  {% empty %}
+    <div class="card muted">{% if solo_descansos %}No hay nada que registrar aquí por ahora.{% else %}Ya registraste tu salida de hoy. ¡Hasta mañana!{% endif %}</div>
+  {% endfor %}
+</form>
+<p class="muted small" id="nota-codigo">Al presionar un botón te llegará un código a tu correo empresarial. Se registra la hora en que presionaste el botón.</p>
+{% endif %}
+
+
+
+<h2>Hoy</h2>
+<div class="card">
+  <ul class="linea-tiempo">
+    <li><span>Entrada</span><span class="t">{% if j.entrada %}{{ j.entrada|hm }} <span class="muted small">({% if j.entrada_origen == 'DAHUA' %}lector facial{% elif j.entrada_origen == 'WEB' %}computadora{% else %}RH{% endif %})</span>{% else %}—{% endif %}</span></li>
+    <li><span>Salida</span><span class="t">{% if j.salida %}{{ j.salida|hm }}{% else %}—{% endif %}</span></li>
+  </ul>
+</div>
+{% include "asistencia/portal/_pausas.html" %}
+{% if j.banos %}<p class="small muted">Pausas hoy: {{ j.banos|length }}{% if j.bano_en_curso %} · <b>estás en pausa</b> (presiona «Regresé de la pausa» al volver){% endif %}.</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+(function(){var el=document.getElementById('reloj');var off=new Date('{{ ahora|date:"c" }}').getTime()-Date.now();
+setInterval(function(){var d=new Date(Date.now()+off);el.textContent=d.toLocaleTimeString('es-MX',{hour12:false,timeZone:'{{ TIME_ZONE|default:"America/Cancun" }}'});},1000);
+setTimeout(function(){document.cookie='sigo_auto=1;path=/;max-age=20;samesite=lax';location.reload();},5*60*1000);})();
+</script>{% endblock %}

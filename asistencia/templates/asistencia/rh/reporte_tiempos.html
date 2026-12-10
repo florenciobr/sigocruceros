@@ -1,0 +1,86 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Tiempos del mes{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between">
+  <div><h1>Tiempos del mes · {% if emp %}{{ emp.nombre }}{% else %}todos{% endif %}</h1>
+  <p class="sub" style="margin:0">{% if emp %}{{ emp.nombre_completo }} · {% endif %}Llegó tarde: minutos después del minuto {{ cfg.tolerancia_min }}. Descansos ({{ cfg.descanso_min }} min) y comida ({{ cfg.comida_min }} min): desde el primer minuto de más. Cuenta hasta ayer.</p></div>
+  <div class="acciones">{% if emp %}<a class="btn sec chico" href="?{{ base }}">Ver a todos</a>{% endif %}{% if anterior %}<a class="btn sec chico" href="?{{ base }}&empleado={{ anterior.pk }}">← {{ anterior.nombre }}</a>{% endif %}
+  {% if siguiente %}<a class="btn sec chico" href="?{{ base }}&empleado={{ siguiente.pk }}">{{ siguiente.nombre }} →</a>{% endif %}</div>
+</div>
+<div class="chips" style="margin-top:1rem">{% for et, d, h in rapidos %}<a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}{% if emp %}&empleado={{ emp.pk }}{% endif %}{% if solo %}&solo=1{% endif %}">{{ et }}</a>{% endfor %}</div>
+<form class="filtros" method="get">
+  <div class="campo"><label>Desde</label>{{ form.desde }}</div><div class="campo"><label>Hasta</label>{{ form.hasta }}</div>
+  <div class="campo"><label>Persona</label><select name="empleado" onchange="this.form.submit()"><option value="">Todos</option>{% for o in lista %}<option value="{{ o.pk }}"{% if emp and o.pk == emp.pk %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></div>
+  <label class="filtro-solo"><input type="checkbox" name="solo" value="1"{% if solo %} checked{% endif %} onchange="this.form.submit()"> Solo quienes llegaron tarde</label>
+  <button class="btn sec">Ver</button>
+  <a class="btn" href="?{{ query }}&excel=1">Descargar Excel</a>
+</form>
+{% if not emp and form.is_valid %}
+<div class="tabla-wrap"><table class="tiempos">
+<thead>
+<tr><th rowspan="2">Empleado</th><th rowspan="2" class="num">Días</th><th class="c grupo g">Entrada</th><th colspan="3" class="c grupo g">Descansos</th><th colspan="3" class="c grupo g">Comida</th><th colspan="3" class="c grupo g">Salida</th><th rowspan="2" class="num exc g">Excedido</th></tr>
+<tr><th class="num g">Llegó tarde</th><th class="num g">De más</th><th class="num">De menos</th><th class="num">No tomó</th><th class="num g">De más</th><th class="num">De menos</th><th class="num">No tomó</th><th class="num g">Antes</th><th class="num">Después</th><th class="num">Sin salida</th></tr>
+</thead>
+<tbody>{% for r in todos %}<tr>
+<td><a href="?{{ base }}&empleado={{ r.empleado.pk }}">{{ r.empleado.nombre }}</a><div class="muted small" title="{{ r.empleado.nombre_completo }}">{{ r.empleado.nombre_completo }}</div></td>
+<td class="num">{{ r.dias }}</td>
+<td class="num g">{% if r.tarde_tol %}<b class="exceso">{{ r.tarde_tol|duracion_corta }}</b>{% endif %}</td>
+<td class="num g">{% if r.desc_mas %}<b class="exceso">{{ r.desc_mas|duracion_corta }}</b>{% endif %}</td>
+<td class="num muted">{{ r.desc_menos|duracion_corta }}</td>
+<td class="num">{% if r.desc_no %}<span class="tag ambar">{{ r.desc_no }}</span>{% endif %}</td>
+<td class="num g">{% if r.com_mas %}<b class="exceso">{{ r.com_mas|duracion_corta }}</b>{% endif %}</td>
+<td class="num muted">{{ r.com_menos|duracion_corta }}</td>
+<td class="num">{% if r.com_no %}<span class="tag ambar">{{ r.com_no }}</span>{% endif %}</td>
+<td class="num g">{% if r.sal_antes %}<b class="exceso">{{ r.sal_antes|duracion_corta }}</b>{% endif %}</td>
+<td class="num muted">{{ r.sal_despues|duracion_corta }}</td>
+<td class="num">{% if r.sin_salida %}<span class="tag ambar">{{ r.sin_salida }}</span>{% endif %}</td>
+<td class="num exc g"><b>{{ r.excedido|duracion_corta|default:"—" }}</b></td>
+</tr>{% empty %}<tr><td colspan="13" class="muted">{% if solo %}Nadie llegó tarde en el periodo.{% else %}Sin registros en el periodo.{% endif %}</td></tr>{% endfor %}</tbody>
+{% if todos %}<tfoot><tr>
+<td>Total del periodo</td><td class="num">{{ total.dias }}</td><td class="num g">{{ total.tarde_tol|duracion_corta|default:"—" }}</td>
+<td class="num g">{{ total.desc_mas|duracion_corta|default:"—" }}</td><td class="num">{{ total.desc_menos|duracion_corta|default:"—" }}</td><td class="num">{{ total.desc_no|default:"" }}</td>
+<td class="num g">{{ total.com_mas|duracion_corta|default:"—" }}</td><td class="num">{{ total.com_menos|duracion_corta|default:"—" }}</td><td class="num">{{ total.com_no|default:"" }}</td>
+<td class="num g">{{ total.sal_antes|duracion_corta|default:"—" }}</td><td class="num">{{ total.sal_despues|duracion_corta|default:"—" }}</td><td class="num">{{ total.sin_salida|default:"" }}</td>
+<td class="num exc g">{{ total.excedido|duracion_corta|default:"—" }}</td>
+</tr></tfoot>{% endif %}
+</table></div>
+<p class="small muted">«Excedido» = llegó tarde + descansos y comida de más + salió antes de su hora. Clic en un nombre para ver sus tiempos día por día.</p>
+{% endif %}
+{% if emp %}
+<div class="tabla-wrap"><table class="tiempos">
+<thead>
+<tr><th rowspan="2">Día</th><th colspan="2" class="c grupo g">Entrada</th><th colspan="3" class="c grupo g">Descansos</th><th colspan="2" class="c grupo g">Comida</th><th colspan="3" class="c grupo g">Salida</th></tr>
+<tr><th class="num g">Hora</th><th class="num">Llegó tarde</th><th class="num g">De más</th><th class="num">De menos</th><th class="num">No tomó</th><th class="num g">De más</th><th class="num">De menos</th><th class="num g">Hora</th><th class="num">Antes</th><th class="num">Después</th></tr>
+</thead>
+<tbody>{% for f in dias %}{% with j=f.j %}<tr>
+<td><a href="{% url 'empleado_dia' emp.pk j.fecha|date:'Y-m-d' %}">{{ j.fecha|dia_corto }} {{ j.fecha|fecha_corta }}</a></td>
+<td class="num g">{{ j.entrada|hm }}<div class="muted small">de {{ j.entrada_programada|hm }}</div></td>
+<td class="num">{% if f.tarde_tol %}<b class="exceso">{{ f.tarde_tol|duracion_corta }}</b>{% endif %}</td>
+<td class="num g">{% with a=f.desc1 b=f.desc2 %}{% if a.0 or b.0 %}<b class="exceso">{{ a.0|add:b.0|duracion_corta }}</b>{% endif %}{% endwith %}</td>
+<td class="num muted">{% with a=f.desc1 b=f.desc2 %}{{ a.1|add:b.1|duracion_corta }}{% endwith %}</td>
+<td class="num">{% with a=f.desc1 b=f.desc2 %}{% if a.2 or b.2 %}<span class="tag ambar">{{ a.2|add:b.2 }}</span>{% endif %}{% endwith %}</td>
+<td class="num g">{% if f.comida.2 %}<span class="tag ambar">No tomó</span>{% elif f.comida.0 %}<b class="exceso">{{ f.comida.0|duracion_corta }}</b>{% endif %}</td>
+<td class="num muted">{{ f.comida.1|duracion_corta }}</td>
+<td class="num g">{% if j.salida %}{{ j.salida|hm }}<div class="muted small">de {{ j.salida_programada|hm }}</div>{% else %}<span class="tag ambar">Sin salida</span>{% endif %}</td>
+<td class="num">{% if f.salida is not None and f.salida < 0 %}<b class="exceso">{{ f.salida|abs|duracion_corta }}</b>{% endif %}</td>
+<td class="num muted">{% if f.salida and f.salida > 0 %}{{ f.salida|duracion_corta }}{% endif %}</td>
+</tr>{% endwith %}{% empty %}<tr><td colspan="11" class="muted">{% if solo %}No llegó tarde en el periodo.{% else %}Sin días trabajados en el periodo.{% endif %}</td></tr>{% endfor %}</tbody>
+{% if dias %}<tfoot>
+<tr><td>Total · {{ total.dias }} día{{ total.dias|pluralize }}</td><td class="g"></td>
+<td class="num">{{ total.tarde_tol|duracion_corta|default:"—" }}</td>
+<td class="num g">{{ total.desc_mas|duracion_corta|default:"—" }}</td><td class="num">{{ total.desc_menos|duracion_corta|default:"—" }}</td><td class="num">{{ total.desc_no|default:"" }}</td>
+<td class="num g">{{ total.com_mas|duracion_corta|default:"—" }}{% if total.com_no %} · {{ total.com_no }} no tomada{{ total.com_no|pluralize }}{% endif %}</td><td class="num">{{ total.com_menos|duracion_corta|default:"—" }}</td>
+<td class="num g">{% if total.sin_salida %}{{ total.sin_salida }} sin salida{% endif %}</td>
+<td class="num">{{ total.sal_antes|duracion_corta|default:"—" }}</td><td class="num">{{ total.sal_despues|duracion_corta|default:"—" }}</td></tr>
+<tr class="exc-fila"><td colspan="2"><b>Tiempo excedido del mes</b></td>
+<td class="num"><b class="exceso">{{ total.tarde_tol|duracion_corta|default:"0 m" }}</b></td>
+<td class="num g"><b class="exceso">{{ total.desc_mas|duracion_corta|default:"0 m" }}</b></td><td></td><td></td>
+<td class="num g"><b class="exceso">{{ total.com_mas|duracion_corta|default:"0 m" }}</b></td><td></td><td class="g"></td>
+<td class="num"><b class="exceso">{{ total.sal_antes|duracion_corta|default:"0 m" }}</b></td>
+<td class="num"><b>Total: {{ total.excedido|duracion_corta|default:"0 m" }}</b></td></tr>
+</tfoot>{% endif %}
+</table></div>
+{% if solo %}<p class="small muted">Se muestran solo los días que llegó tarde; los totales son de todo el periodo.</p>{% endif %}
+<p class="small muted">«Tiempo excedido» = llegó tarde + descansos y comida de más + salió antes de su hora. Lo de menos y lo que se quedó después se muestra, pero no lo compensa. Clic en un día para ver sus registros.</p>
+{% endif %}
+{% endblock %}

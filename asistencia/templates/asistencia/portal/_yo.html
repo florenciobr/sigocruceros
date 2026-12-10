@@ -1,0 +1,1 @@
+{% if empleado_actual %}<p class="yo-linea"><b>{{ empleado_actual.nombre_completo|default:empleado_actual.nombre }}</b> · {{ empleado_actual.nombre }} · ID {{ empleado_actual.numero }}{% if empleado_actual.numero_nomina %} · No. trabajador {{ empleado_actual.numero_nomina }}{% endif %}</p>{% endif %}

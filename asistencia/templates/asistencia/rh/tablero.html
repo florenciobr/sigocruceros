@@ -1,0 +1,27 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Hoy{% endblock %}
+{% block contenido %}
+<div class="acciones" style="justify-content:space-between;margin-bottom:1rem">
+  <div><h1>{% if es_hoy %}Hoy, {% endif %}{{ fecha|dia }} {{ fecha|fecha_corta }}</h1>
+  <p class="sub" style="margin:0">{% if es_hoy %}Actualizado a las {{ ahora|time:"H:i" }} · se refresca cada minuto{% endif %}</p></div>
+  <div class="acciones"><a class="btn sec chico" href="?fecha={{ ayer|date:'Y-m-d' }}">← Día anterior</a>
+  {% if not es_hoy %}<a class="btn sec chico" href="?">Hoy</a>{% endif %}
+  <a class="btn sec chico" href="?fecha={{ manana|date:'Y-m-d' }}">Día siguiente →</a>
+  {% if user.is_staff %}<a class="btn chico" href="{% url 'cambio_horario' %}?fecha={{ fecha|date:'Y-m-d' }}">Cambió horario</a>{% endif %}</div>
+</div>
+{% if avisos %}<h2 class="titulo-seccion">Atención · {{ avisos|length }}</h2>
+<div class="avisos">{% for a in avisos %}<a class="aviso" href="{{ a.url }}"><span class="a-ico {{ a.color }}">{{ a.ico }}</span><span class="a-txt"><b>{{ a.titulo }}</b><span>{{ a.txt }}</span></span><span class="fila-flecha" aria-hidden="true">›</span></a>{% endfor %}</div>{% endif %}
+<div class="kpis">
+  <div class="kpi"><b>{{ resumen.presentes }}</b><span>con entrada</span></div>
+  <div class="kpi {% if resumen.sin_entrada %}alerta{% endif %}"><b>{{ resumen.sin_entrada }}</b><span>sin entrada</span></div>
+  <div class="kpi"><b>{{ resumen.en_pausa }}</b><span>en descanso/comida</span></div>
+  <div class="kpi {% if resumen.retardos %}alerta{% endif %}"><b>{{ resumen.retardos }}</b><span>retardos</span></div>
+  <div class="kpi {% if resumen.excesos %}alerta{% endif %}"><b>{{ resumen.excesos }}</b><span>excesos en pausas</span></div>
+  <div class="kpi"><b>{{ resumen.libres }}</b><span>con día libre</span></div>
+</div>
+{% include "asistencia/rh/_linea_dia.html" %}
+{% if checadas %}<h2 class="titulo-seccion">Checadas {% if es_hoy %}de hoy{% else %}del día{% endif %} · últimas {{ checadas|length }}</h2>
+<div class="lista-tarjeta"><ul class="checadas">{% for m in checadas %}<li><span class="hora">{{ m.fecha_hora|time:"H:i" }}</span><span class="que"><b>{{ m.empleado.nombre }}</b> <span class="muted small">· {{ m.get_origen_display }}</span></span><span class="tag {% if m.tipo == 'ENTRADA' %}verde{% elif m.tipo == 'SALIDA' %}azul{% else %}gris{% endif %}">{{ m.get_tipo_display }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% include "asistencia/rh/_detalle_dia.html" %}
+{% endblock %}
+{% block scripts %}{% if es_hoy %}<script>setTimeout(function(){document.cookie='sigo_auto=1;path=/;max-age=20;samesite=lax';location.reload();},60000);</script>{% endif %}{% endblock %}

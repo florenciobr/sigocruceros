@@ -1,0 +1,13 @@
+<script>
+/* Ajusta la letra de la tabla del planning para que todas las filas quepan en la pantalla (solo en computadora). */
+(function(){
+  var w=document.querySelector('.plan-wrap'),t=w&&w.querySelector('table');if(!t)return;
+  function ajustar(){
+    t.style.fontSize='';if(window.innerWidth<760)return;
+    var arriba=w.getBoundingClientRect().top+window.scrollY,alto=window.innerHeight;
+    var disp=(arriba<alto*0.35?alto-arriba:alto)-16, fs=parseFloat(getComputedStyle(t).fontSize), min=8.5;
+    while(t.offsetHeight>disp&&fs>min){fs-=0.5;t.style.fontSize=fs+'px';}
+  }
+  ajustar();var r;window.addEventListener('resize',function(){clearTimeout(r);r=setTimeout(ajustar,150);});
+})();
+</script>

@@ -1,0 +1,20 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Cargar empleados{% endblock %}
+{% block contenido %}
+<h1>Cargar empleados desde Excel</h1>
+<p class="sub">Da de alta o actualiza a muchos empleados a la vez. Antes de guardar verás una vista previa.</p>
+<div class="card">
+  <b>1. Descarga la plantilla</b>
+  <p class="small muted">Trae las columnas correctas, listas desplegables y una hoja de instrucciones. Las columnas azul marino son obligatorias.</p>
+  <a class="btn sec" href="{% url 'plantilla_empleados' %}">Descargar plantilla_empleados.xlsx</a>
+</div>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  <b>2. Súbela llena</b>
+  <div style="margin-top:.6rem">{% include "asistencia/_form.html" %}</div>
+  <button class="btn">Revisar archivo</button>
+</form>
+<div class="card small muted">
+  <b>Cómo se interpreta:</b> si el ID ya existe, se actualizan sus datos (sin cambiar su contraseña). Si es nuevo, se crea su usuario con una contraseña temporal.
+  Si el correo está vacío se usa <i>nombreinterno@{{ dominio_correo }}</i>. «Días de vacaciones que le quedan» es su saldo de hoy; vacío en un empleado nuevo = los días de ley de su periodo actual, y en uno existente no cambia.
+</div>
+{% endblock %}

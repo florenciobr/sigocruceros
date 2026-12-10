@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurando respaldo · {{ sistema.marca }}</title>
+<link rel="stylesheet" href="{% static 'asistencia/app.css' %}">
+<link rel="icon" type="image/png" href="{% static 'asistencia/favicon.png' %}">
+<meta name="robots" content="noindex"></head>
+<body><div class="login-wrap"><div class="login restaurar-avance">
+  <img src="{% static 'asistencia/sigo-icono.png' %}" alt="" width="56" height="56">
+  <h1 id="titulo">{% if est.fase == 'listo' %}Respaldo restaurado{% elif est.fase == 'error' %}No se pudo restaurar{% else %}Restaurando respaldo…{% endif %}</h1>
+  <p id="mensaje">{{ est.mensaje }}</p>
+  {% if est.fase == 'listo' %}
+    {% if est.resumen %}<table class="tabla small">{% for k, v in est.resumen.items %}<tr><td>{{ k }}</td><td class="num"><b>{{ v }}</b></td></tr>{% endfor %}</table>{% endif %}
+    {% for a in est.avisos %}<p class="msgs"><span class="error">{{ a }}</span></p>{% endfor %}
+    <a class="btn grande" href="{% url 'login' %}">Entrar con el usuario del sistema anterior</a>
+  {% elif est.fase == 'error' %}
+    <a class="btn grande sec" href="{% url 'login' %}">Volver</a>
+  {% else %}
+    <div class="restaurar-barra"><span></span></div>
+    <p class="small muted">No cierres esta página. Puede tardar unos minutos.</p>
+  {% endif %}
+</div></div>
+{% if est.fase != 'listo' and est.fase != 'error' %}<script>
+(function(){function ver(){fetch('?json=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  document.getElementById('mensaje').textContent=d.mensaje||'';
+  if(d.fase==='listo'||d.fase==='error'){location.reload();}else{setTimeout(ver,2500);}
+}).catch(function(){setTimeout(ver,4000);});}setTimeout(ver,2500);})();
+</script>{% endif %}
+</body></html>

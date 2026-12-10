@@ -1,0 +1,14 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Accesos de empleados{% endblock %}
+{% block contenido %}
+<h1>Accesos de los empleados nuevos</h1>
+{% if cred %}
+<p class="sub">Estas contraseñas temporales solo se muestran ahora. Descárgalas o compártelas con cada empleado; al entrar pueden cambiarla en «Contraseña».</p>
+<div class="acciones" style="margin-bottom:1rem"><a class="btn" href="?excel=1">Descargar accesos en Excel</a>
+<form method="post">{% csrf_token %}<button class="btn sec">Ya los guardé, borrar de la pantalla</button></form></div>
+<div class="tabla-wrap"><table><thead><tr><th>ID</th><th>Nombre interno</th><th>Nombre real</th><th>Usuario</th><th>Contraseña temporal</th></tr></thead><tbody>
+{% for c in cred %}<tr><td>{{ c.numero }}</td><td>{{ c.nombre }}</td><td>{{ c.nombre_completo }}</td><td>{{ c.email }}</td><td><code>{{ c.password }}</code></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="sub">No hay contraseñas pendientes por mostrar (solo se actualizaron empleados existentes o ya se borraron).</p>
+<a class="btn" href="{% url 'empleados' %}">Ver empleados</a>{% endif %}
+{% endblock %}

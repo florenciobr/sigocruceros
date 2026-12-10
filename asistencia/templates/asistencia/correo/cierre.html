@@ -1,0 +1,30 @@
+<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#111">
+<p>Cierre del día <b>{{ c.fecha|date:"d/m/Y" }}</b>.</p>
+<table cellspacing="0" cellpadding="6" style="border-collapse:collapse;text-align:center;font-size:14px">
+<tr>
+<th style="border:2px solid #000;background:#fff;min-width:90px">{{ c.fecha|date:"j" }}-{{ c.fecha|date:"M" }}</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:110px">AGENTS</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:90px">BK</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:110px">REPORTS/AD</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:110px">POINTS BK</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:140px">POINTS REPORT/AD</th>
+<th style="border:2px solid #000;background:#F4B183;min-width:120px">TOTAL POINTS</th>
+</tr>
+<tr>
+<td style="border:2px solid #000;font-weight:bold">MX</td>
+<td style="border:1px solid #000">{{ c.agents }}</td><td style="border:1px solid #000">{{ c.bk }}</td>
+<td style="border:1px solid #000">{{ c.reports_ad }}</td><td style="border:1px solid #000">{{ c.points_bk|floatformat:2 }}</td>
+<td style="border:1px solid #000">{{ c.points_report_ad|floatformat:2 }}</td><td style="border:1px solid #000">{{ c.total_points|floatformat:2 }}</td>
+</tr>
+</table>
+<br>
+<table cellspacing="0" cellpadding="6" style="border-collapse:collapse;text-align:center;font-size:14px">
+<tr style="background:#A6A6A6;font-weight:bold;font-style:italic">
+<td style="border:2px solid #000;min-width:90px;font-style:normal">TOTAL</td>
+<td style="border:2px solid #000;min-width:110px">{{ c.agents }}</td>
+<td style="border:2px solid #000;min-width:90px">{{ c.bk }}</td>
+<td style="border:2px solid #000;min-width:110px">{{ c.total_points|floatformat:2 }}</td>
+</tr>
+</table>
+<p>{{ nombre }}</p>
+</div>
