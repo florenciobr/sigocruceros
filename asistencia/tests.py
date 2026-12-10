@@ -2706,8 +2706,12 @@ class MiNegocioTests(Base):
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "personalizado",
                                                "color_principal": "#F0F0F0", "color_acento": "#204A92"})
         self.assertEqual(Configuracion.get().color_principal, "#A23B13")
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros"})
+        # La paleta de SIGO Laboral es la del sistema: no agrega variables
+        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "sigo"})
         self.assertNotContains(self.client.get(reverse("tablero")), "--navy:")
+        # La de cruceros.com sigue disponible como opción
+        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros"})
+        self.assertContains(self.client.get(reverse("tablero")), "--navy:#201D48")
 
     def test_logo_se_ajusta_y_es_publico(self):
         from PIL import Image

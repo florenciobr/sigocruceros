@@ -87,8 +87,8 @@ def _guardar_imagen(request, cfg):
     else:
         principal = tema.validar_color(request.POST.get("color_principal"), "color principal")
         acento = tema.validar_color(request.POST.get("color_acento"), "color de acento", oscuro=False)
-        fondo = tema.validar_color(request.POST.get("color_fondo") or "#F5F8F9", "color de fondo", oscuro=False)
-        texto = tema.validar_color(request.POST.get("color_texto") or "#1B1A33", "color del texto")
+        fondo = tema.validar_color(request.POST.get("color_fondo") or "#F3F6F8", "color de fondo", oscuro=False)
+        texto = tema.validar_color(request.POST.get("color_texto") or "#1C3342", "color del texto")
         if tema.luminancia(fondo) < 0.75:
             raise ValueError("El color de fondo debe ser muy claro (casi blanco) para que todo se lea bien.")
         if tema.contraste(fondo, texto) < 7:

@@ -15,7 +15,7 @@
 <body><div class="login-wrap"><div>
 <form class="login" method="post">{% csrf_token %}
   <div class="login-marca">
-    <img class="login-sigo" src="{% static 'asistencia/sigo-logo-lema.png' %}" width="900" height="417" alt="{{ sistema.marca }} · {{ sistema.descriptor }}">
+    <img class="login-sigo" src="{% static 'asistencia/sigo-logo-lema.png' %}" width="1000" height="489" alt="{{ sistema.marca }} · {{ sistema.lema }}">
     {% if nombre_empresa %}<p class="login-empresa"><span>{{ nombre_empresa }}</span></p>{% endif %}
   </div>
   <h1 class="login-titulo">Contraseña nueva</h1>

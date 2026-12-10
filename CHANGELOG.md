@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 2.1.0 · 10 de diciembre de 2026 — Nueva identidad y paleta SIGO
+
+- **Logotipo e isotipo nuevos** (versión facetada) con el lema «Gestión que fortalece tu empresa».
+- **Isotipo plano en vector** para tamaños chicos (favicon, pie de página), donde las facetas no se distinguen.
+- Ícono de la app (iPhone y Android, con versión *maskable*) con el isotipo sobre fondo blanco.
+- **Paleta SIGO Laboral como colores del sistema**: azul marino `#062B40` (títulos, menú), azul petróleo `#18475B`
+  (paneles), turquesa oscuro `#007F75` (botones y enlaces), turquesa `#009E91` (íconos y detalles), gris pizarra
+  `#465D6B` (texto secundario), gris suave `#DCE5EA` (bordes) y gris azulado `#F3F6F8` (fondos).
+  Se agregaron `#006A62` (hover de botones), `#2EC4B6` (acentos sobre azul marino) y `#E6F4F2` (opción activa).
+- La paleta SIGO es la predeterminada en Mi negocio; la de cruceros.com y las de temporada siguen disponibles.
+- Crédito del sistema: **iconectando**, empresa que desarrolla SIGO Laboral.
+
 ## 2.0.1 · 10 de diciembre de 2026 — Identidad visual
 
 - **Logotipo oficial de SIGO Laboral** («Gestión de personal y jornada») como logotipo principal en la entrada,

@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="asistencia/static/asistencia/sigo-logo-lema.png" width="300" alt="SIGO Laboral · Gestión de personal y jornada">
+  <img src="asistencia/static/asistencia/sigo-logo-lema.png" width="300" alt="SIGO Laboral · Gestión que fortalece tu empresa">
 </p>
 
 <p align="center">
 Instancia de <b>cruceros.com</b> · <a href="https://cruceros.sigolaboral.com">cruceros.sigolaboral.com</a></p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-2.0.1-201D48">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-2.1.0-201D48">
   <img alt="Django" src="https://img.shields.io/badge/Django-5.2%20LTS-204A92">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-204A92">
   <img alt="Licencia" src="https://img.shields.io/badge/licencia-propietaria-555">
@@ -85,4 +85,4 @@ Cada `push` corre las pruebas, revisa que no falten migraciones y audita las dep
 
 ## Licencia
 
-Software propietario. © 2026 Florencio Balderas. Todos los derechos reservados. Ver [LICENSE](LICENSE).
+Desarrollado por **iconectando**. Software propietario; todos los derechos reservados. Ver [LICENSE](LICENSE).
