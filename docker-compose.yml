@@ -1,5 +1,5 @@
 # SIGO Laboral · instancia de cruceros.com (https://cruceros.sigolaboral.com)
-# Despliegue en Dokploy: ver docs/DESPLIEGUE.md
+# Despliegue en Dokploy: ver README.md §7
 #   Servicio "Docker Compose" → este repositorio → variables en Environment → dominio en Domains
 #   (servicio: web, puerto: 8000, HTTPS). Dokploy agrega la red y las etiquetas de Traefik.
 

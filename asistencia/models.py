@@ -339,12 +339,6 @@ class Empleado(models.Model):
         help_text="Entra a un panel de dirección (ventas, cumplimiento, tendencia, cobertura y vacaciones) con el menú "
                   "simplificado, y puede enviarse el resumen por correo con un botón. Debe ser administrador.",
     )
-    CLARO, OSCURO, AUTO = "claro", "oscuro", "auto"
-    APARIENCIAS = [(CLARO, "Claro"), (OSCURO, "Oscuro"), (AUTO, "Como el dispositivo")]
-    apariencia = models.CharField(
-        "apariencia de la pantalla", max_length=6, choices=APARIENCIAS, default=CLARO,
-        help_text="La elige cada persona en «Más» o en el menú: claro, oscuro o igual que su celular o computadora.",
-    )
     marca_celular = models.BooleanField(
         "puede registrar desde el celular", default=False,
         help_text="Excepción: deja registrar entrada, descansos, comida y salida desde el teléfono. Por regla nadie puede.",

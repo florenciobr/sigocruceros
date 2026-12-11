@@ -1,88 +1,416 @@
-<p align="center">
-  <img src="asistencia/static/asistencia/sigo-logo-lema.png" width="300" alt="SIGO Laboral · Gestión que fortalece tu empresa">
-</p>
+<p align="center"><img src="asistencia/static/asistencia/sigo-logo-lema.png" width="320" alt="SIGO Laboral · Gestión que fortalece tu empresa"></p>
 
-<p align="center">
-Instancia de <b>cruceros.com</b> · <a href="https://cruceros.sigolaboral.com">cruceros.sigolaboral.com</a></p>
+# SIGO Laboral · instancia cruceros.com
 
-<p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-2.2.0-201D48">
-  <img alt="Django" src="https://img.shields.io/badge/Django-5.2%20LTS-204A92">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-204A92">
-  <img alt="Licencia" src="https://img.shields.io/badge/licencia-propietaria-555">
-</p>
+> **Documento único del proyecto.** Aquí está todo lo necesario para operar, entender y cambiar el sistema sin
+> leer el código completo: qué hace, reglas de negocio, mapa de archivos, despliegue, datos, marca e historial.
+> Cuando se haga un cambio, **se actualiza este archivo** en el mismo commit.
+
+| | |
+|---|---|
+| Producto | **SIGO Laboral** — Registro de jornada y control de personal · lema «Gestión que fortalece tu empresa» |
+| Desarrolla | **iconectando** |
+| Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
+| Sitio en producción | **https://cruceros.sigolaboral.com** |
+| Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
+| Versión | **2.3.0 — versión de lanzamiento** (quincena del 15 de diciembre de 2026) |
+| Sitio de la marca | sigolaboral.com (landing pendiente) |
 
 ---
 
-## Qué es
+## Índice
 
-SIGO Laboral registra la jornada de cada trabajador como lo exige el **artículo 132, fracción XXXIV, de la Ley
-Federal del Trabajo** (registro electrónico obligatorio desde el 1 de enero de 2027): entrada, salida y comida por
-reconocimiento facial; descansos y pausas desde la computadora de la oficina. Calcula retardos, faltas y bonos,
-controla vacaciones e incidencias con sus justificantes, guarda el expediente laboral de cada empleado y entrega
-reportes listos para la nómina y para una inspección de la STPS.
+1. [Reglas para trabajar en el proyecto](#1-reglas-para-trabajar-en-el-proyecto)
+2. [Qué hace el sistema](#2-qué-hace-el-sistema)
+3. [Reglas de negocio](#3-reglas-de-negocio)
+4. [Roles y menús](#4-roles-y-menús)
+5. [Mapa del código](#5-mapa-del-código)
+6. [Modelo de datos](#6-modelo-de-datos)
+7. [Infraestructura y despliegue](#7-infraestructura-y-despliegue)
+8. [Variables de entorno](#8-variables-de-entorno)
+9. [Respaldos y restauración](#9-respaldos-y-restauración)
+10. [Marca y diseño](#10-marca-y-diseño)
+11. [Desarrollo local y pruebas](#11-desarrollo-local-y-pruebas)
+12. [Historial de versiones](#12-historial-de-versiones)
+13. [Pendientes e ideas](#13-pendientes-e-ideas)
 
-Este repositorio es la **instancia privada de cruceros.com**. Cada empresa cliente tiene su propia instancia,
-base de datos y llave de cifrado, en su subdominio de `sigolaboral.com`.
+---
 
-## Módulos
+## 1. Reglas para trabajar en el proyecto
 
-| Área | Qué incluye |
+- **Idioma:** todo en español de México (pantallas, mensajes, comentarios, commits y nombres de variables).
+- **Desplegar = hacer push a `main`.** Un webhook de GitHub avisa a Dokploy y se publica solo (~2 min). Antes de
+  subir: **pruebas en verde** y `makemigrations --check` sin cambios.
+- **Commits:** autor `florenciobr <florenciobr@users.noreply.github.com>`. Cuando el cambio lo hace Claude, el
+  mensaje termina con las líneas `Co-Authored-By` y `Claude-Session`.
+- **Nunca cambiar `SECRET_KEY`** en producción: de él se deriva la llave que cifra RFC, CURP, NSS, CLABE y
+  documentos (a menos que exista `CIFRADO_LLAVE`). Si cambia, esos datos ya no se pueden leer.
+- **Nunca subir datos reales** de empleados al repositorio (ni en pruebas, ni en migraciones nuevas).
+- **No se escriben contraseñas, llaves ni secretos** por parte de Claude: los pega el usuario en Dokploy.
+- **Solo modo claro.** El modo oscuro se probó y se retiró en 2.3.0 por decisión del cliente.
+- **No existen horas extras** en el sistema.
+- **Solo se checa desde la oficina** (IP permitidas). Entrada, salida y comida van por el **Dahua**; desde la PC
+  solo descansos y pausas.
+- El **service worker** no guarda en caché páginas con datos privados.
+- Cada cambio visible para el usuario: subir `SISTEMA_VERSION` (`config/settings.py`) y agregar una línea al
+  [historial](#12-historial-de-versiones).
+
+---
+
+## 2. Qué hace el sistema
+
+Registra la jornada de cada trabajador conforme al **art. 132, fracción XXXIV, LFT** (registro electrónico
+obligatorio desde el 1-ene-2027) y, con esos registros, calcula retardos, faltas, bonos, vacaciones e
+incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómina e inspección de la STPS.
+
+### 2.1 Registro de jornada
+
+| Momento | Dónde se registra |
 |---|---|
-| **Registro de jornada** | Lector facial Dahua (entrada, comida, salida) · descansos en horarios por turno · pausas con motivo (WC, llamada, otro) · código de verificación por correo · solo desde la red de la oficina |
-| **Planning y horarios** | Turnos por semana · horarios de descanso por turno · cambios de horario · días libres y festivos (OHW) |
-| **Asistencia** | Asistencia del mes · tiempos del mes · ausencias automáticas · conflictos Dahua/computadora |
-| **Incidencias** | Faltas y ausencias justificadas con justificante · alerta del art. 47 fr. X (más de 3 faltas en 30 días) |
-| **Bonos** | Puntualidad y despensa automáticos · cada trabajador ve cómo va |
-| **Vacaciones** | Saldos por antigüedad (LFT 2023) · adelanto desde los 6 meses · solicitudes y aprobación |
-| **Personal** | Expediente laboral cifrado (PDF/imagen) · historial de bajas · aviso de privacidad y aceptaciones |
-| **Operación** | Puntos de venta · comedor y rondín · tablero de pausas para supervisión |
-| **Dirección** | Panel ejecutivo · resumen semanal por correo · bitácora inalterable · respaldos diarios |
-| **Mi negocio** | Datos fiscales · logotipo · paletas de color por mes · familias y estilos de íconos |
+| Entrada · salida a comer y regreso · salida | Lector facial **Dahua** (se importa su Excel/CSV) |
+| Descanso 1 · descanso 2 | **PC de la oficina** → Jornada → botón |
+| Pausas (WC, Llamada personal, Otro + texto) | **PC de la oficina** → Jornada → «Tomar pausa» |
 
-## Arquitectura
+- **Código por correo** para cada marcaje desde la PC (vigencia e intentos configurables).
+- **Ventanas de descanso por turno** (`VentanaDescanso`): horarios en que se puede tomar cada descanso.
+- **Descanso excedido = retardo** (opción `descanso_cuenta_retardo`).
+- Pausas solo dentro del horario de trabajo; el agente **no ve** cuánto lleva, pero se cuenta.
+- **Importación Dahua:** se revisa y luego se confirma. Primera checada del día = entrada, última = salida, las
+  intermedias = comida según horario. Si llega una checada tarde, el día se recalcula (una falta automática se
+  quita sola). Conflictos Dahua/PC se señalan.
+
+### 2.2 Horarios y planning
+
+- Catálogo de horarios (entrada, salida, comida). Tipos por empleado: **Rotativo** (grupo 1/2, alterna cada
+  semana), **Fijo**, **Remoto** (elige su horario semanal).
+- **Planning mensual:** se importa del Excel de RH (una hoja por mes). Códigos de turno, descanso (D), VAC,
+  AUS, OH, incapacidad, permisos. Las bajas no aparecen. Cabe en pantalla sin barra vertical.
+- **Cambios de horario / enroques** con motivo y registro.
+- Sábados: horario especial y ventana de comida. Días libres: sábado por productividad, festivos, permisos.
+
+### 2.3 Códigos de asistencia
+
+| Código | Significado | Código | Significado |
+|---|---|---|---|
+| A | Asistencia | V | Vacaciones |
+| AB | Asistencia con retardo | I | Incapacidad IMSS |
+| ABC | Retardo > 25 min | ABP | Permiso sin goce |
+| AUS | Falta | ABPP | Permiso con goce |
+| R | Descanso | OH | Festivo oficial |
+| RW | Descanso trabajado | OHW | Festivo trabajado |
+
+### 2.4 Reportes
+
+| Reporte | Contenido |
+|---|---|
+| **Hoy** (tablero) | Quién llegó, retardos, faltas, línea del día y avisos. |
+| **Asistencia del mes** | Matriz empleados × días con códigos y totales. Grande, sin barra vertical; retardos en amarillo solo con color de celda. |
+| **Tiempos del mes** | Entradas, descansos, comida y salidas por día. |
+| **Historial del empleado** | Día por día y totales (= lo que ve el agente en «Registros»). |
+| **Bonos** | Puntualidad y despensa por persona. |
+| **Incidencias** | Faltas, ausencias justificadas con documento y conteo **art. 47 fr. X LFT** (>3 faltas en 30 días). |
+| **Comedor** | Descuentos por quincena para nómina. |
+| **Pausas** | Quién está en pausa (motivo), descanso 1/2, comida y **fin de jornada** (según horario; ej. sale 18:00 → aparece a las 18:01). Supervisoras: solo quién y por qué. Admin y Jorge: además minutos/horas fuera y acumulado. |
+
+**Automatismos** (comando `programador`, cada minuto dentro del contenedor web):
+- **Ausencias automáticas:** al final del día, quien debía trabajar y no checó → **AUS** en el planning (no toca
+  descansos, vacaciones, festivos ni días editados a mano; si después llega la checada, se quita).
+- **Cierre diario de puntos** por correo (manual o a hora fija, 9 PM por defecto).
+- **Recordatorio del rondín** del comedor y aviso si faltan asignados.
+- **Depuración:** reinicia checadas/importaciones de un periodo sin tocar vacaciones, empleados, planning,
+  comedor ni puntos.
+
+### 2.5 Bonos
+
+- **Puntualidad** y **despensa** automáticos. En Configuración: retardos permitidos por bono y si una falta quita
+  cada bono. Regla vigente: puntualidad se pierde con >3 retardos (de >10 min) en el mes o uno de >25 min;
+  despensa con >5 retardos o una falta. Retardos de 1 a 10 min se muestran pero no suman.
+- **Mis bonos:** el trabajador ve cómo va y recibe avisos antes de perderlos.
+
+### 2.6 Vacaciones
+
+- Días por antigüedad (LFT 2023): 12, 14, 16, 18, 20 y +2 cada 5 años; **completos en cada aniversario**.
+- **Adelanto:** desde los 6 meses de cada año de servicio, hasta la mitad de los días del siguiente aniversario
+  (saldo negativo que se descuenta al cumplir).
+- Saldos cargados al **07-dic-2026** (migración 0065); desde ahí el sistema lleva la cuenta.
+- Solicitud del trabajador → aprobación de RH (contador en el menú). Ajustes manuales con motivo en bitácora.
+
+### 2.7 Personal y expediente
+
+- Altas, bajas, reactivación, contraseña. **Carga masiva por Excel** (plantilla → revisión → resultado).
+- **Historial de personal:** hoja «Solicitud de alta de personal» de Contabilidad/Nomilínea; quien no existe se
+  guarda como **baja** para conservar su historial.
+- Por empleado: checa asistencia, marca desde PC, marca desde celular (excepción), captura puntos, supervisora,
+  equipo, tipo de horario, vista de Dirección.
+- **Expediente cifrado** (PDF/imagen) en 4 etapas: identificación, contratación, durante la relación,
+  terminación. Marca obligatorios; no pide documentos prohibidos (p. ej. no embarazo).
+- **Aviso de privacidad y términos** versionados; cada aceptación queda registrada.
+
+### 2.8 Operación
+
+- **Puntos de venta:** captura diaria (agente: lo suyo, mes en curso hasta hoy; supervisora: su equipo; admin:
+  cualquier mes), RESA y TOTAL, metas por agente y meta global, importación del reporte diario en Excel,
+  plantilla mensual, cierre diario por correo.
+- **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
+  persona, descuento por quincena.
+- **Rondín del comedor:** asignación por día, recordatorio y aviso.
+
+### 2.9 Dirección (Jorge)
+
+Panel con ventas, **cumplimiento de jornada vs. tope legal** (48 h en 2026 → 46 en 2027 → 44 en 2028 → 42 en
+2029 → 40 desde 2030), tendencia, cobertura y vacaciones. Resumen por correo con un botón.
+
+### 2.10 Mi negocio (por empresa)
+
+Datos fiscales (razón social, RFC, registro patronal, domicilios, representante, responsable de RH), logotipo de
+la empresa, paleta (SIGO por defecto, la anterior de cruceros.com y paletas de temporada por mes), familia y
+estilo de íconos, mensaje de entrada y frase del día.
+
+### 2.11 Seguridad
+
+Cifrado en reposo (Fernet) de datos sensibles y documentos · bitácora protegida contra edición · sesiones de 12 h
+(personal) y **30 min de inactividad** (admin, RH, Contabilidad, Dirección, supervisoras) · marcaje solo por IP de
+oficina + código · contraseña nueva obligatoria en el primer acceso · PWA instalable sin caché de datos privados.
+
+---
+
+## 3. Reglas de negocio
+
+Resumen de las decisiones que el código ya aplica (útil antes de tocar cálculos):
+
+- Tolerancias, retardo grave (25 min), tolerancia de pausa y de salida: **Configuración**.
+- Retardo de 1–10 min: visible, no suma para bonos.
+- Descanso excedido cuenta como retardo (si la opción está activa).
+- Las pausas no se muestran al agente; sí a supervisión (sin tiempos) y a admin/Dirección (con tiempos).
+- Ausencia automática nunca sobrescribe un día editado a mano.
+- Vacaciones: días completos en el aniversario; adelanto máximo 50 % desde el mes 6 del año de servicio.
+- No hay horas extras; el reporte de Dirección compara contra el tope semanal legal.
+- Un teléfono no puede marcar (aunque use «modo escritorio»), salvo excepción `marca_celular`.
+
+---
+
+## 4. Roles y menús
+
+| Rol | Cómo se define | Ve |
+|---|---|---|
+| **Agente** | Empleado con usuario | Mi día (Jornada, Planning, Comida) · Mi desempeño (Bonos, Registros, Puntos) · Solicitudes (Vacaciones) |
+| **Supervisora** | `es_supervisora` | Lo del agente + **Mi equipo** (Puntos del equipo, Pausas sin tiempos) |
+| **Corrige puntos** | `gestiona_puntos` | Corrige puntos como supervisora, conserva sus puntos |
+| **RH / Admin** | `is_staff` | Hoy, Reportes, Operación, Personal, Permisos, Ajustes |
+| **Administrador general** | `is_superuser` (Florencio) | Todo + tiempos de pausas + restaurar respaldos |
+| **Dirección** | `vista_direccion` (Jorge) | Panel de Dirección, tiempos de pausas, respaldos, bitácora, documentos |
+| **Contabilidad** | grupo Contabilidad | Asistencia, empleados, vacaciones, comedor, descuentos, rondín |
+| **No checa** | `checa_asistencia=False` | Solo «Pedir comida» |
+
+Menús: `asistencia/navegacion.py` (lateral en computadora; inferior de 4 + «Más» en celular).
+
+---
+
+## 5. Mapa del código
 
 ```
-Traefik (Dokploy, HTTPS) ──► web: Django 5.2 + Gunicorn (gthread) + WhiteNoise
-                                   │
-                                   ├──► db: PostgreSQL 16 (volumen sigo-db)
-                                   └──► respaldos: pg_dump diario 23:30 (volumen sigo-respaldos)
+config/            settings.py (marca, versión, seguridad, correo), urls.py (todas las rutas), wsgi.py
+asistencia/
+  models.py        todos los modelos (ver §6)
+  navegacion.py    menús por rol e íconos
+  context.py       variables globales de plantillas (marca, empresa, logo, paleta, menú, frase)
+  middleware.py    EncabezadosSeguridad · UsuarioActual · SesionInactiva · AceptacionDocumentos
+  cifrado.py       Fernet (llave derivada de SECRET_KEY o CIFRADO_LLAVE)
+  bitacora.py      registro de cambios
+  correo_graph.py  envío por Microsoft 365 (Graph); si no, SMTP
+  frases.py        frase del día · iconos_familias.py  familias de íconos
+  utils.py         IP del cliente, detección de celular, decoradores (solo_empleado…)
+  views_portal.py      agente: inicio, Más, Jornada (marcar/confirmar), Mi horario, Registros, Bonos, aceptar documentos
+  views_descansos.py   Pausas y ventanas de descanso
+  views_rh.py          tablero Hoy, empleados, horarios, días libres, importar Dahua, configuración, respaldos y restauración, bitácora
+  views_mensual.py     Asistencia del mes
+  views_reportes.py    reportes: bonos, incidencias, tiempos, historial
+  views_planeacion.py  planning (RH y agente)
+  views_vacaciones.py  vacaciones (agente y RH)
+  views_comedor.py     comedor · views_rondin.py  rondín
+  views_puntos.py      puntos de venta y cierre diario
+  views_expediente.py  expediente cifrado
+  views_negocio.py     Mi negocio y logo de la empresa
+  views_direccion.py   panel de Dirección
+  views_pwa.py         manifest, service worker, sin conexión, instalar
+  services/        lógica sin vistas:
+    jornada.py (cálculo del día y horarios) · codigos.py (marcaje por PC y código) · dahua.py (importación)
+    asistencia_mensual.py · historial.py · incidencias.py · mis_bonos.py · ausencias.py · depurar.py
+    planeacion.py · cambios.py · vacaciones.py · comedor.py · rondin.py · puntos.py · puntos_excel.py
+    cierre.py · direccion.py · empleados_excel.py · historial_personal.py · expediente.py · tema.py (paletas)
+    restaurar.py (restauración de respaldos)
+  management/commands/  programador (tareas cada minuto) · crear_admin · restaurar_respaldo ·
+                        llave_cifrado · anonimizar_exempleados
+  templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
+                        direccion/ · correo/
+  static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/ · fuentes/
+  migrations/      0001–0075 (varias son de datos: ver nota)
+  tests.py         200 pruebas
+Dockerfile · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
-- **Datos sensibles cifrados en reposo** (RFC, CURP, NSS, CLABE y documentos) con Fernet.
-- **Bitácora** de cada cambio, protegida contra edición en la base de datos.
-- **Sesiones**: 12 h para el personal; 30 min de inactividad para administración, RH, Contabilidad, Dirección y supervisión.
+**Nota sobre migraciones de datos:** varias migraciones antiguas siembran datos de cruceros (p. ej. 0023 crea a
+Jorge como superusuario; 0026/0032/0053 planning de diciembre; 0065 saldos de vacaciones). En la instancia actual
+no estorban porque los datos reales vienen de la restauración. Para un **cliente nuevo** habrá que hacer un
+repositorio de producto sin esas siembras (ver pendientes).
 
-## Despliegue
+---
 
-La guía completa está en **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)**. La migración de los datos del sistema
-anterior está en **[docs/MIGRACION.md](docs/MIGRACION.md)**.
+## 6. Modelo de datos
 
-Resumen: en Dokploy, proyecto **sigocruceros** → servicio *Docker Compose* con este repositorio → variables de
-`.env.example` → dominio `cruceros.sigolaboral.com` (servicio `web`, puerto `8000`, HTTPS) → **Deploy**.
+| Modelo | Para qué |
+|---|---|
+| `Configuracion` | Única fila: tolerancias, bonos, correo, IP permitidas, automatismos, Mi negocio (datos fiscales, logo, colores, íconos). |
+| `Empleado` | Ficha del trabajador (datos cifrados, rol, equipo, tipo de horario, permisos de marcaje). |
+| `Horario` | Catálogo de turnos. `AsignacionSemanal` turno por semana. `VentanaDescanso` ventanas por turno. |
+| `PlanDia` | Código del día en el planning. `CodigoDia` catálogo de códigos. `DiaLibre` días libres. `CambioHorario` enroques. |
+| `Marcaje` | Cada checada (Dahua o PC). `Importacion` cada archivo del Dahua. `CodigoVerificacion` códigos por correo. |
+| `SolicitudVacaciones` · `AjusteVacaciones` | Vacaciones y ajustes manuales. |
+| `MenuDia` · `PedidoComida` · `RondinComedor` | Comedor. |
+| `RegistroPuntos` · `MetaPuntos` · `CierreDiario` · `CierreEnvio` · `EnvioProgramado` | Puntos de venta y envíos. |
+| `DocumentoEmpleado` | Expediente cifrado. `AceptacionDocumento` aceptaciones de aviso/consentimientos. |
+| `Bitacora` | Quién cambió qué (protegida). |
 
-## Desarrollo
+---
+
+## 7. Infraestructura y despliegue
+
+| Pieza | Detalle |
+|---|---|
+| Servidor | Dokploy en `panel.iconectando.com` (Traefik, HTTPS Let's Encrypt). |
+| Proyecto Dokploy | **sigocruceros** → servicio Compose **cruceros** (`sigocruceros-cruceros-nq2cce`). |
+| Origen del código | Proveedor **Git** (SSH): `git@github.com:florenciobr/sigocruceros.git`, rama `main`, `./docker-compose.yml`, llave SSH de Dokploy **github-sigocruceros** registrada en GitHub como *deploy key* **de solo lectura**. (La GitHub App «ICONECTANDOCRM» daba error 500 al agregar el repo.) |
+| Despliegue automático | Webhook de GitHub (push) → `https://panel.iconectando.com/api/deploy/compose/…` (URL en Dokploy → Deployments). |
+| Dominio | `cruceros.sigolaboral.com` → servicio `web`, puerto 8000, HTTPS. DNS: registro A `cruceros` → IP del servidor. |
+| Contenedores | `web` (Django + gunicorn 3×8 hilos + programador), `db` (PostgreSQL 16), `respaldos` (pg_dump diario). |
+| Volúmenes | `sigo-db` (datos) · `sigo-respaldos` (respaldos). |
+| Arranque (`entrypoint.sh`) | espera la base → `migrate` → `createcachetable` → `crear_admin` (si hay ADMIN_*) → programador en segundo plano → gunicorn. |
+| Pruebas en GitHub | Acción «Pruebas»: tests, migraciones completas y `pip-audit`. |
+| Sistema anterior | `asistencia.iconectando.com` (repo `florenciobr/asistencia-cruceromx`) **detenido el 11-dic-2026**; sus volúmenes se conservan en Dokploy por si hiciera falta consultarlo. No se debe volver a usar. |
+
+---
+
+## 8. Variables de entorno
+
+Se capturan en Dokploy → cruceros → **Environment** (plantilla en `.env.example`).
+
+| Variable | Uso |
+|---|---|
+| `SECRET_KEY` (!) | Igual al del sistema anterior. **No cambiar.** |
+| `CIFRADO_LLAVE` | Vacía (el cifrado usa `SECRET_KEY`). |
+| `DB_PASSWORD` (!) | Contraseña de la base de esta instancia. |
+| `DOMINIO`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | `cruceros.sigolaboral.com`. |
+| `COOKIES_SEGURAS=1`, `TRUST_PROXY=1`, `PROXY_SALTOS=1` | HTTPS y IP real detrás de Traefik. |
+| `TZ_EMPRESA` | `America/Cancun`. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Solo para el primer arranque; ya se pueden borrar. |
+| `PERMITIR_RESTAURAR` | `1` solo para volver a cargar un respaldo con datos existentes; después vaciar. |
+| `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_REMITENTE` | Correo por Microsoft 365 (prioridad). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Correo por SMTP (en uso). |
+| `SESION_INACTIVA_MIN` | Minutos de inactividad para cerrar sesión de administración (30). |
+
+---
+
+## 9. Respaldos y restauración
+
+- **Automático:** 23:30 (Cancún) y uno al arrancar si no hay del día. Guarda 30 diarios + el del día 1 de cada
+  mes durante 12 meses. Archivo `sigo-AAAA-MM-DD.sql.gz`.
+- **Descargar:** Ajustes → Respaldos. Recomendado: uno por semana fuera del servidor.
+- **Restaurar (solo administrador general):** Ajustes → Respaldos → Restaurar → archivo → escribir `RESTAURAR`.
+  Muestra avance y resumen; verifica que los datos cifrados se lean. Solo en instancia vacía o con
+  `PERMITIR_RESTAURAR=1`. Al terminar se cierra la sesión y se entra con los usuarios del respaldo.
+  Por terminal: `python manage.py restaurar_respaldo archivo.sql.gz --si`.
+- Acepta respaldos `sigo-*` y los antiguos `sici-*`.
+- **Migración ya hecha:** los datos de `asistencia.iconectando.com` se restauraron en esta instancia
+  (usuarios, empleados y bajas, checadas, incidencias, vacaciones, planning, puntos, comedor, expedientes,
+  bitácora y configuración).
+
+---
+
+## 10. Marca y diseño
+
+**Logotipo final** (índigo y azul, letras facetadas, «LABORAL», lema «Gestión que fortalece tu empresa»).
+
+| Archivo (`asistencia/static/asistencia/`) | Uso |
+|---|---|
+| `sigo-logo-lema.png` (1000×521) | Entrada, contraseña nueva, README |
+| `sigo-logo.png` (800×335, sin lema) | Menú lateral, encabezado del celular, instalar |
+| `sigo-isotipo.svg` / `.png` | Isotipo (la «O» con el reloj) en vector; pie de página |
+| `favicon.svg`, `favicon.png`, `sigo-icono.*` | Pestaña del navegador |
+| `apple-touch-icon.png`, `pwa/icon-*.png`, `pwa/maskable-*.png` | App en iPhone y Android (fondo blanco) |
+| `logo-horizontal*.png`, `logo*.png` | Logotipos de **cruceros.com** (predeterminados de la empresa) |
+
+**Paleta SIGO (predeterminada, solo modo claro)** — variables en `:root` de `app.css`; en Mi negocio es la paleta
+«SIGO Laboral».
+
+| Color | HEX | Variable | Uso |
+|---|---|---|---|
+| Índigo | `#1F1D47` | `--navy` | Títulos, menú, pie |
+| Índigo medio | `#363667` | `--navy-2` | Paneles destacados |
+| Azul | `#1A4A91` | `--electric` | **Botones principales y enlaces** (8.6:1) |
+| Azul oscuro | `#143A73` | `--electric-2` | Hover |
+| Azul claro | `#3A6EBC` | `--vivo` | Íconos y detalles (no texto pequeño) |
+| Azul sobre índigo | `#8FB4EC` | `--sobre-oscuro` | Acentos sobre fondos índigo |
+| Tenue | `#E9EEF8` | `--acento-f` | Opción activa del menú, avisos |
+| Texto | `#1C1B3A` | `--tinta` | Datos y tablas |
+| Gris índigo | `#555A77` | `--gris` | Párrafos y textos secundarios |
+| Bordes | `#DDE1EC` | `--linea` | Bordes y separadores |
+| Fondo | `#F4F5FA` | `--fondo` | Fondo de página |
+| Superficie | `#FFFFFF` | `--sup` | Tarjetas, tablas, menús |
+
+Estados (no cambian con la paleta): verde `#1E7D4F`, rojo `#B3261E`, ámbar `#8A6A00` con sus fondos tenues.
+
+**Diseño:** barra lateral con el logotipo de SIGO y debajo, **centrados y del mismo ancho (172 px)**, el de la
+empresa en una tarjeta (con íconos de temporada si la paleta es de temporada). En celular: logotipo SIGO | línea |
+logotipo de la empresa. Entrada: logotipo SIGO con lema y abajo el nombre de la empresa en texto. Pie: isotipo +
+«SIGO Laboral · Gestión de personal y jornada · empresa» y «© año iconectando». Tipografía del sistema; Roboto
+Condensed solo para la clase `.sici`.
+
+Textos de marca en `config/settings.py`: `SISTEMA_MARCA`, `SISTEMA_DESCRIPTOR` («Gestión de personal y
+jornada»), `SISTEMA_LEMA` («Gestión que fortalece tu empresa»), `SISTEMA_AUTOR` («iconectando»),
+`SISTEMA_SITIO`, `SISTEMA_VERSION`.
+
+---
+
+## 11. Desarrollo local y pruebas
 
 ```bash
 pip install -r requirements.txt
-DEBUG=1 python manage.py migrate
-DEBUG=1 python manage.py test asistencia     # ~200 pruebas automáticas
-DEBUG=1 python manage.py runserver
+# Pruebas (SQLite en memoria; no usar DATABASE_URL)
+unset DATABASE_URL; DEBUG=1 python manage.py test asistencia
+DEBUG=1 python manage.py makemigrations --check --dry-run
+# Servidor local con PostgreSQL de ensayo
+DATABASE_URL=postgres://usuario:clave@localhost:5432/ensayo DEBUG=1 python manage.py migrate
+DATABASE_URL=… DEBUG=1 python manage.py runserver
 ```
 
-Cada `push` corre las pruebas, revisa que no falten migraciones y audita las dependencias
-(`.github/workflows/pruebas.yml`).
+La clase base de pruebas (`Base` en `tests.py`) crea configuración, a **Ana** (`self.u`, `self.ana`) y a
+**Beto**, y desactiva `pc_solo_descansos`, `descanso_cuenta_retardo` y las ventanas de descanso para aislar
+cada prueba.
 
-## Operación
+---
 
-| Tarea | Dónde |
-|---|---|
-| Descargar respaldos | Ajustes → Respaldos |
-| Restaurar un respaldo | Ajustes → Respaldos → Restaurar (instancia nueva o `PERMITIR_RESTAURAR=1`) |
-| Cambiar marca, colores, íconos | Ajustes → Mi negocio |
-| Reglas (tolerancias, bonos, sesiones) | Ajustes → Configuración |
-| Historial de cambios | Ajustes → Bitácora · [CHANGELOG.md](CHANGELOG.md) |
+## 12. Historial de versiones
 
-## Licencia
+| Versión | Fecha | Cambios |
+|---|---|---|
+| **2.3.0** | 11-dic-2026 | **Versión de lanzamiento** (quincena 15-dic). Solo modo claro (se retiró el oscuro). Documentación unificada en este archivo. Sistema anterior detenido. |
+| 2.2.0 | 11-dic-2026 | Logotipo final índigo/azul, isotipo circular vectorial, paleta del logotipo (migración 0074), logotipos alineados en la barra lateral. |
+| 2.1.0 | 10-dic-2026 | Paleta SIGO como colores del sistema, crédito a iconectando, botones en color de acento. |
+| 2.0.1 | 10-dic-2026 | Identidad visual: logotipo SIGO principal, nombre de la empresa en la entrada, favicon e íconos de app. |
+| 2.0.0 | 10-dic-2026 | Nueva instancia `cruceros.sigolaboral.com` (repo propio, Dokploy, dominio), marca SIGO Laboral sin textos fijos de cruceros, restauración de respaldos desde la pantalla. |
+| 1.x | 2026 | Sistema anterior `asistencia.iconectando.com`: registro Dahua + PC, pausas con motivo, planning, bonos, vacaciones con adelanto, incidencias art. 47, expediente cifrado, Mi negocio, puntos, comedor, rondín, Dirección, sesiones de 30 min. |
 
-Desarrollado por **iconectando**. Software propietario; todos los derechos reservados. Ver [LICENSE](LICENSE).
+---
+
+## 13. Pendientes e ideas
+
+- **Landing page** en `sigolaboral.com` (producto, módulos, contacto).
+- **Repositorio de producto** genérico (sin migraciones de datos de cruceros) y **asistente de alta** para nuevos
+  clientes: una instancia por cliente en `cliente.sigolaboral.com` (registro DNS comodín `*`).
+- Borrar `ADMIN_PASSWORD` de las variables de Dokploy.
+- Decidir si el archivo `LICENSE` pasa de «Florencio Balderas» a «iconectando».
+- Eliminar del panel de Dokploy el proyecto anterior cuando ya no se necesite consultarlo (hoy solo está detenido).
+
+---
+
+<sub>© 2026 iconectando · SIGO Laboral · Software propietario; ver [LICENSE](LICENSE).</sub>

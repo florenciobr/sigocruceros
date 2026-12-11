@@ -38,7 +38,6 @@ urlpatterns = [
     path("contrasena/nueva/", p.contrasena_nueva, name="contrasena_nueva"),
     path("", p.inicio, name="inicio"),
     path("mas/", p.mas, name="mas"),
-    path("apariencia/", p.apariencia, name="apariencia"),
     # Empleado
     path("mi-jornada/", p.mi_jornada, name="mi_jornada"),
     path("mi-jornada/marcar/", p.marcar, name="marcar"),
