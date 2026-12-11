@@ -3,6 +3,7 @@
 {% block contenido %}
 <h1>Aviso de privacidad y términos de uso</h1>
 <p class="sub">Versión {{ cfg.documentos_version }}.{% if ya %} Aceptaste esta versión el {{ ya.fecha|date:"d/m/Y H:i" }}.{% endif %}</p>
+<p class="small muted emisor-docs">Documentos emitidos por <b>{{ cfg.razon_social|default:nombre_empresa }}</b>, responsable del tratamiento de tus datos personales{% if cfg.domicilio_fiscal %} ({{ cfg.domicilio_fiscal|linebreaksbr }}){% endif %}. {{ sistema.marca }} es el software que la empresa usa bajo licencia de {{ sistema.titular }} ({{ sistema.autor }}).</p>
 <div class="card"><h2 style="margin-top:0">Aviso de privacidad</h2><div class="small">{{ cfg.aviso_privacidad|linebreaks }}</div></div>
 <div class="card"><h2 style="margin-top:0">Términos de uso y acuerdo de registro de jornada</h2><div class="small">{{ cfg.terminos_uso|linebreaks }}</div></div>
 {% if not ya %}<form method="post" class="card">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">

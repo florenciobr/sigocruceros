@@ -38,7 +38,7 @@ def global_context(request):
     sistema = {
         "nombre": settings.SISTEMA_NOMBRE, "marca": settings.SISTEMA_MARCA, "lema": settings.SISTEMA_LEMA, "descriptor": settings.SISTEMA_DESCRIPTOR,
         "nombre_largo": settings.SISTEMA_NOMBRE_LARGO, "version": settings.SISTEMA_VERSION, "moneda": settings.SISTEMA_MONEDA,
-        "sitio": settings.SISTEMA_SITIO, "autor": settings.SISTEMA_AUTOR, "anio": timezone.localdate().year,
+        "sitio": settings.SISTEMA_SITIO, "autor": settings.SISTEMA_AUTOR, "titular": settings.SISTEMA_TITULAR, "anio": timezone.localdate().year,
     }
     from .utils import es_contabilidad
 

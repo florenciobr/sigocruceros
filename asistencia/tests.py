@@ -3444,3 +3444,15 @@ class RestaurarRespaldoTests(Base):
         r = self.client.get("/restaurar/" + "a" * 22 + "/?json=1")
         self.assertEqual(r.json()["fase"], "restaurando")
 
+
+
+class DocumentosLegalesTests(Base):
+    """El aviso y los términos se presentan como documentos de la empresa (responsable), no del proveedor del software."""
+
+    def test_aceptar_muestra_emisor_y_licencia(self):
+        self.cfg.razon_social = "CRUISELINE MEXICO"
+        self.cfg.save()
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("aceptar_documentos"))
+        self.assertContains(r, "Documentos emitidos por <b>CRUISELINE MEXICO</b>")
+        self.assertContains(r, "bajo licencia de Florencio Balderas Rosas")

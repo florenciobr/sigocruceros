@@ -52,7 +52,7 @@
 </main>
 <footer class="pie-sistema">
   <span class="pie-marca"><img src="{% static 'asistencia/sigo-isotipo.svg' %}" alt="" width="20" height="20"><b>{{ sistema.marca }}</b> · {{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</span>
-  <span>v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</span>
+  <span>v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}{% if nombre_empresa %} · licenciado a {{ nombre_empresa }}{% endif %}</span>
 </footer>
 {% block scripts %}{% endblock %}
 <script>

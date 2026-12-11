@@ -13,7 +13,8 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.3.0 — versión de lanzamiento** (quincena del 15 de diciembre de 2026) |
+| Versión | **2.3.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
 ---
@@ -33,6 +34,7 @@
 11. [Desarrollo local y pruebas](#11-desarrollo-local-y-pruebas)
 12. [Historial de versiones](#12-historial-de-versiones)
 13. [Pendientes e ideas](#13-pendientes-e-ideas)
+14. [Marco legal y comercial](#14-marco-legal-y-comercial)
 
 ---
 
@@ -393,7 +395,8 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| **2.3.0** | 11-dic-2026 | **Versión de lanzamiento** (quincena 15-dic). Solo modo claro (se retiró el oscuro). Documentación unificada en este archivo. Sistema anterior detenido. |
+| **2.3.1** | 11-dic-2026 | La pantalla de aviso y términos indica que los emite la empresa (responsable) y que SIGO se usa bajo licencia de Florencio Balderas Rosas; pie «licenciado a <empresa>». |
+| 2.3.0 | 11-dic-2026 | **Versión de lanzamiento** (quincena 15-dic). Solo modo claro (se retiró el oscuro). Documentación unificada en este archivo. Sistema anterior detenido. |
 | 2.2.0 | 11-dic-2026 | Logotipo final índigo/azul, isotipo circular vectorial, paleta del logotipo (migración 0074), logotipos alineados en la barra lateral. |
 | 2.1.0 | 10-dic-2026 | Paleta SIGO como colores del sistema, crédito a iconectando, botones en color de acento. |
 | 2.0.1 | 10-dic-2026 | Identidad visual: logotipo SIGO principal, nombre de la empresa en la entrada, favicon e íconos de app. |
@@ -408,8 +411,38 @@ cada prueba.
 - **Repositorio de producto** genérico (sin migraciones de datos de cruceros) y **asistente de alta** para nuevos
   clientes: una instancia por cliente en `cliente.sigolaboral.com` (registro DNS comodín `*`).
 - Borrar `ADMIN_PASSWORD` de las variables de Dokploy.
-- Decidir si el archivo `LICENSE` pasa de «Florencio Balderas» a «iconectando».
 - Eliminar del panel de Dokploy el proyecto anterior cuando ya no se necesite consultarlo (hoy solo está detenido).
+
+---
+
+## 14. Marco legal y comercial
+
+**Modelo:** licencia de uso no exclusiva (no venta). El cliente paga el servidor (VPS + Dokploy) y la licencia;
+Florencio conserva software, marca, dominio y subdominio, e instala desde su repositorio con llave de solo lectura.
+
+**Roles de datos (LFPDPPP 2025):** cruceros.com = **responsable** (emite aviso de privacidad, términos,
+consentimientos y convenios de jornada); Florencio = **persona encargada** (solo soporte, por instrucción).
+
+**Paquete legal** (doc «Paquete legal SIGO Laboral · cruceros.com», borradores para revisión de abogado):
+1. Convenio de reconocimiento de titularidad (pacto en contrario del art. 103 LFDA) — firmar primero.
+2. Contrato de licencia de uso con Anexo A (descripción), Anexo B (precio y soporte) y Anexo C (encargo de datos).
+3. Aviso de privacidad integral para empleados (de cruceros.com).
+4. Términos y condiciones de uso del sistema (de cruceros.com).
+5. Consentimiento expreso para datos sensibles, biométricos y financieros (cada trabajador).
+6. Convenio de registro electrónico de jornada (art. 132 fr. XXXIV LFT; prueba plena si se acuerda; multa 250–5,000 UMA; exigible desde 1-ene-2027).
+
+**En el sistema:** el aviso y los términos se capturan en Ajustes → Mi negocio → Privacidad y seguridad
+(`Configuracion.aviso_privacidad`, `terminos_uso`, `documentos_version`); al subir la versión todos los vuelven a
+aceptar (`AceptacionDocumento`, con casilla de biometría). La pantalla muestra la razón social como emisora.
+`SISTEMA_TITULAR` y `SISTEMA_AUTOR` en `config/settings.py`.
+
+**Registros:** INDAUTOR (programa de computación) $367 MXN en 2026, ~15 días hábiles, formato RPDA-01, código
+fuente (10 primeras y 10 últimas páginas o USB); INDARELIN suspendido desde 18-feb-2026 (presencial o por correo).
+Marca «SIGO Laboral» en IMPI clases 9 y 42 (~$2,814 por clase en línea). Sin registro el derecho de autor existe
+igual; mientras tanto: convenio firmado, historial de GitHub y copia fechada del código.
+
+**Pendientes legales:** firmar convenio y contrato; que cruceros.com apruebe aviso, términos, consentimiento y
+convenio, y cargarlos en el sistema; recabar firmas del personal antes del 1-ene-2027; registrar en INDAUTOR e IMPI.
 
 ---
 

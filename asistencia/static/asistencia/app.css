@@ -902,3 +902,4 @@ tr.sel td { background: var(--acento-f); }
 .btn:hover { background: color-mix(in srgb, var(--electric) 84%, #000); border-color: color-mix(in srgb, var(--electric) 84%, #000); color: #fff; }
 a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 
+.emisor-docs { margin: -.4rem 0 1rem; max-width: 60rem; }
