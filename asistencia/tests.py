@@ -3456,3 +3456,36 @@ class DocumentosLegalesTests(Base):
         r = self.client.get(reverse("aceptar_documentos"))
         self.assertContains(r, "Documentos emitidos por <b>CRUISELINE MEXICO</b>")
         self.assertContains(r, "bajo licencia de Florencio Balderas Rosas")
+
+
+class ComidasSemanaExcelTests(Base):
+    """Descarga semanal con el formato de la hoja COMIDAS: menú, días, PLATO/GUARNICIONES y una fila por persona."""
+
+    def test_descarga_con_formato(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from .models import MenuDia, PedidoComida, lunes_de
+
+        lunes = lunes_de(date(2026, 12, 14))
+        MenuDia.objects.create(fecha=lunes, platillo_1="Bistec", platillo_2="Pasta", guarnicion_1="Arroz", guarnicion_2="Frijoles")
+        PedidoComida.objects.create(empleado=self.ana, fecha=lunes, precio=40, platillo="Bistec",
+                                    guarnicion1="Arroz", guarnicion2="Frijoles")
+        rh = User.objects.create_user("rh2@cruceros.com", "rh2@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        r = self.client.get(reverse("comidas_semana_excel") + f"?semana={lunes.isoformat()}")
+        self.assertEqual(r.status_code, 200)
+        wb = load_workbook(BytesIO(r.content))
+        ws = wb.worksheets[0]
+        self.assertEqual(ws["B3"].value, "LUNES")
+        self.assertEqual(ws["N3"].value, "VIERNES")
+        self.assertEqual([ws.cell(5, c).value for c in (2, 3, 4)], ["PLATO", "GUARNICION 1", "GUARNICION 2"])
+        self.assertIn("Bistec", ws["B1"].value)
+        fila = next(r for r in range(6, ws.max_row + 1) if ws.cell(r, 1).value == self.ana.nombre)
+        self.assertEqual([ws.cell(fila, c).value for c in (2, 3, 4)], ["Bistec", "Arroz", "Frijoles"])
+        self.assertTrue(ws.data_validations.dataValidation)
+        self.assertIn("Resumen", wb.sheetnames)
+
+    def test_solo_rh_o_contabilidad(self):
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("comidas_semana_excel"))
+        self.assertNotEqual(r.status_code, 200)

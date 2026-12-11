@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='menu' %}
 <div class="acciones" style="justify-content:space-between"><h2 style="margin:0">Semana del {{ lunes|fecha_corta }}{% if es_esta %} (esta semana){% endif %}</h2>
-<div class="acciones"><a class="btn sec chico" href="?semana={{ anterior|date:'Y-m-d' }}">← Anterior</a><a class="btn sec chico" href="?semana={{ siguiente|date:'Y-m-d' }}">Siguiente →</a></div></div>
+<div class="acciones"><a class="btn sec chico" href="?semana={{ anterior|date:'Y-m-d' }}">← Anterior</a><a class="btn sec chico" href="?semana={{ siguiente|date:'Y-m-d' }}">Siguiente →</a><a class="btn chico" href="{% url 'comidas_semana_excel' %}?semana={{ lunes|date:'Y-m-d' }}">Descargar comidas de la semana (Excel)</a></div></div>
 <p class="small muted">Lunes a viernes. Los empleados piden un día hábil antes hasta la hora límite (la comida del lunes se pide el viernes), así que conviene publicar el menú el viernes temprano. Por día escribe hasta 3 platillos y hasta 3 guarniciones. El empleado elige 1 platillo y 2 guarniciones de esas opciones. Los días sin platillo no se pueden pedir.</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}">
 <div class="tabla-wrap"><table class="menu-tabla">

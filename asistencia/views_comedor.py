@@ -341,6 +341,20 @@ def comedor_nomina(request):
     })
 
 
+@rh_o_contabilidad
+def comidas_semana_excel(request):
+    """Descarga la semana de comidas con el formato de la hoja «COMIDAS» del comedor."""
+    from .services.comedor_excel import libro_semana
+
+    hoy = timezone.localdate()
+    defecto = lunes_de(hoy) + (timedelta(days=7) if hoy.weekday() >= 4 else timedelta(0))
+    lunes = lunes_de(_fecha(request.GET.get("semana"), defecto))
+    contenido, nombre = libro_semana(lunes)
+    resp = HttpResponse(contenido, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = f'attachment; filename="{nombre}.xlsx"'
+    return resp
+
+
 def _excel(nombre, hojas, dinero=False):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill

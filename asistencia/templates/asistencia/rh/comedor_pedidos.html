@@ -5,7 +5,7 @@
 <div class="acciones" style="justify-content:space-between"><div><h2 style="margin:0">{% if es_hoy %}Hoy, {% endif %}{{ fecha|dia }} {{ fecha|fecha_corta }}</h2>
 <p class="small muted" style="margin:.2rem 0 0">{% if not dia_comedor %}El comedor no funciona en fin de semana.{% elif abierto %}Los empleados pueden pedir hasta el {{ limite|date:"d/m" }} a las {{ limite|hm }}{% else %}Pedidos cerrados (límite {{ limite|date:"d/m" }} {{ limite|hm }}); solo un administrador puede modificarlos.{% endif %}</p></div>
 <div class="acciones"><a class="btn sec chico" href="?fecha={{ ayer|date:'Y-m-d' }}">← Día anterior</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?fecha={{ manana|date:'Y-m-d' }}">Día siguiente →</a>
-{% if activos %}<a class="btn chico" href="{% url 'reporte_comedor' %}?tipo=dia&fecha={{ fecha|date:'Y-m-d' }}&excel=1">Excel para el comedor</a>{% endif %}</div></div>
+{% if activos %}<a class="btn chico" href="{% url 'reporte_comedor' %}?tipo=dia&fecha={{ fecha|date:'Y-m-d' }}&excel=1">Excel para el comedor</a>{% endif %}<a class="btn sec chico" href="{% url 'comidas_semana_excel' %}?semana={{ fecha|date:'Y-m-d' }}">Comidas de la semana (Excel)</a></div></div>
 <div class="kpis" style="margin-top:1rem">
   <div class="kpi"><b>{{ activos|length }}</b><span>comidas pedidas</span></div>
   <div class="kpi" style="grid-column:span 2"><b style="font-size:1.05rem">{% if menu %}{{ menu.platillos|join:" · " }}{% else %}Sin menú{% endif %}</b><span>{% if menu %}Guarniciones: {{ menu.guarniciones|join:" · "|default:"—" }}{% else %}<a href="{% url 'menu_semanal' %}?semana={{ fecha|date:'Y-m-d' }}">Capturar menú</a>{% endif %}</span></div>
