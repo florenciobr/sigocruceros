@@ -10,12 +10,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SIGO">
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
-<meta name="theme-color" content="#F3F6F8">
+<meta name="theme-color" content="#F4F5FA">
 <meta name="format-detection" content="telephone=no, email=no, address=no"></head>
 <body><div class="login-wrap"><div>
 <form class="login" method="post">{% csrf_token %}
   <div class="login-marca">
-    <img class="login-sigo" src="{% static 'asistencia/sigo-logo-lema.png' %}" width="1000" height="489" alt="{{ sistema.marca }} · {{ sistema.lema }}">
+    <img class="login-sigo" src="{% static 'asistencia/sigo-logo-lema.png' %}" width="1000" height="521" alt="{{ sistema.marca }} · {{ sistema.lema }}">
     {% if nombre_empresa %}<p class="login-empresa"><span>{{ nombre_empresa }}</span></p>{% endif %}
   </div>
   <h1 class="login-titulo">Contraseña nueva</h1>

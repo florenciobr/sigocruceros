@@ -96,10 +96,10 @@ class Configuracion(models.Model):
     # --- Mi negocio: imagen
     logo = models.BinaryField("logotipo", null=True, blank=True, editable=False)
     logo_version = models.PositiveIntegerField(default=0, editable=False)
-    color_principal = models.CharField("color principal", max_length=7, default="#062B40")
-    color_acento = models.CharField("color de acento", max_length=7, default="#007F75")
-    color_fondo = models.CharField("color de fondo", max_length=7, default="#F3F6F8")
-    color_texto = models.CharField("color del texto", max_length=7, default="#1C3342")
+    color_principal = models.CharField("color principal", max_length=7, default="#1F1D47")
+    color_acento = models.CharField("color de acento", max_length=7, default="#1A4A91")
+    color_fondo = models.CharField("color de fondo", max_length=7, default="#F4F5FA")
+    color_texto = models.CharField("color del texto", max_length=7, default="#1C1B3A")
     ICONOS_LINEAL, ICONOS_MARCADO, ICONOS_RECUADRO = "lineal", "marcado", "recuadro"
     estilo_iconos = models.CharField("estilo de íconos", max_length=12, default=ICONOS_LINEAL, choices=[
         (ICONOS_LINEAL, "Contorno"), (ICONOS_MARCADO, "Línea marcada"), (ICONOS_RECUADRO, "Fondo suave"),
@@ -338,6 +338,12 @@ class Empleado(models.Model):
         "vista de Dirección", default=False,
         help_text="Entra a un panel de dirección (ventas, cumplimiento, tendencia, cobertura y vacaciones) con el menú "
                   "simplificado, y puede enviarse el resumen por correo con un botón. Debe ser administrador.",
+    )
+    CLARO, OSCURO, AUTO = "claro", "oscuro", "auto"
+    APARIENCIAS = [(CLARO, "Claro"), (OSCURO, "Oscuro"), (AUTO, "Como el dispositivo")]
+    apariencia = models.CharField(
+        "apariencia de la pantalla", max_length=6, choices=APARIENCIAS, default=CLARO,
+        help_text="La elige cada persona en «Más» o en el menú: claro, oscuro o igual que su celular o computadora.",
     )
     marca_celular = models.BooleanField(
         "puede registrar desde el celular", default=False,

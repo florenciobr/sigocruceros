@@ -57,7 +57,12 @@ def global_context(request):
 
     from .frases import frase_del_dia
 
-    return {"empleado_actual": emp, "nav_menu": menu, "frase": frase_del_dia() if mostrar_frase else None,
+    validas = ("claro", "oscuro", "auto")
+    apariencia = getattr(emp, "apariencia", None) or request.COOKIES.get("sigo_apariencia", "claro")
+    if apariencia not in validas:
+        apariencia = "claro"
+
+    return {"empleado_actual": emp, "apariencia": apariencia, "nav_menu": menu, "frase": frase_del_dia() if mostrar_frase else None,
             "tema_css": tema_css, "logo_url": logo_url, "mensaje_login": mensaje_login, "estilo_iconos": estilo_iconos, "temporada": temp, "sistema": sistema, "es_contabilidad": es_contabilidad(request.user), "nombre_empresa": empresa, "TIME_ZONE": settings.TIME_ZONE,
             "vacaciones_pendientes": pendientes,
             "dominio_correo": dominio}

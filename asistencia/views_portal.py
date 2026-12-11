@@ -31,7 +31,32 @@ def inicio(request):
 @login_required
 def mas(request):
     """Todo el menú en una página: lo que no cabe en el menú inferior del celular, más la cuenta."""
-    return render(request, "asistencia/mas.html")
+    return render(request, "asistencia/mas.html", {"opciones_apariencia": [
+        ("claro", "Claro", "Fondo blanco. Ideal con buena luz."),
+        ("oscuro", "Oscuro", "Fondo oscuro. Descansa la vista y ahorra batería."),
+        ("auto", "Como el dispositivo", "Cambia solo según la configuración de tu celular o computadora."),
+    ]})
+
+
+@login_required
+@require_POST
+def apariencia(request):
+    """Claro, oscuro o como el dispositivo. Se guarda en el empleado (sigue a la persona en cualquier equipo)
+    y en una cookie (para usuarios sin ficha de empleado)."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    valor = request.POST.get("apariencia", "claro")
+    if valor not in dict(Empleado.APARIENCIAS):
+        valor = Empleado.CLARO
+    emp = getattr(request.user, "empleado", None)
+    if emp is not None:
+        Empleado.objects.filter(pk=emp.pk).update(apariencia=valor)
+    destino = request.POST.get("next") or reverse("inicio")
+    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        destino = reverse("inicio")
+    resp = redirect(destino)
+    resp.set_cookie("sigo_apariencia", valor, max_age=365 * 24 * 3600, samesite="Lax", secure=request.is_secure(), httponly=True)
+    return resp
 
 
 @solo_empleado

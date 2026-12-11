@@ -71,10 +71,10 @@ def service_worker(request):
 def sin_conexion(request):
     html = """<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Sin conexión · SIGO</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F3F6F8;font-family:system-ui,sans-serif;color:#1C3342}
-.c{background:#fff;border:1px solid #DCE5EA;border-radius:14px;padding:28px 26px;max-width:340px;text-align:center;margin:16px}
-h1{font-size:22px;margin:0 0 8px;color:#062B40;letter-spacing:.06em}p{color:#465D6B;margin:0 0 18px;line-height:1.45}
-button{background:#007F75;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:15px;font-weight:600}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F4F5FA;font-family:system-ui,sans-serif;color:#1C1B3A}
+.c{background:#fff;border:1px solid #DDE1EC;border-radius:14px;padding:28px 26px;max-width:340px;text-align:center;margin:16px}
+h1{font-size:22px;margin:0 0 8px;color:#1F1D47;letter-spacing:.06em}p{color:#555A77;margin:0 0 18px;line-height:1.45}
+button{background:#1A4A91;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:15px;font-weight:600}</style></head>
 <body><div class="c"><h1>SIGO</h1><p>No hay conexión a internet. Revisa tu red y vuelve a intentarlo.</p>
 <button onclick="location.reload()">Reintentar</button></div></body></html>"""
     return HttpResponse(html)

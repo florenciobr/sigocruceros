@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 2.2.0 · 11 de diciembre de 2026 — Logotipo final, paleta índigo y modo oscuro
+
+- **Logotipo final** (índigo y azul, «Gestión que fortalece tu empresa»). Isotipo: la «O» con el reloj, en vector,
+  para favicon, ícono de la app (iPhone y Android) y pie de página.
+- **Paleta tomada del logotipo**: índigo `#1F1D47` (títulos, menú), índigo medio `#363667` (paneles), azul `#1A4A91`
+  (botones y enlaces), azul claro `#3A6EBC` (íconos y detalles), texto `#1C1B3A`, gris índigo `#555A77`,
+  bordes `#DDE1EC`, fondo `#F4F5FA`. Migración 0074 la aplica en la configuración.
+- **Logotipos alineados** en la barra lateral: SIGO y el de la empresa centrados y del mismo ancho.
+- **Modo claro, oscuro o como el dispositivo**, por persona: en el menú lateral (computadora) y en «Más» (celular).
+  Se guarda en la ficha del empleado, así lo sigue en cualquier equipo. Versión del logotipo para fondo oscuro.
+
 ## 2.1.0 · 10 de diciembre de 2026 — Nueva identidad y paleta SIGO
 
 - **Logotipo e isotipo nuevos** (versión facetada) con el lema «Gestión que fortalece tu empresa».

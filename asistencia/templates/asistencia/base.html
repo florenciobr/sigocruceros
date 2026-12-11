@@ -1,9 +1,10 @@
 {% load static asis %}<!doctype html>
-<html lang="es">
+<html lang="es" data-tema="{{ apariencia|default:'claro' }}" data-modo="{% if apariencia == 'oscuro' %}oscuro{% else %}claro{% endif %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}Inicio{% endblock %} · {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
+<script>(function(){var h=document.documentElement;if(h.dataset.tema==='auto'&&window.matchMedia){var m=window.matchMedia('(prefers-color-scheme: dark)');var f=function(){h.dataset.modo=m.matches?'oscuro':'claro';};f();if(m.addEventListener)m.addEventListener('change',f);}})();</script>
 <link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
 <link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
 <link rel="icon" type="image/png" sizes="64x64" href="{% static 'asistencia/favicon.png' %}">
@@ -21,7 +22,7 @@
 {% if nav_menu %}
 <aside class="lateral" aria-label="Menú principal">
   <div class="lat-marca">
-    <a class="lat-sigo" href="{% url 'inicio' %}" title="Inicio"><img src="{% static 'asistencia/sigo-logo.png' %}" width="760" height="279" alt="{{ sistema.marca }}"></a>
+    <a class="lat-sigo" href="{% url 'inicio' %}" title="Inicio"><img class="solo-claro" src="{% static 'asistencia/sigo-logo.png' %}" width="800" height="335" alt="{{ sistema.marca }}"><img class="solo-oscuro" src="{% static 'asistencia/sigo-logo-oscuro.png' %}" width="800" height="335" alt="{{ sistema.marca }}"></a>
     <div class="lat-empresa">
       <img src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}">
       {% if temporada %}<span class="marca-temp" title="{{ temporada.0 }}">{% for ic in temporada.1 %}<svg aria-hidden="true" viewBox="0 0 24 24">{{ ic|safe }}</svg>{% endfor %}</span>{% endif %}
@@ -34,12 +35,20 @@
   </nav>
   <div class="lat-usuario">
     <div class="lat-nombre">{% if empleado_actual and empleado_actual.nombre_completo %}<b>{{ empleado_actual.nombre_completo }}</b><span class="muted small">{{ empleado_actual.nombre }}</span>{% else %}<b>{{ user|usuario }}</b>{% endif %}</div>
+    <form method="post" action="{% url 'apariencia' %}" class="lat-tema">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <span class="lat-tema-t">Apariencia</span>
+      <span class="segmentos" role="group" aria-label="Apariencia">
+        <button name="apariencia" value="claro" class="{% if apariencia == 'claro' %}on{% endif %}" title="Claro" aria-pressed="{% if apariencia == 'claro' %}true{% else %}false{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button name="apariencia" value="oscuro" class="{% if apariencia == 'oscuro' %}on{% endif %}" title="Oscuro" aria-pressed="{% if apariencia == 'oscuro' %}true{% else %}false{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <button name="apariencia" value="auto" class="{% if apariencia == 'auto' %}on{% endif %}" title="Como el dispositivo" aria-pressed="{% if apariencia == 'auto' %}true{% else %}false{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+      </span>
+    </form>
     <div class="lat-acciones">{% if user.is_staff %}<a href="{% url 'password_change' %}">Contraseña</a>{% endif %}
     <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button>Salir</button></form></div>
   </div>
 </aside>
 <header class="top-movil">
-  <a class="movil-marcas" href="{% url 'inicio' %}" aria-label="Inicio"><img class="movil-sigo" src="{% static 'asistencia/sigo-logo.png' %}" width="760" height="279" alt="{{ sistema.marca }}"><span class="movil-sep" aria-hidden="true"></span><img class="movil-empresa" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"></a>
+  <a class="movil-marcas" href="{% url 'inicio' %}" aria-label="Inicio"><img class="movil-sigo solo-claro" src="{% static 'asistencia/sigo-logo.png' %}" width="800" height="335" alt="{{ sistema.marca }}"><img class="movil-sigo solo-oscuro" src="{% static 'asistencia/sigo-logo-oscuro.png' %}" width="800" height="335" alt="{{ sistema.marca }}"><span class="movil-sep" aria-hidden="true"></span><img class="movil-empresa" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"></a>
   <a class="cuenta" href="{% url 'mas' %}" aria-label="Mi cuenta y más opciones">{% if empleado_actual %}{{ empleado_actual.nombre|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</a>
 </header>
 <nav class="abajo" aria-label="Menú inferior" style="--n:{{ nav_menu.abajo|length }}">
@@ -51,7 +60,7 @@
   {% block contenido %}{% endblock %}
 </main>
 <footer class="pie-sistema">
-  <span class="pie-marca"><img src="{% static 'asistencia/sigo-isotipo.svg' %}" alt="" width="20" height="20"><b>{{ sistema.marca }}</b> · {{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</span>
+  <span class="pie-marca"><img class="solo-claro" src="{% static 'asistencia/sigo-isotipo.svg' %}" alt="" width="20" height="20"><img class="solo-oscuro" src="{% static 'asistencia/sigo-isotipo-oscuro.svg' %}" alt="" width="20" height="20"><b>{{ sistema.marca }}</b> · {{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</span>
   <span>v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</span>
 </footer>
 {% block scripts %}{% endblock %}

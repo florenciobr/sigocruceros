@@ -3443,3 +3443,27 @@ class RestaurarRespaldoTests(Base):
         self.assertEqual(self.client.get("/restaurar/no-valido/").status_code, 404)
         r = self.client.get("/restaurar/" + "a" * 22 + "/?json=1")
         self.assertEqual(r.json()["fase"], "restaurando")
+
+
+class AparienciaTests(Base):
+    """Cada persona elige claro, oscuro o como el dispositivo; se guarda en su ficha y en una cookie."""
+
+    def test_agente_cambia_a_oscuro_y_regresa(self):
+        self.client.force_login(self.u)
+        self.assertContains(self.client.get(reverse("mas")), 'data-modo="claro"')
+        r = self.client.post(reverse("apariencia"), {"apariencia": "oscuro", "next": reverse("mas")})
+        self.assertRedirects(r, reverse("mas"), fetch_redirect_response=False)
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.apariencia, "oscuro")
+        self.assertEqual(r.cookies["sigo_apariencia"].value, "oscuro")
+        self.assertContains(self.client.get(reverse("mas")), 'data-modo="oscuro"')
+        self.client.post(reverse("apariencia"), {"apariencia": "auto"})
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.apariencia, "auto")
+
+    def test_valor_invalido_y_destino_externo(self):
+        self.client.force_login(self.u)
+        r = self.client.post(reverse("apariencia"), {"apariencia": "rosa", "next": "https://otro-sitio.com/"})
+        self.assertEqual(r["Location"], reverse("inicio"))
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.apariencia, "claro")

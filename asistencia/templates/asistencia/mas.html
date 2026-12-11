@@ -23,6 +23,16 @@
   </div></div>
 </section>
 <section class="mas-grupo">
+  <h2 class="titulo-seccion">Apariencia</h2>
+  <form method="post" action="{% url 'apariencia' %}" class="lista-tarjeta apariencia-opciones">{% csrf_token %}<input type="hidden" name="next" value="{% url 'mas' %}">
+    {% for valor, txt, sub in opciones_apariencia %}<button name="apariencia" value="{{ valor }}" class="fila-enlace{% if apariencia == valor %} on{% endif %}" aria-pressed="{% if apariencia == valor %}true{% else %}false{% endif %}">
+      <span class="ap-muestra ap-{{ valor }}" aria-hidden="true"></span>
+      <span class="fila-txt"><b>{{ txt }}</b><span>{{ sub }}</span></span>
+      {% if apariencia == valor %}<span class="ap-check" aria-hidden="true">✓</span>{% endif %}
+    </button>{% endfor %}
+  </form>
+</section>
+<section class="mas-grupo">
   <h2 class="titulo-seccion">Tu cuenta</h2>
   <div class="lista-tarjeta">
     <div class="fila-enlace"><span class="fila-ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:"cuenta"|safe }}</svg></span>

@@ -1,12 +1,12 @@
-{% load asis %}<div style="font-family:Arial,sans-serif;font-size:14px;color:#1C3342;max-width:640px">
-<h2 style="color:#062B40;margin:0 0 4px">Resumen · SIGO</h2>
-<p style="color:#465D6B;margin:0 0 16px">{{ hoy|dia }} {{ hoy|fecha_corta }} · tope legal {{ tope_hoy }} h por semana{% if tope_enero %} ({{ tope_enero }} h desde el 1 de enero){% endif %}</p>
+{% load asis %}<div style="font-family:Arial,sans-serif;font-size:14px;color:#1C1B3A;max-width:640px">
+<h2 style="color:#1F1D47;margin:0 0 4px">Resumen · SIGO</h2>
+<p style="color:#555A77;margin:0 0 16px">{{ hoy|dia }} {{ hoy|fecha_corta }} · tope legal {{ tope_hoy }} h por semana{% if tope_enero %} ({{ tope_enero }} h desde el 1 de enero){% endif %}</p>
 
-<h3 style="color:#007F75;margin:16px 0 6px">Ventas de {{ ventas.mes_nombre }}</h3>
+<h3 style="color:#1A4A91;margin:16px 0 6px">Ventas de {{ ventas.mes_nombre }}</h3>
 <p style="margin:0 0 6px"><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta{% if ventas.global.meta %} · equipo al {{ ventas.global.porcentaje }}% de la meta global{% endif %}.</p>
 <table style="border-collapse:collapse;font-size:13px">{% for f in ventas.filas|slice:":5" %}<tr><td style="padding:2px 12px 2px 0">{{ forloop.counter }}. {{ f.empleado.nombre }}</td><td style="padding:2px 0;text-align:right"><b>{{ f.mes|num }}</b> pts{% if f.porcentaje is not None %} ({{ f.porcentaje }}%){% endif %}</td></tr>{% endfor %}</table>
 
-<h3 style="color:#007F75;margin:16px 0 6px">Cumplimiento de la jornada</h3>
+<h3 style="color:#1A4A91;margin:16px 0 6px">Cumplimiento de la jornada</h3>
 <ul style="margin:0;padding-left:18px">
 <li>Semanas planeadas sobre el tope (próximas 5 semanas): <b>{{ plan_excedidas|length }}</b>{% if plan_excedidas %}: {% for s in plan_excedidas|slice:":6" %}{{ s.empleado.nombre }} (semana del {{ s.lunes|fecha_corta }}, {{ s.horas }}){% if not forloop.last %}, {% endif %}{% endfor %}{% if plan_excedidas|length > 6 %}…{% endif %}{% endif %}</li>
 <li>Semanas registradas sobre el tope este mes: <b>{{ real_excedidas|length }}</b></li>
@@ -14,15 +14,15 @@
 <li>Checadas capturadas a mano este mes: <b>{{ correcciones.total }}</b></li>
 </ul>
 
-<h3 style="color:#007F75;margin:16px 0 6px">Tendencia</h3>
+<h3 style="color:#1A4A91;margin:16px 0 6px">Tendencia</h3>
 <p style="margin:0">{% with a=tendencia.actual b=tendencia.anterior %}{{ a.titulo }}: <b>{{ a.faltas }}</b> faltas, <b>{{ a.retardos }}</b> retardos, {{ a.horas_dia }} efectivas por día.<br>
-<span style="color:#465D6B">{{ b.titulo }}: {{ b.faltas }} faltas, {{ b.retardos }} retardos, {{ b.horas_dia }} por día.</span>{% endwith %}</p>
+<span style="color:#555A77">{{ b.titulo }}: {{ b.faltas }} faltas, {{ b.retardos }} retardos, {{ b.horas_dia }} por día.</span>{% endwith %}</p>
 
-<h3 style="color:#007F75;margin:16px 0 6px">Vacaciones</h3>
+<h3 style="color:#1A4A91;margin:16px 0 6px">Vacaciones</h3>
 <p style="margin:0">{% if vacaciones.proximas %}En los próximos 15 días: {% for v in vacaciones.proximas %}{{ v.empleado.nombre }} ({% if v.desde == v.hasta %}{{ v.desde|fecha_corta }}{% else %}{{ v.desde|fecha_corta }} al {{ v.hasta|fecha_corta }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}Nadie sale en los próximos 15 días.{% endif %}
 {% if vacaciones.pendientes %}<br>{{ vacaciones.pendientes }} solicitud{{ vacaciones.pendientes|pluralize:"es" }} por aprobar.{% endif %}
 {% if vacaciones.negativos %}<br>Saldos negativos: {% for v in vacaciones.negativos %}{{ v.empleado.nombre }} ({{ v.dias }}){% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
 
-<p style="margin:20px 0 0"><a href="{{ url }}" style="background:#062B40;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel de Dirección</a></p>
+<p style="margin:20px 0 0"><a href="{{ url }}" style="background:#1F1D47;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel de Dirección</a></p>
 <p style="color:#8A90A0;font-size:12px;margin-top:20px">{{ sistema_marca|default:"SIGO Laboral" }} · Gestión de personal y jornada{% if empresa %} · {{ empresa }}{% endif %}</p>
 </div>

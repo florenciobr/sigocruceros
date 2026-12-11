@@ -15,7 +15,7 @@ def _p(clave, nombre, principal, acento, fondo, texto, nota):
 
 
 PALETAS = [
-    _p("sigo", "SIGO Laboral", "#062B40", "#007F75", "#F3F6F8", "#1C3342", "Azul marino y turquesa: los colores del sistema"),
+    _p("sigo", "SIGO Laboral", "#1F1D47", "#1A4A91", "#F4F5FA", "#1C1B3A", "Índigo y azul: los colores del logotipo"),
     _p("cruceros", "Azul institucional", "#201D48", "#204A92", "#F5F8F9", "#1B1A33", "Marino y azul eléctrico de cruceros.com"),
     _p("enero", "Enero", "#A23B13", "#F4AF23", "#FFF7EA", "#33241D", "Terracota y ámbar sobre vainilla"),
     _p("febrero", "Febrero", "#805500", "#F6BC28", "#FFFAE8", "#31291D", "Oro oscuro y dorado vivo sobre crema"),
@@ -125,7 +125,7 @@ def legible(h: str) -> str:
     return c
 
 
-def variables(principal: str, acento: str, fondo: str = "#F3F6F8", texto: str = "#1C3342") -> dict[str, str]:
+def variables(principal: str, acento: str, fondo: str = "#F4F5FA", texto: str = "#1C1B3A") -> dict[str, str]:
     """El acento vivo se usa tal cual en detalles (barras, bordes); para botones y enlaces se usa su tono legible."""
     boton = legible(acento)
     return {

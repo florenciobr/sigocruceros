@@ -6,7 +6,7 @@
 Instancia de <b>cruceros.com</b> · <a href="https://cruceros.sigolaboral.com">cruceros.sigolaboral.com</a></p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-2.1.0-201D48">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-2.2.0-201D48">
   <img alt="Django" src="https://img.shields.io/badge/Django-5.2%20LTS-204A92">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-204A92">
   <img alt="Licencia" src="https://img.shields.io/badge/licencia-propietaria-555">
