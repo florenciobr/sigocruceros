@@ -3530,3 +3530,41 @@ class RondinDisponibilidadTests(Base):
         PlanDia.objects.create(empleado=self.ana, fecha=LUNES, codigo="I", valor="I")
         r = self.client.get(reverse("rondin_semana") + f"?semana={LUNES}")
         self.assertContains(r, f'<option value="{self.ana.pk}" disabled>{self.ana.nombre} — tiene incapacidad</option>', html=False)
+
+
+class JornadaCompletaPCTests(Base):
+    """Opción por persona (remoto): registra entrada, comida y salida en la computadora desde cualquier red."""
+
+    def setUp(self):
+        super().setUp()
+        self.cfg.pc_solo_descansos = True
+        self.cfg.ips_permitidas = "192.168.1.0/24"
+        self.cfg.save()
+
+    def test_sin_la_opcion_solo_descansos_y_red_de_oficina(self):
+        self.assertTrue(codigos.solo_descansos(self.ana, self.cfg))
+        with self.assertRaises(codigos.ErrorMarcaje):
+            codigos.solicitar_codigo(self.ana, Marcaje.ENTRADA, "192.168.1.40", ahora=aw(LUNES, 9))
+        with self.assertRaises(codigos.ErrorMarcaje):
+            codigos.solicitar_codigo(self.ana, Marcaje.ENTRADA, "8.8.8.8", ahora=aw(LUNES, 9))
+
+    def test_con_la_opcion_registra_entrada_desde_casa(self):
+        self.ana.marca_jornada_pc = True
+        self.ana.save()
+        self.assertFalse(codigos.solo_descansos(self.ana, self.cfg))
+        self.assertIn(Marcaje.ENTRADA, codigos.acciones_disponibles(self.ana, aw(LUNES, 9)))
+        cv = codigos.solicitar_codigo(self.ana, Marcaje.ENTRADA, "8.8.8.8", ahora=aw(LUNES, 9))
+        cod = mail.outbox[-1].subject.split()[0]
+        m = codigos.confirmar_codigo(cv, cod, "8.8.8.8", ahora=aw(LUNES, 9, 1))
+        self.assertEqual(m.tipo, Marcaje.ENTRADA)
+        # Los demás siguen igual
+        self.assertTrue(codigos.solo_descansos(self.beto, self.cfg))
+
+    def test_al_desactivar_vuelve_al_dahua(self):
+        self.ana.marca_jornada_pc = True
+        self.ana.save()
+        self.ana.marca_jornada_pc = False
+        self.ana.save()
+        self.assertTrue(codigos.solo_descansos(self.ana, self.cfg))
+        with self.assertRaises(codigos.ErrorMarcaje):
+            codigos.solicitar_codigo(self.ana, Marcaje.ENTRADA, "8.8.8.8", ahora=aw(LUNES, 9))

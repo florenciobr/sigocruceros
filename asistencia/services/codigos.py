@@ -52,7 +52,13 @@ def motivo_pausa(opcion: str, texto: str = "") -> str:
 def solo_descansos(empleado: Empleado, cfg: Configuracion | None = None) -> bool:
     """En la computadora solo descansos y baño (entrada, salida y comida van en el lector facial)."""
     cfg = cfg or Configuracion.get()
-    return bool(cfg.pc_solo_descansos and empleado.tipo_horario != Empleado.REMOTO and not empleado.marca_celular)
+    return bool(cfg.pc_solo_descansos and empleado.tipo_horario != Empleado.REMOTO and not empleado.marca_celular
+                and not empleado.marca_jornada_pc)
+
+
+def red_permitida(empleado: Empleado, ip: str | None, cfg: Configuracion) -> bool:
+    """La red de la oficina, salvo para quien registra su jornada en la computadora (remoto)."""
+    return bool(empleado.marca_jornada_pc) or ip_permitida(ip, cfg)
 REENVIO_MIN_SEG = 45
 
 
@@ -198,7 +204,7 @@ def solicitar_codigo(empleado: Empleado, accion: str, ip: str | None, ahora=None
     ahora = ahora or timezone.now()
     if not empleado.activo or not empleado.marca_web:
         raise ErrorMarcaje("Tu usuario no tiene permitido marcar desde la computadora.")
-    if not ip_permitida(ip, cfg):
+    if not red_permitida(empleado, ip, cfg):
         raise ErrorMarcaje("Solo puedes marcar desde la red de la oficina.")
     if accion in SOLO_DAHUA and solo_descansos(empleado, cfg):
         raise ErrorMarcaje(MSG_DAHUA)
@@ -287,7 +293,7 @@ def _confirmar_en_transaccion(cv, codigo, ip, cfg, ahora):
         return None, "El código venció. Presiona el botón de nuevo."
     if cv.intentos >= cfg.codigo_max_intentos:
         return None, "Demasiados intentos. Presiona el botón de nuevo."
-    if not ip_permitida(ip, cfg):
+    if not red_permitida(cv.empleado, ip, cfg):
         return None, "Solo puedes marcar desde la red de la oficina."
     salt, h = cv.codigo_hash.split("$", 1)
     if not (codigo.isdigit() and hmac.compare_digest(h, _hash(salt, codigo))):

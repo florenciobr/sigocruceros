@@ -95,6 +95,7 @@
   <ul class="neg-lista">
     <li><span>Aviso de privacidad y términos</span><span class="small">{{ aceptaron }} de {{ total_aviso }} aceptaron la versión {{ cfg.documentos_version }} · <a href="{% url 'aceptaciones' %}">ver constancias</a></span></li>
     <li><span>Checar solo desde la oficina</span><span class="small">{% if ips %}Activo · {{ ips|length }} red{{ ips|length|pluralize:"es" }}{% else %}<b style="color:var(--rojo)">Sin restricción</b>{% endif %} · <a href="{% url 'configuracion' %}">cambiar</a></span></li>
+    <li><span>Entrada, comida y salida en la computadora</span><span class="small">{% if remotos %}Solo {% for e in remotos %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %} (remoto, desde cualquier red con código){% else %}Nadie: todos checan en el Dahua{% endif %}</span></li>
     <li><span>Registro desde el celular</span><span class="small">Bloqueado para todos{% if celular %}, excepto {% for e in celular %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</span></li>
     <li><span>Datos sensibles (RFC, CURP, NSS, CLABE)</span><span class="small">Cifrados en la base y en los respaldos</span></li>
     <li><span>Bitácora</span><span class="small">Quién cambió qué y cuándo · <a href="{% url 'bitacora' %}">abrir</a></span></li>

@@ -15,7 +15,7 @@
   <td>{{ e.numero }}</td><td>{{ e.numero_nomina }}</td><td><a href="{% url 'empleado_editar' e.pk %}">{{ e.nombre }}</a><div class="muted small">{{ e.puesto }}</div></td>
   <td>{{ e.nombre_completo }}</td><td class="small">{{ e.email }}</td>
   <td class="small">{% if e.tipo_horario == 'ROTATIVO' %}Rotativo · grupo {{ e.grupo_rotacion }}{% elif e.tipo_horario == 'FIJO' %}Fijo · {{ e.horario_fijo.etiqueta_corta }}{% else %}<span class="tag azul">Remoto</span> elige{% endif %}</td>
-  <td class="c">{% if e.marca_web %}Sí{% else %}<span class="muted">No</span>{% endif %}</td>
+  <td class="c">{% if e.marca_web %}{% if e.marca_jornada_pc %}<span class="tag azul" title="Registra entrada, comida y salida en la computadora (remoto)">Toda la jornada</span>{% else %}Sí{% endif %}{% else %}<span class="muted">No</span>{% endif %}</td>
   <td class="t small">{% if estado == 'bajas' %}{{ e.fecha_baja|date:"d/m/Y" }}<div class="muted">{{ e.motivo_baja }}</div>{% else %}{{ e.fecha_alta|date:"d/m/Y" }}{% endif %}</td>
   <td class="acciones"><a class="btn sec chico" href="{% url 'expediente' e.pk %}">Expediente</a>{% if not user.is_superuser %}<a class="btn sec chico" href="{% url 'empleado_editar' e.pk %}">{% if user.is_staff %}Editar{% else %}Ver{% endif %}</a>{% elif e.activo %}<a class="btn sec chico" href="{% url 'empleado_baja' e.pk %}">Dar de baja</a>{% else %}<form method="post" action="{% url 'empleado_reactivar' e.pk %}">{% csrf_token %}<button class="btn sec chico">Reactivar</button></form>{% endif %}</td>
 </tr>{% empty %}<tr><td colspan="10" class="muted">Sin resultados.</td></tr>{% endfor %}

@@ -64,6 +64,7 @@ def negocio(request):
         "admins": admins, "contadores": contadores,
         "direccion": Empleado.objects.filter(vista_direccion=True, activo=True),
         "celular": Empleado.objects.filter(marca_celular=True, activo=True),
+        "remotos": Empleado.objects.filter(marca_jornada_pc=True, activo=True),
         "ips": ips, "aceptaron": aceptaron, "total_aviso": total,
         "faltan_datos": [f.label for f in form_datos if f.name in ("razon_social", "rfc_empresa", "registro_patronal",
                                                                     "domicilio_centro", "representante_legal")

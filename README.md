@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.4.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.5.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -52,7 +52,9 @@
 - **Solo modo claro.** El modo oscuro se probó y se retiró en 2.3.0 por decisión del cliente.
 - **No existen horas extras** en el sistema.
 - **Solo se checa desde la oficina** (IP permitidas). Entrada, salida y comida van por el **Dahua**; desde la PC
-  solo descansos y pausas.
+  solo descansos y pausas. **Excepción por persona:** `Empleado.marca_jornada_pc` («registra toda su jornada en la
+  computadora (remoto)», en la ficha del empleado) permite entrada, comida y salida desde la PC y desde cualquier
+  red, siempre con código por correo. Hoy solo **Sergio**. Al desmarcarlo vuelve a checar en el Dahua.
 - El **service worker** no guarda en caché páginas con datos privados.
 - Cada cambio visible para el usuario: subir `SISTEMA_VERSION` (`config/settings.py`) y agregar una línea al
   [historial](#12-historial-de-versiones).
@@ -74,6 +76,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 | Pausas (WC, Llamada personal, Otro + texto) | **PC de la oficina** → Jornada → «Tomar pausa» |
 
 - **Código por correo** para cada marcaje desde la PC (vigencia e intentos configurables).
+- **Remotos:** quien tiene `marca_jornada_pc` registra entrada, comida y salida en la PC desde cualquier red
+  (`codigos.solo_descansos` y `codigos.red_permitida`). Se ve en Personal (columna «Toda la jornada») y en
+  Mi negocio → Privacidad y seguridad.
 - **Ventanas de descanso por turno** (`VentanaDescanso`): horarios en que se puede tomar cada descanso.
 - **Descanso excedido = retardo** (opción `descanso_cuenta_retardo`).
 - Pausas solo dentro del horario de trabajo; el agente **no ve** cuánto lleva, pero se cuenta.
@@ -402,7 +407,8 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| **2.4.1** | 14-dic-2026 | Rondín: no permite asignar a quien descansa, está de vacaciones, con permiso o incapacidad ese día. |
+| **2.5.0** | 14-dic-2026 | Opción por persona «registra toda su jornada en la computadora (remoto)»: entrada, comida y salida desde la PC y desde cualquier red, con código; activada solo para Sergio (migración 0076). |
+| 2.4.1 | 14-dic-2026 | Rondín: no permite asignar a quien descansa, está de vacaciones, con permiso o incapacidad ese día. |
 | 2.4.0 | 11-dic-2026 | Descarga semanal de comidas en Excel con el formato de la hoja «COMIDAS» del comedor. |
 | 2.3.1 | 11-dic-2026 | La pantalla de aviso y términos indica que los emite la empresa (responsable) y que SIGO se usa bajo licencia de Florencio Balderas Rosas; pie «licenciado a <empresa>». |
 | 2.3.0 | 11-dic-2026 | **Versión de lanzamiento** (quincena 15-dic). Solo modo claro (se retiró el oscuro). Documentación unificada en este archivo. Sistema anterior detenido. |

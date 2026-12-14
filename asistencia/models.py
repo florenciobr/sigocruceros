@@ -339,6 +339,12 @@ class Empleado(models.Model):
         help_text="Entra a un panel de dirección (ventas, cumplimiento, tendencia, cobertura y vacaciones) con el menú "
                   "simplificado, y puede enviarse el resumen por correo con un botón. Debe ser administrador.",
     )
+    marca_jornada_pc = models.BooleanField(
+        "registra toda su jornada en la computadora (remoto)", default=False,
+        help_text="Excepción para quien trabaja remoto o fuera de la oficina: registra entrada, comida y salida "
+                  "(además de descansos y pausas) en SIGO desde su computadora, desde cualquier red, siempre con el "
+                  "código que llega a su correo. Desmárcalo cuando vuelva a la oficina y regresará a checar en el Dahua.",
+    )
     marca_celular = models.BooleanField(
         "puede registrar desde el celular", default=False,
         help_text="Excepción: deja registrar entrada, descansos, comida y salida desde el teléfono. Por regla nadie puede.",
