@@ -32,6 +32,55 @@ def _de_vacaciones(empleado, d: date) -> bool:
     ).exists()
 
 
+MOTIVOS_CODIGO = {
+    "R": "descansa", "RW": "descansa", "V": "está de vacaciones", "I": "tiene incapacidad",
+    "ABP": "tiene permiso", "ABPP": "tiene permiso", "OH": "tiene día festivo", "OHW": "tiene día festivo",
+    "SUSP": "está suspendida(o)", "TD": "no trabaja", "FL": "no trabaja",
+}
+MOTIVOS_LIBRE = {
+    "SABADO": "tiene sábado de descanso", "VACACIONES": "está de vacaciones", "PERMISO": "tiene permiso",
+    "INCAPACIDAD": "tiene incapacidad", "FESTIVO": "tiene día festivo",
+}
+
+
+def no_disponibles(empleados, desde: date, hasta: date) -> dict[tuple[int, date], str]:
+    """{(empleado_id, fecha): motivo} de quien no puede hacer el rondín ese día: descanso, vacaciones,
+    incapacidad, permiso, festivo o suspensión (según planeación, códigos del día, días libres y vacaciones aprobadas)."""
+    from .jornada import CODIGOS_LABORABLES, ResolutorHorarios, rango_fechas
+
+    empleados = list(empleados)
+    if not empleados:
+        return {}
+    r = ResolutorHorarios(empleados, desde, hasta)
+    vacs = {}
+    for s in SolicitudVacaciones.objects.filter(empleado__in=empleados, estado=SolicitudVacaciones.APROBADA,
+                                                desde__lte=hasta, hasta__gte=desde):
+        vacs.setdefault(s.empleado_id, []).append((s.desde, s.hasta))
+    res = {}
+    for e in empleados:
+        for d in rango_fechas(desde, hasta):
+            if not e.activo or not e.activo_en(d):
+                res[(e.id, d)] = "no está activa(o) en esa fecha"
+                continue
+            if any(a <= d <= b for a, b in vacs.get(e.id, [])):
+                res[(e.id, d)] = "está de vacaciones"
+                continue
+            manual = r.manual(e, d)
+            codigo = manual.codigo if manual else r.codigo_plan(e, d)
+            if codigo in CODIGOS_LABORABLES:
+                continue
+            if codigo in MOTIVOS_CODIGO:
+                res[(e.id, d)] = MOTIVOS_CODIGO[codigo]
+                continue
+            libre = r.dia_libre(e, d)
+            if libre:
+                res[(e.id, d)] = MOTIVOS_LIBRE.get(libre.tipo, "tiene día libre")
+                continue
+            if not r.es_laborable(e, d):
+                res[(e.id, d)] = "descansa"
+    return res
+
+
 def _leer_correos(texto):
     from .cierre import leer_correos
 

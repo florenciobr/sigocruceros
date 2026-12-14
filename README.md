@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.4.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.4.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -159,7 +159,10 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   PLATO / GUARNICION 1 / GUARNICION 2, una fila por persona con lo que pidió (nombre con el color de su equipo; gris
   si no tiene), listas desplegables con el menú del día, extras al final y hoja «Resumen» con conteos.
   Código: `services/comedor_excel.py`, vista `comidas_semana_excel`.
-- **Rondín del comedor:** asignación por día, recordatorio y aviso.
+- **Rondín del comedor:** asignación por día, recordatorio y aviso. **No se puede asignar** a quien ese día
+  descansa, está de vacaciones (planeación, días libres o solicitud aprobada), tiene permiso, incapacidad,
+  festivo o suspensión: en la lista aparece en gris con el motivo y, si se intenta, se rechaza ese día con un mensaje
+  para elegir a otra persona (`services/rondin.no_disponibles`).
 
 ### 2.9 Dirección (Jorge)
 
@@ -399,7 +402,8 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| **2.4.0** | 11-dic-2026 | Descarga semanal de comidas en Excel con el formato de la hoja «COMIDAS» del comedor. |
+| **2.4.1** | 14-dic-2026 | Rondín: no permite asignar a quien descansa, está de vacaciones, con permiso o incapacidad ese día. |
+| 2.4.0 | 11-dic-2026 | Descarga semanal de comidas en Excel con el formato de la hoja «COMIDAS» del comedor. |
 | 2.3.1 | 11-dic-2026 | La pantalla de aviso y términos indica que los emite la empresa (responsable) y que SIGO se usa bajo licencia de Florencio Balderas Rosas; pie «licenciado a <empresa>». |
 | 2.3.0 | 11-dic-2026 | **Versión de lanzamiento** (quincena 15-dic). Solo modo claro (se retiró el oscuro). Documentación unificada en este archivo. Sistema anterior detenido. |
 | 2.2.0 | 11-dic-2026 | Logotipo final índigo/azul, isotipo circular vectorial, paleta del logotipo (migración 0074), logotipos alineados en la barra lateral. |

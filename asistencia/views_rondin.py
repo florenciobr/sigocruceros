@@ -12,6 +12,8 @@ from django.views.decorators.http import require_POST
 from .models import Configuracion, Empleado, RondinComedor, lunes_de
 from .utils import rh_o_contabilidad, solo_lectura_contabilidad
 
+DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
 
 def instrucciones():
     return [l.strip() for l in (Configuracion.get().rondin_instrucciones or "").splitlines() if l.strip()]
@@ -59,21 +61,46 @@ def rondin_semana(request):
             except ValueError:
                 pass
             cfg.save(update_fields=["rondin_aviso_correo", "rondin_aviso_hora", "rondin_falta_hora"])
+        from .services.rondin import no_disponibles
+
+        elegidos = {}
         for d in dias:
             eid = request.POST.get(f"d{d:%Y%m%d}")
-            if eid is None:
-                continue
-            if eid:
-                RondinComedor.objects.update_or_create(fecha=d, defaults={"empleado_id": int(eid)})
-            else:
+            if eid is not None:
+                elegidos[d] = int(eid) if eid.isdigit() else None
+        personas = {e.pk: e for e in Empleado.objects.filter(pk__in=[v for v in elegidos.values() if v])}
+        bloqueos = no_disponibles(personas.values(), dias[0], dias[-1])
+        rechazados = []
+        for d, eid in elegidos.items():
+            if eid and eid in personas:
+                motivo = bloqueos.get((eid, d))
+                if motivo:
+                    rechazados.append(f"{personas[eid].nombre} {motivo} el {DIAS_SEMANA[d.weekday()]} {d:%d/%m}")
+                    continue  # se deja como estaba ese día
+                RondinComedor.objects.update_or_create(fecha=d, defaults={"empleado_id": eid})
+            elif not eid:
                 RondinComedor.objects.filter(fecha=d).delete()
-        messages.success(request, "Rondín de la semana guardado.")
+        if rechazados:
+            messages.error(request, "No es posible asignar el rondín: " + "; ".join(rechazados)
+                           + ". Elige a otra persona para " + ("ese día." if len(rechazados) == 1 else "esos días."))
+            messages.info(request, "Los demás días se guardaron.") if len(elegidos) > len(rechazados) else None
+        else:
+            messages.success(request, "Rondín de la semana guardado.")
         return redirect(f"{reverse('rondin_semana')}?semana={lunes:%Y-%m-%d}")
+    from .services.rondin import no_disponibles
+
     rondines = {r.fecha: r for r in RondinComedor.objects.filter(fecha__range=(dias[0], dias[-1])).select_related("empleado")}
+    empleados = list(Empleado.objects.filter(activo=True, checa_asistencia=True))
+    bloqueos = no_disponibles(empleados, dias[0], dias[-1])
+    filas = []
+    for d in dias:
+        r = rondines.get(d)
+        opciones = [(e, bloqueos.get((e.pk, d))) for e in empleados]
+        filas.append((d, r, opciones, bloqueos.get((r.empleado_id, d)) if r else None))
     return render(request, "asistencia/rh/rondin.html", {
         "sec": "rondin", "lunes": lunes, "hoy": hoy,
-        "filas": [(d, rondines.get(d)) for d in dias],
-        "empleados": Empleado.objects.filter(activo=True, checa_asistencia=True),
+        "filas": filas,
+        "empleados": empleados,
         "instrucciones": Configuracion.get().rondin_instrucciones, "cfg": Configuracion.get(),
         "anterior": lunes - timedelta(days=7), "siguiente": lunes + timedelta(days=7),
     })

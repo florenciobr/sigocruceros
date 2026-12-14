@@ -3489,3 +3489,44 @@ class ComidasSemanaExcelTests(Base):
         self.client.force_login(self.u)
         r = self.client.get(reverse("comidas_semana_excel"))
         self.assertNotEqual(r.status_code, 200)
+
+
+class RondinDisponibilidadTests(Base):
+    """No se puede asignar el rondín a quien descansa, está de vacaciones, con permiso o incapacidad ese día."""
+
+    def setUp(self):
+        super().setUp()
+        self.adm = User.objects.create_user("adm8", "adm8@cruceros.com", "x", is_staff=True)
+        self.client.force_login(self.adm)
+
+    def _guardar(self, fecha, emp):
+        return self.client.post(reverse("rondin_semana"), {"semana": fecha.isoformat(), f"d{fecha:%Y%m%d}": emp.pk},
+                                follow=True)
+
+    def test_descanso_en_planeacion(self):
+        from .models import PlanDia, RondinComedor
+
+        PlanDia.objects.create(empleado=self.ana, fecha=LUNES, codigo="R", valor="D")
+        r = self._guardar(LUNES, self.ana)
+        self.assertContains(r, "No es posible asignar el rondín")
+        self.assertContains(r, "descansa")
+        self.assertFalse(RondinComedor.objects.filter(fecha=LUNES).exists())
+        # Otra persona que sí trabaja ese día se guarda
+        self._guardar(LUNES, self.beto)
+        self.assertEqual(RondinComedor.objects.get(fecha=LUNES).empleado, self.beto)
+
+    def test_vacaciones_aprobadas(self):
+        from .models import RondinComedor, SolicitudVacaciones
+
+        SolicitudVacaciones.objects.create(empleado=self.ana, desde=LUNES, hasta=LUNES + timedelta(days=2),
+                                           dias=3, estado=SolicitudVacaciones.APROBADA)
+        r = self._guardar(LUNES + timedelta(days=1), self.ana)
+        self.assertContains(r, "está de vacaciones")
+        self.assertFalse(RondinComedor.objects.exists())
+
+    def test_lista_marca_no_disponibles(self):
+        from .models import PlanDia
+
+        PlanDia.objects.create(empleado=self.ana, fecha=LUNES, codigo="I", valor="I")
+        r = self.client.get(reverse("rondin_semana") + f"?semana={LUNES}")
+        self.assertContains(r, f'<option value="{self.ana.pk}" disabled>{self.ana.nombre} — tiene incapacidad</option>', html=False)
