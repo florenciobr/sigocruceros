@@ -3568,3 +3568,48 @@ class JornadaCompletaPCTests(Base):
         self.assertTrue(codigos.solo_descansos(self.ana, self.cfg))
         with self.assertRaises(codigos.ErrorMarcaje):
             codigos.solicitar_codigo(self.ana, Marcaje.ENTRADA, "8.8.8.8", ahora=aw(LUNES, 9))
+
+
+class RegistrosPendientesTests(Base):
+    """En Jornada se avisa de días anteriores sin entrada o salida, una vez que ya se subió el Excel del Dahua."""
+
+    def _importacion(self, hasta):
+        from .models import Importacion
+        Importacion.objects.create(nombre_archivo="salidas.xlsx", contenido=b"", estado=Importacion.APLICADA,
+                                   fecha_min=hasta, fecha_max=hasta)
+
+    def test_sin_salida_ayer_se_muestra_tras_subir_el_excel(self):
+        from .services.historial import registros_pendientes
+
+        martes = LUNES + timedelta(days=1)
+        self.marca(self.ana, aw(LUNES, 9, 0))  # solo una checada: entrada sin salida
+        # Antes de subir el Excel del lunes no se avisa (la salida puede venir en el archivo)
+        self.assertEqual(registros_pendientes(self.ana, martes), [])
+        self._importacion(LUNES)
+        r = registros_pendientes(self.ana, martes)
+        self.assertEqual([(p.fecha, p.falta) for p in r], [(LUNES, "salida")])
+        self.client.force_login(self.u)
+        with mock.patch("django.utils.timezone.localdate", return_value=martes), \
+                mock.patch("django.utils.timezone.now", return_value=aw(martes, 9, 30)):
+            resp = self.client.get(reverse("mi_jornada"))
+        self.assertContains(resp, "Registros pendientes de días anteriores")
+        self.assertContains(resp, "No registraste tu salida.")
+
+    def test_dia_completo_o_justificado_no_aparece(self):
+        from .models import DocumentoEmpleado
+        from .services.historial import registros_pendientes
+
+        martes, miercoles = LUNES + timedelta(days=1), LUNES + timedelta(days=2)
+        self.marca(self.ana, aw(LUNES, 9, 0))
+        self.marca(self.ana, aw(LUNES, 18, 0))
+        DocumentoEmpleado.objects.create(empleado=self.ana, tipo="JUSTIFICANTE", archivo=b"", nombre_archivo="j.pdf",
+                                         mime="application/pdf", desde=martes, hasta=martes)
+        self._importacion(martes)
+        self.assertEqual(registros_pendientes(self.ana, miercoles), [])
+
+    def test_sin_entrada_ni_salida_es_falta(self):
+        from .services.historial import registros_pendientes
+
+        self._importacion(LUNES)
+        r = registros_pendientes(self.ana, LUNES + timedelta(days=1))
+        self.assertTrue(r and r[0].es_falta and r[0].falta == "entrada y salida")

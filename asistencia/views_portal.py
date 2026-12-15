@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from .models import AsignacionSemanal, CodigoVerificacion, Configuracion, Empleado, Horario, Marcaje, lunes_de
 from .services import codigos
 from .services.jornada import ResolutorHorarios, horario_automatico, jornada_hoy, jornadas
+from .services.historial import registros_pendientes
 from .utils import MSG_CELULAR, es_celular, ip_cliente, solo_empleado
 
 
@@ -63,6 +64,7 @@ def mi_jornada(request):
         ),
         "faltan_min": int((j.salida_programada - timezone.now()).total_seconds() // 60) + 1 if j.salida_programada else 0,
         "vacaciones": _regreso_vacaciones(emp, j.fecha) if j.de_vacaciones else None,
+        "pendientes": registros_pendientes(emp, j.fecha),
     })
 
 

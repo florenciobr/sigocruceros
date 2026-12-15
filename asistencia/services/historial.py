@@ -6,7 +6,7 @@ Lo usan «Registros» del agente y «Historial del empleado» de administración
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from django.utils import timezone
 
@@ -141,3 +141,62 @@ def historial(empleado: Empleado, desde: date, hasta: date, hoy: date | None = N
             t.antes_dias += 1
             t.antes_min += antes
     return h
+
+
+@dataclass
+class RegistroPendiente:
+    fecha: date
+    falta: str          # "salida", "entrada" o "entrada y salida"
+    es_falta: bool      # sin entrada ni salida: cuenta como falta
+
+
+def registros_pendientes(empleado, hoy: date | None = None, dias: int = 15) -> list[RegistroPendiente]:
+    """Días laborables anteriores (últimos `dias`) sin entrada o sin salida, para avisar al trabajador en Jornada.
+
+    Solo cuenta días ya cerrados: los que cubre algún Excel del Dahua aplicado (se sube al día siguiente),
+    o hasta ayer para quien registra toda su jornada en la computadora. No cuenta descansos, vacaciones, días
+    libres, días con asistencia capturada por RH ni días cubiertos por incapacidad o justificante en el expediente.
+    """
+    from django.utils import timezone
+
+    from ..models import DocumentoEmpleado, Importacion
+    from .jornada import jornadas
+
+    hoy = hoy or timezone.localdate()
+    ayer = hoy - timedelta(days=1)
+    desde = max(hoy - timedelta(days=dias), empleado.fecha_alta or hoy)
+    if ayer < desde:
+        return []
+    remoto = bool(getattr(empleado, "marca_jornada_pc", False))
+    cubiertos = set()  # días que ya cubre algún Excel del Dahua aplicado
+    if not remoto:
+        for a, b in Importacion.objects.filter(tipo=Importacion.DAHUA, estado=Importacion.APLICADA,
+                                               fecha_min__isnull=False, fecha_max__gte=desde,
+                                               fecha_min__lte=ayer).values_list("fecha_min", "fecha_max"):
+            d = max(a, desde)
+            while d <= min(b, ayer):
+                cubiertos.add(d)
+                d += timedelta(days=1)
+        if not cubiertos:
+            return []
+    hasta = ayer if remoto else max(cubiertos)
+    justificados = [(d.desde, d.hasta or d.desde) for d in DocumentoEmpleado.objects.filter(
+        empleado=empleado, tipo__in=("INCAPACIDAD", "JUSTIFICANTE"), desde__isnull=False, desde__lte=hasta)]
+    res = []
+    for j in jornadas([empleado], desde, hasta):
+        if not remoto and j.fecha not in cubiertos:
+            continue
+        if not j.laborable or j.de_vacaciones or j.dia_libre:
+            continue
+        if j.codigo_admin and j.codigo_admin.codigo in ("A", "AB", "ABC"):
+            continue
+        if any(a <= j.fecha <= b for a, b in justificados):
+            continue
+        if not j.entrada and not j.salida:
+            res.append(RegistroPendiente(j.fecha, "entrada y salida", True))
+        elif not j.entrada:
+            res.append(RegistroPendiente(j.fecha, "entrada", False))
+        elif not j.salida:
+            res.append(RegistroPendiente(j.fecha, "salida", False))
+    res.sort(key=lambda r: r.fecha, reverse=True)
+    return res

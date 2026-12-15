@@ -903,3 +903,10 @@ tr.sel td { background: var(--acento-f); }
 a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 
 .emisor-docs { margin: -.4rem 0 1rem; max-width: 60rem; }
+
+/* Jornada: registros pendientes de días anteriores */
+.pendientes-registro { border-left: 4px solid var(--ambar); background: var(--ambar-f); }
+.pendientes-registro h2 { margin: 0 0 .4rem; font-size: 1rem; color: var(--ambar); }
+.pendientes-registro ul { margin: 0 0 .5rem; padding-left: 1.1rem; }
+.pendientes-registro li { margin: .2rem 0; }
+.pendientes-registro p { margin: 0; }

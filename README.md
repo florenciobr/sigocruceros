@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.5.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.6.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -76,6 +76,11 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 | Pausas (WC, Llamada personal, Otro + texto) | **PC de la oficina** → Jornada → «Tomar pausa» |
 
 - **Código por correo** para cada marcaje desde la PC (vigencia e intentos configurables).
+- **Registros pendientes en Jornada:** cada trabajador ve los días de los últimos 15 sin entrada o sin salida
+  (o sin ambas = falta). Solo cuenta días que ya cubre algún Excel del Dahua aplicado (`Importacion.fecha_min/max`;
+  el archivo se sube al día siguiente antes de las 9), o hasta ayer para remotos. Omite descansos, vacaciones, días
+  libres, asistencia capturada por RH (A/AB/ABC) e incapacidades o justificantes del expediente
+  (`services/historial.registros_pendientes`).
 - **Remotos:** quien tiene `marca_jornada_pc` registra entrada, comida y salida en la PC desde cualquier red
   (`codigos.solo_descansos` y `codigos.red_permitida`). Se ve en Personal (columna «Toda la jornada») y en
   Mi negocio → Privacidad y seguridad.
@@ -407,7 +412,8 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| **2.5.0** | 14-dic-2026 | Opción por persona «registra toda su jornada en la computadora (remoto)»: entrada, comida y salida desde la PC y desde cualquier red, con código; activada solo para Sergio (migración 0076). |
+| **2.6.0** | 15-dic-2026 | Jornada avisa a cada trabajador de días anteriores (últimos 15) sin entrada o sin salida, una vez subido el Excel del Dahua de ese día. |
+| 2.5.0 | 14-dic-2026 | Opción por persona «registra toda su jornada en la computadora (remoto)»: entrada, comida y salida desde la PC y desde cualquier red, con código; activada solo para Sergio (migración 0076). |
 | 2.4.1 | 14-dic-2026 | Rondín: no permite asignar a quien descansa, está de vacaciones, con permiso o incapacidad ese día. |
 | 2.4.0 | 11-dic-2026 | Descarga semanal de comidas en Excel con el formato de la hoja «COMIDAS» del comedor. |
 | 2.3.1 | 11-dic-2026 | La pantalla de aviso y términos indica que los emite la empresa (responsable) y que SIGO se usa bajo licencia de Florencio Balderas Rosas; pie «licenciado a <empresa>». |
