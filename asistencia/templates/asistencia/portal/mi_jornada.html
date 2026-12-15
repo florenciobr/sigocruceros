@@ -18,7 +18,7 @@
 <div class="card pendientes-registro">
   <h2>Registros pendientes de días anteriores</h2>
   <ul>{% for p in pendientes %}<li><b>{{ p.fecha|dia }} {{ p.fecha|fecha_corta }}</b> · {% if p.es_falta %}No hay registro de entrada ni de salida: cuenta como falta.{% else %}No registraste tu {{ p.falta }}.{% endif %}</li>{% endfor %}</ul>
-  <p class="small muted">Si sí checaste o tienes un justificante, avisa hoy a tu supervisora o a Recursos Humanos para que lo corrijan.</p>
+  <p class="small muted">Si sí checaste o tienes un justificante, avisa hoy a <a href="mailto:planning@cruceros.com">planning@cruceros.com</a> o con contabilidad.</p>
 </div>
 {% endif %}
 

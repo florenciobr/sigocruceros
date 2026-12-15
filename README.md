@@ -80,7 +80,7 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   (o sin ambas = falta). Solo cuenta días que ya cubre algún Excel del Dahua aplicado (`Importacion.fecha_min/max`;
   el archivo se sube al día siguiente antes de las 9), o hasta ayer para remotos. Omite descansos, vacaciones, días
   libres, asistencia capturada por RH (A/AB/ABC) e incapacidades o justificantes del expediente
-  (`services/historial.registros_pendientes`).
+  (`services/historial.registros_pendientes`). El aviso pide escribir a planning@cruceros.com o ir con contabilidad.
 - **Remotos:** quien tiene `marca_jornada_pc` registra entrada, comida y salida en la PC desde cualquier red
   (`codigos.solo_descansos` y `codigos.red_permitida`). Se ve en Personal (columna «Toda la jornada») y en
   Mi negocio → Privacidad y seguridad.
