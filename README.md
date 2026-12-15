@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.6.3** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.6.4** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -415,6 +415,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.6.4** | 15-dic-2026 | Asistencia del mes: la fila de encabezado (Nick, Nombre, días) queda fija al desplazar hacia abajo. |
 | **2.6.3** | 15-dic-2026 | Puntos se oculta a los agentes en Mi desempeño (opción en Configuración, apagada por ahora). |
 | **2.6.2** | 15-dic-2026 | Puntos de venta: cabinas, AD y etapa 4 también aceptan decimales; la plantilla se importa aunque no sean enteros. |
 | **2.6.1** | 15-dic-2026 | Puntos de venta: los contratos pueden llevar decimales (también BK en el cierre diario). |

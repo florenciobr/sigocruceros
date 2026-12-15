@@ -837,8 +837,11 @@ tr.sel td { background: var(--acento-f); }
 .eq-estado.desc { border-top: 4px solid var(--electric); }
 .eq-estado.comida { border-top: 4px solid #2e7d32; }
 .eq-estado.salio { border-top: 4px solid #9aa5b1; }
-/* Asistencia del mes: más grande, sin barra vertical (la página crece); solo barra horizontal */
-.mensual-wrap.am-wrap { max-height: none; overflow-y: visible; overflow-x: auto; }
+/* Asistencia del mes: ocupa casi toda la pantalla y se desplaza dentro, para que la fila
+   Nick · Nombre · días quede fija arriba y las columnas Nick y Nombre fijas a la izquierda */
+.mensual-wrap.am-wrap { max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow: auto; overscroll-behavior: contain; }
+.am-wrap table.mensual thead th { position: sticky; top: 0; z-index: 2; }
+.am-wrap table.mensual thead th.fijo { z-index: 4; }
 .am-wrap table.mensual { font-size: .8rem; }
 .am-wrap table.mensual th { font-size: .74rem; }
 .am-wrap table.mensual td.cod { min-width: 40px; padding: 3px 2px; }
