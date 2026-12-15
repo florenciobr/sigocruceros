@@ -66,6 +66,11 @@ def mis_puntos(request):
     if not yo.captura_puntos or yo.es_supervisora:
         messages.error(request, "Tu perfil no registra puntos de venta.")
         return redirect("inicio")
+    from .models import Configuracion
+
+    if not Configuracion.get().puntos_agentes:
+        messages.info(request, "Puntos está deshabilitado por ahora.")
+        return redirect("inicio")
     hoy = timezone.localdate()
     ini = _mes(request, hoy)
     fin = _fin(ini)

@@ -47,6 +47,11 @@ class Configuracion(models.Model):
                   "Si cambias los textos, sube la versión para que vuelvan a aceptar.",
     )
     documentos_version = models.PositiveIntegerField("versión de los documentos", default=1)
+    puntos_agentes = models.BooleanField(
+        "los agentes ven «Puntos» en Mi desempeño", default=False,
+        help_text="Apagado: los agentes no ven ni capturan sus puntos; supervisoras y administradores siguen usando "
+                  "Puntos del equipo e importación del Excel.",
+    )
     rondin_instrucciones = models.TextField("instrucciones del rondín del comedor", blank=True, default="")
     rondin_aviso_hora = models.TimeField(
         "hora del recordatorio del rondín", default=time(12, 25),

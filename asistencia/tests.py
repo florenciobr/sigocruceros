@@ -1298,7 +1298,17 @@ class PuntosTests(Base):
         self.assertFalse(self.R.objects.filter(empleado=self.beto).exists())
         self.assertTrue(pt.excel(date(2026, 11, 1), date(2026, 11, 30))[:2] == b"PK")
 
+    def test_puntos_deshabilitado_para_agentes(self):
+        self.client.force_login(self.u_ana)
+        self.assertFalse(Configuracion.get().puntos_agentes)
+        r = self.client.get(reverse("mi_jornada"))
+        self.assertNotContains(r, reverse("mis_puntos"))
+        self.assertRedirects(self.client.get(reverse("mis_puntos")), reverse("inicio"), fetch_redirect_response=False)
+        Configuracion.objects.update(puntos_agentes=True)
+        self.assertContains(self.client.get(reverse("mi_jornada")), reverse("mis_puntos"))
+
     def test_vistas(self):
+        Configuracion.objects.update(puntos_agentes=True)
         from unittest import mock
 
         with mock.patch("django.utils.timezone.localdate", return_value=self.hoy):
@@ -1704,6 +1714,7 @@ class MetasPuntosTests(Base):
         self.assertEqual(pt.mes_que_cambia(self.ana, dic), date(2027, 1, 1))
 
     def test_avance_y_edicion_de_metas(self):
+        Configuracion.objects.update(puntos_agentes=True)
         from decimal import Decimal
 
         from .models import RegistroPuntos
@@ -1763,6 +1774,7 @@ class AdministradoresTests(Base):
 
 class MetaGlobalTests(Base):
     def test_meta_global_diciembre_y_permisos(self):
+        Configuracion.objects.update(puntos_agentes=True)
         from decimal import Decimal
         from unittest import mock
 

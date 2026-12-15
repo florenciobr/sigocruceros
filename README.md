@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.6.2** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.6.3** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -164,6 +164,8 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   cualquier mes), RESA y TOTAL, metas por agente y meta global, importación del reporte diario en Excel,
   plantilla mensual, cierre diario por correo. Todas las columnas (contratos, cabinas, AD, etapa 4 y
   puntos) aceptan decimales, p. ej. 0.5, en la captura y en la importación del Excel; BK y Reports/AD del cierre también.
+  **Temporalmente deshabilitado para agentes:** «Puntos» no aparece en Mi desempeño mientras esté apagada la opción
+  «los agentes ven Puntos en Mi desempeño» (Mi negocio → Configuración). Supervisoras y admins siguen igual.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -413,6 +415,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.6.3** | 15-dic-2026 | Puntos se oculta a los agentes en Mi desempeño (opción en Configuración, apagada por ahora). |
 | **2.6.2** | 15-dic-2026 | Puntos de venta: cabinas, AD y etapa 4 también aceptan decimales; la plantilla se importa aunque no sean enteros. |
 | **2.6.1** | 15-dic-2026 | Puntos de venta: los contratos pueden llevar decimales (también BK en el cierre diario). |
 | **2.6.0** | 15-dic-2026 | Jornada avisa a cada trabajador de días anteriores (últimos 15) sin entrada o sin salida, una vez subido el Excel del Dahua de ese día. |

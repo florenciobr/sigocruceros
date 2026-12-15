@@ -69,7 +69,9 @@ def _mi_dia(emp):
         items.append(_item("Horario", "mi_horario", "horarios"))
     items += [_item("Registros", "mis_registros", "registros"), _item("Comida", "mi_comida", "comida"),
               _item("Vacaciones", "mis_vacaciones", "vacaciones")]
-    if emp.captura_puntos and not emp.es_supervisora:
+    from .models import Configuracion
+
+    if emp.captura_puntos and not emp.es_supervisora and Configuracion.get().puntos_agentes:
         items.append(_item("Puntos", "mis_puntos", "puntos"))
     return items
 
