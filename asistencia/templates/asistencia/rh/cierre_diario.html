@@ -35,10 +35,10 @@ AGENTS = agentes que trabajaron · BK = contratos + etapa 4 · REPORTS/AD = AD �
 <thead><tr><th>Fecha</th><th class="num">Agents</th><th class="num">BK</th><th class="num">Reports/AD</th><th class="num">Points BK</th><th class="num">Points Report/AD</th><th class="num">Total points</th><th>Enviado</th></tr></thead>
 <tbody>{% for d, f in hist_filas %}{% with e=f.ultimo %}<tr>
 <td><a href="?fecha={{ d|date:'Y-m-d' }}">{{ d|date:"D d/m" }}</a></td>
-{% if e.capturado %}<td class="num">{{ e.agents }}</td><td class="num">{{ e.bk|num }}</td><td class="num">{{ e.reports_ad }}</td><td class="num">{{ e.points_bk|floatformat:2 }}</td><td class="num">{{ e.points_report_ad|floatformat:2 }}</td><td class="num"><b>{{ e.total_points|floatformat:2 }}</b></td>
+{% if e.capturado %}<td class="num">{{ e.agents }}</td><td class="num">{{ e.bk|num }}</td><td class="num">{{ e.reports_ad|num }}</td><td class="num">{{ e.points_bk|floatformat:2 }}</td><td class="num">{{ e.points_report_ad|floatformat:2 }}</td><td class="num"><b>{{ e.total_points|floatformat:2 }}</b></td>
 {% else %}<td colspan="6" class="small" style="color:#b00">Se envió sin capturar (aviso automático)</td>{% endif %}
 <td class="small">{{ e.enviado_en|date:"d/m H:i" }} · {% if e.tipo == "AUTO" %}automático{% else %}{{ e.enviado_por.get_full_name|default:e.enviado_por.username|default:"—" }}{% endif %}{% if f.veces > 1 %} <span class="muted">({{ f.veces }} envíos)</span>{% endif %}<div class="muted">{{ e.destinatarios }}</div></td>
 </tr>{% endwith %}{% empty %}<tr><td colspan="8" class="muted">Todavía no hay cierres enviados este mes.</td></tr>{% endfor %}</tbody>
-{% if hist_filas %}<tfoot><tr><td><b>TOTAL</b></td><td></td><td class="num"><b>{{ hist_total.bk|num }}</b></td><td class="num"><b>{{ hist_total.reports_ad }}</b></td><td class="num"><b>{{ hist_total.points_bk|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.points_report_ad|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.total_points|floatformat:2 }}</b></td><td></td></tr></tfoot>{% endif %}
+{% if hist_filas %}<tfoot><tr><td><b>TOTAL</b></td><td></td><td class="num"><b>{{ hist_total.bk|num }}</b></td><td class="num"><b>{{ hist_total.reports_ad|num }}</b></td><td class="num"><b>{{ hist_total.points_bk|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.points_report_ad|floatformat:2 }}</b></td><td class="num"><b>{{ hist_total.total_points|floatformat:2 }}</b></td><td></td></tr></tfoot>{% endif %}
 </table></div></div>
 {% endblock %}
