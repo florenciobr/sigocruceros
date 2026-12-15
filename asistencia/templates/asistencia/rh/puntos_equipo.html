@@ -35,7 +35,7 @@
 <tbody>{% for a in filas %}<tr>
 <td><b>{{ a.empleado.nombre }}</b><div class="muted small">{{ a.empleado.nombre_completo }}</div></td>
 <td class="t">{{ a.empleado.fecha_alta|date:"d/m/Y" }}</td>
-<td class="num">{{ a.contratos }}</td>
+<td class="num">{{ a.contratos|num }}</td>
 <td class="num"><b>{{ a.puntos|num }}</b></td>
 {% if a.meta %}<td class="num">{{ a.meta|num }}</td><td class="num">{% if a.cumplida %}<span class="tag verde">¡Cumplida!</span>{% else %}{{ a.faltan|num }}{% endif %}</td>
 <td><div class="barra-meta"><span style="width:{% if a.porcentaje > 100 %}100{% else %}{{ a.porcentaje }}{% endif %}%" class="{% if a.cumplida %}ok{% endif %}"></span></div><span class="small muted">{{ a.porcentaje }} %</span></td>{% endif %}

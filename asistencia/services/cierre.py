@@ -41,7 +41,7 @@ def calcular(fecha) -> dict:
 
     ags = list(pt.agentes(fecha, fecha))
     regs = RegistroPuntos.objects.filter(Q(empleado__in=ags) | Q(empleado__isnull=True), fecha=fecha)
-    s = lambda c: sum((getattr(r, c) for r in regs), start=Decimal("0") if c.startswith("puntos") else 0)  # noqa: E731
+    s = lambda c: sum((getattr(r, c) for r in regs), start=Decimal("0") if c in RegistroPuntos.DECIMALES else 0)  # noqa: E731
     trabajaron = sum(1 for j in jornadas(ags, fecha, fecha)
                      if not j.de_vacaciones and (j.entrada or j.asistencia_por_admin))
     points_bk = s("puntos_contrato") + s("puntos_e4")

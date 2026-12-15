@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.6.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.6.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -162,7 +162,8 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 
 - **Puntos de venta:** captura diaria (agente: lo suyo, mes en curso hasta hoy; supervisora: su equipo; admin:
   cualquier mes), RESA y TOTAL, metas por agente y meta global, importación del reporte diario en Excel,
-  plantilla mensual, cierre diario por correo.
+  plantilla mensual, cierre diario por correo. Contratos (y por lo tanto BK del cierre) aceptan decimales, p. ej. 0.5;
+  cabinas, AD y etapa 4 siguen siendo enteros.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -412,6 +413,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.6.1** | 15-dic-2026 | Puntos de venta: los contratos pueden llevar decimales (también BK en el cierre diario). |
 | **2.6.0** | 15-dic-2026 | Jornada avisa a cada trabajador de días anteriores (últimos 15) sin entrada o sin salida, una vez subido el Excel del Dahua de ese día. |
 | 2.5.0 | 14-dic-2026 | Opción por persona «registra toda su jornada en la computadora (remoto)»: entrada, comida y salida desde la PC y desde cualquier red, con código; activada solo para Sergio (migración 0076). |
 | 2.4.1 | 14-dic-2026 | Rondín: no permite asignar a quien descansa, está de vacaciones, con permiso o incapacidad ese día. |

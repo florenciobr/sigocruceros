@@ -25,7 +25,7 @@
 
 <h2 class="titulo-seccion" id="ventas">Ventas de {{ ventas.mes_nombre }}</h2>
 <div class="card dir-resumen">
-  <div><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta</div>
+  <div><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes|num }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta</div>
   {% if ventas.global.meta %}<div class="dir-barra" role="img" aria-label="Equipo: {{ ventas.global.porcentaje }}% de la meta global"><span style="width:{% if ventas.global.porcentaje > 100 %}100{% else %}{{ ventas.global.porcentaje }}{% endif %}%"></span></div>
   <div class="small muted">Meta global del equipo: {{ ventas.global.meta|num }} puntos · {{ ventas.global.porcentaje }}%{% if ventas.global.faltan %} · faltan {{ ventas.global.faltan|num }}{% endif %}</div>{% endif %}
 </div>
@@ -37,7 +37,7 @@
   <td class="num"><b>{{ f.mes|num }}</b></td>
   <td class="num">{{ f.meta|num:"—" }}</td>
   <td>{% if f.porcentaje is not None %}<div class="dir-mini {% if f.porcentaje >= 100 %}ok{% endif %}"><span style="width:{% if f.porcentaje > 100 %}100{% else %}{{ f.porcentaje }}{% endif %}%"></span></div><span class="small">{{ f.porcentaje }}%</span>{% else %}<span class="small muted" title="Menos de 6 meses: todavía no tiene meta">Nuevo</span>{% endif %}</td>
-  <td class="num">{{ f.contratos }}</td>
+  <td class="num">{{ f.contratos|num }}</td>
 </tr>{% empty %}<tr><td colspan="6" class="muted">Sin agentes con captura de puntos.</td></tr>{% endfor %}</tbody></table></div>
 <p class="small muted">«Nuevo»: menos de 6 meses, todavía sin meta. La forma de sumar los puntos del agente está por confirmarse; a los agentes solo se les muestra su meta.</p>
 

@@ -1262,6 +1262,20 @@ class PuntosTests(Base):
         self.assertTrue(pt.puede_editar(self.admin, self.ana, ant, self.hoy))
         self.assertTrue(pt.puede_editar(self.admin, None, ant, self.hoy))
 
+    def test_contratos_con_decimales(self):
+        from decimal import Decimal
+
+        from .services import cierre
+        from .services import puntos as pt
+
+        d = date(2026, 11, 4)
+        pt.guardar(self.u_ana, self.ana, d, {"contratos": "1,5", "etapa4": "1"}, self.hoy)
+        pt.guardar(self.admin, self.beto, d, {"contratos": "0.25"}, self.hoy)
+        self.assertEqual(self.R.objects.get(empleado=self.ana, fecha=d).contratos, Decimal("1.50"))
+        self.assertEqual(cierre.calcular(d)["bk"], Decimal("2.75"))
+        with self.assertRaises(pt.ErrorPuntos):
+            pt.guardar(self.u_ana, self.ana, d, {"cabinas": "1.5"}, self.hoy)  # cabinas siguen enteras
+
     def test_guardar_y_totales(self):
         from .services import puntos as pt
 
@@ -1276,7 +1290,7 @@ class PuntosTests(Base):
         self.assertEqual(b.resa["contratos"], 1)
         self.assertEqual(mes.valores[self.ana.id]["cabinas"], 3)
         with self.assertRaises(pt.ErrorPuntos):
-            pt.guardar(self.u_ana, self.ana, d, {"contratos": "1.5"}, self.hoy)
+            pt.guardar(self.u_ana, self.ana, d, {"cabinas": "1.5"}, self.hoy)
         with self.assertRaises(pt.ErrorPuntos):
             pt.guardar(self.u_ana, self.beto, d, {"contratos": "1"}, self.hoy)
         # Poner todo en cero borra el registro

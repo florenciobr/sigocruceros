@@ -69,7 +69,7 @@ class FilaVenta:
     hoy: Decimal
     mes: Decimal
     meta: Decimal | None
-    contratos: int
+    contratos: Decimal
 
     @property
     def porcentaje(self):
@@ -329,7 +329,7 @@ def resumen_semanal(hoy: date) -> str | None:
     html = render_to_string("asistencia/correo/direccion_semanal.html", datos)
     v = datos["ventas"]
     texto = (f"Resumen {dj.SISTEMA_MARCA} · {hoy:%d/%m/%Y}\n\n"
-             f"Ventas de {v['mes_nombre']}: {v['mes_total']} puntos, {v['contratos_mes']} contratos; "
+             f"Ventas de {v['mes_nombre']}: {v['mes_total']} puntos, {format(Decimal(v['contratos_mes']).normalize(), 'f')} contratos; "
              f"{v['con_meta']} agentes ya cumplieron su meta.\n"
              f"Semanas planeadas sobre el tope: {len(datos['plan_excedidas'])}.\n"
              f"Faltas del mes: {datos['tendencia']['actual'].faltas} · Retardos: {datos['tendencia']['actual'].retardos}.\n"

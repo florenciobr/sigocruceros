@@ -2,6 +2,7 @@
 
 import calendar
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -220,7 +221,7 @@ def _historial_cierres(fecha):
         f["envios"].append(e)
     filas = [(d, por_dia[d]) for d in sorted(por_dia)]
     ult = [f["ultimo"] for _, f in filas if f["ultimo"].capturado]
-    total = {k: sum((getattr(e, k) for e in ult), start=0) for k in ("bk", "reports_ad", "points_bk", "points_report_ad", "total_points")}
+    total = {k: sum((getattr(e, k) for e in ult), start=Decimal("0")) for k in ("bk", "reports_ad", "points_bk", "points_report_ad", "total_points")}
     return {"hist_filas": filas, "hist_total": total, "hist_mes": ini,
             "hist_ant": (ini - timedelta(days=1)), "hist_sig": fin + timedelta(days=1)}
 

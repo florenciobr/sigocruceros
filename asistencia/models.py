@@ -799,11 +799,11 @@ class RegistroPuntos(models.Model):
         ("contratos", "Contratos"), ("cabinas", "Cabinas"), ("puntos_contrato", "Puntos/contrato"),
         ("ad", "AD"), ("puntos_ad", "Puntos AD"), ("etapa4", "Etapa 4"), ("puntos_e4", "Puntos E4"),
     ]
-    DECIMALES = {"puntos_contrato", "puntos_ad", "puntos_e4"}
+    DECIMALES = {"contratos", "puntos_contrato", "puntos_ad", "puntos_e4"}
 
     empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, null=True, blank=True, related_name="puntos")
     fecha = models.DateField(db_index=True)
-    contratos = models.PositiveIntegerField(default=0)
+    contratos = models.DecimalField("contratos", max_digits=8, decimal_places=2, default=0)
     cabinas = models.PositiveIntegerField(default=0)
     puntos_contrato = models.DecimalField("puntos/contrato", max_digits=8, decimal_places=2, default=0)
     ad = models.PositiveIntegerField("AD", default=0)
@@ -850,11 +850,11 @@ class CierreDiario(models.Model):
         ("agents", "Agents"), ("bk", "BK"), ("reports_ad", "Reports/AD"),
         ("points_bk", "Points BK"), ("points_report_ad", "Points Report/AD"), ("total_points", "Total points"),
     ]
-    DECIMALES = {"points_bk", "points_report_ad", "total_points"}
+    DECIMALES = {"bk", "points_bk", "points_report_ad", "total_points"}
 
     fecha = models.DateField(unique=True)
     agents = models.PositiveIntegerField(default=0)
-    bk = models.PositiveIntegerField(default=0)
+    bk = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     reports_ad = models.PositiveIntegerField(default=0)
     points_bk = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     points_report_ad = models.DecimalField(max_digits=9, decimal_places=2, default=0)
@@ -896,7 +896,7 @@ class CierreEnvio(models.Model):
     destinatarios = models.TextField(blank=True)
     capturado = models.BooleanField(default=True)
     agents = models.PositiveIntegerField(default=0)
-    bk = models.PositiveIntegerField(default=0)
+    bk = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     reports_ad = models.PositiveIntegerField(default=0)
     points_bk = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     points_report_ad = models.DecimalField(max_digits=9, decimal_places=2, default=0)

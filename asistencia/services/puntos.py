@@ -364,7 +364,7 @@ class AvanceMeta:
     grupo: str
     meta: Decimal | None
     puntos: Decimal
-    contratos: int = 0
+    contratos: Decimal = Decimal("0")
 
     @property
     def grupo_txt(self):
@@ -397,10 +397,10 @@ def avance(mes: date, empleados=None) -> list[AvanceMeta]:
     suma, contratos = {}, {}
     for r in regs:
         suma[r.empleado_id] = suma.get(r.empleado_id, Decimal("0")) + sum(getattr(r, c) for c in CAMPOS_PUNTOS)
-        contratos[r.empleado_id] = contratos.get(r.empleado_id, 0) + r.contratos
+        contratos[r.empleado_id] = contratos.get(r.empleado_id, Decimal("0")) + r.contratos
     out = []
     for a in ags:
         g = grupo(a, ini)
         meta = meta_a if g == GRUPO_ANIO else meta_s if g == GRUPO_SEMESTRE else None
-        out.append(AvanceMeta(a, g, meta, suma.get(a.id, Decimal("0")), contratos.get(a.id, 0)))
+        out.append(AvanceMeta(a, g, meta, suma.get(a.id, Decimal("0")), contratos.get(a.id, Decimal("0"))))
     return out

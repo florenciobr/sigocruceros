@@ -3,7 +3,7 @@
 <p style="color:#555A77;margin:0 0 16px">{{ hoy|dia }} {{ hoy|fecha_corta }} · tope legal {{ tope_hoy }} h por semana{% if tope_enero %} ({{ tope_enero }} h desde el 1 de enero){% endif %}</p>
 
 <h3 style="color:#1A4A91;margin:16px 0 6px">Ventas de {{ ventas.mes_nombre }}</h3>
-<p style="margin:0 0 6px"><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta{% if ventas.global.meta %} · equipo al {{ ventas.global.porcentaje }}% de la meta global{% endif %}.</p>
+<p style="margin:0 0 6px"><b>{{ ventas.mes_total|num }}</b> puntos · <b>{{ ventas.contratos_mes|num }}</b> contratos · <b>{{ ventas.con_meta }}</b> de {{ ventas.filas|length }} agentes ya cumplieron su meta{% if ventas.global.meta %} · equipo al {{ ventas.global.porcentaje }}% de la meta global{% endif %}.</p>
 <table style="border-collapse:collapse;font-size:13px">{% for f in ventas.filas|slice:":5" %}<tr><td style="padding:2px 12px 2px 0">{{ forloop.counter }}. {{ f.empleado.nombre }}</td><td style="padding:2px 0;text-align:right"><b>{{ f.mes|num }}</b> pts{% if f.porcentaje is not None %} ({{ f.porcentaje }}%){% endif %}</td></tr>{% endfor %}</table>
 
 <h3 style="color:#1A4A91;margin:16px 0 6px">Cumplimiento de la jornada</h3>
