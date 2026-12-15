@@ -274,6 +274,11 @@ def reporte_comedor(request):
     else:
         desde, hasta = com.rango_periodo(tipo, ref)
     rep = com.reporte(desde, hasta)
+    if request.GET.get("pdf"):
+        nombre = f"comidas_{desde.isoformat()}" + (f"_al_{hasta.isoformat()}" if hasta != desde else "")
+        resp = HttpResponse(com.pdf_comedor(rep), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="{nombre}.pdf"'
+        return resp
     if request.GET.get("excel"):
         nombre = f"comedor_{desde.isoformat()}" + (f"_al_{hasta.isoformat()}" if hasta != desde else "")
         resp = HttpResponse(com.excel_reporte(rep), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

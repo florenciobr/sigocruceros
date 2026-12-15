@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.6.4** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.7.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -172,6 +172,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   PLATO / GUARNICION 1 / GUARNICION 2, una fila por persona con lo que pidió (nombre con el color de su equipo; gris
   si no tiene), listas desplegables con el menú del día, extras al final y hoja «Resumen» con conteos.
   Código: `services/comedor_excel.py`, vista `comidas_semana_excel`.
+  **PDF para el comedor** (Pedidos del día → «PDF para el comedor», o Reporte → «Descargar PDF»): hoja carta por día,
+  solo quienes pidieron — franja con día y fecha, NOMBRE / PLATO / GUARNICIÓN 1 / GUARNICIÓN 2, TOTAL COMIDAS y conteo
+  de platillos y guarniciones. Código: `services/comedor.pdf_comedor` (reportlab).
 - **Rondín del comedor:** asignación por día, recordatorio y aviso. **No se puede asignar** a quien ese día
   descansa, está de vacaciones (planeación, días libres o solicitud aprobada), tiene permiso, incapacidad,
   festivo o suspensión: en la lista aparece en gris con el motivo y, si se intenta, se rechaza ese día con un mensaje
@@ -415,6 +418,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.7.0** | 15-dic-2026 | Comedor: el pedido del día se descarga en PDF (solo quienes pidieron) en lugar del Excel para el comedor. |
 | **2.6.4** | 15-dic-2026 | Asistencia del mes: la fila de encabezado (Nick, Nombre, días) queda fija al desplazar hacia abajo. |
 | **2.6.3** | 15-dic-2026 | Puntos se oculta a los agentes en Mi desempeño (opción en Configuración, apagada por ahora). |
 | **2.6.2** | 15-dic-2026 | Puntos de venta: cabinas, AD y etapa 4 también aceptan decimales; la plantilla se importa aunque no sean enteros. |

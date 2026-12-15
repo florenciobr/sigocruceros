@@ -373,3 +373,78 @@ def mis_pedidos(empleado: Empleado, desde: date, hasta: date):
     )
     total = sum((p.precio for p in pedidos), start=Decimal("0"))
     return pedidos, total
+
+
+def pdf_comedor(rep: ReporteComedor) -> bytes:
+    """Pedido para el comedor en PDF: una hoja carta por día, solo quienes pidieron comida."""
+    import io
+
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    from django.utils.html import escape
+
+    azul, gris, nombre_fill, linea = (colors.HexColor(c) for c in ("#201D48", "#D9D9D9", "#E0EBED", "#8EA9C1"))
+    base = ParagraphStyle("b", fontName="Helvetica", fontSize=9, leading=11)
+    centro = ParagraphStyle("c", parent=base, alignment=TA_CENTER)
+    nombre = ParagraphStyle("n", parent=base, fontName="Helvetica-Bold")
+    blanco = ParagraphStyle("w", parent=centro, fontName="Helvetica-Bold", textColor=colors.white, fontSize=11, leading=13)
+    blanco_chico = ParagraphStyle("w2", parent=blanco, fontSize=8, leading=10)
+    enc = ParagraphStyle("h", parent=centro, fontName="Helvetica-Bold", fontSize=8, leading=10)
+    italica = ParagraphStyle("i", parent=base, fontName="Helvetica-Oblique")
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=0.6 * inch, rightMargin=0.6 * inch,
+                            topMargin=0.6 * inch, bottomMargin=0.6 * inch,
+                            title=f"Comidas {fecha_corta(rep.desde)}", author="SIGO Laboral")
+    ancho = letter[0] - 1.2 * inch
+    cols = [1.55 * inch, ancho - 1.55 * inch - 2.5 * inch, 1.25 * inch, 1.25 * inch]
+    historia = []
+    dias = [d for d in rep.dias if rep.conteos[d]["total"]] or rep.dias[:1]
+    if not dias:
+        historia.append(Paragraph("Sin pedidos de comida en el periodo.", base))
+    for n_dia, d in enumerate(dias):
+        if n_dia:
+            historia.append(PageBreak())
+        filas = [
+            [Paragraph(DIAS_ES[d.weekday()], blanco), "", "", ""],
+            [Paragraph(fecha_corta(d), blanco_chico), "", "", ""],
+            [Paragraph(t, enc) for t in ("NOMBRE", "PLATO", "GUARNICIÓN 1", "GUARNICIÓN 2")],
+        ]
+        for etiqueta, emp, por_dia in rep.filas:
+            p = por_dia.get(d)
+            if not p:
+                continue
+            filas.append([Paragraph(escape(etiqueta), nombre)]
+                         + [Paragraph(escape(v or ""), centro) for v in (p.platillo, p.guarnicion1, p.guarnicion2)])
+        t = Table(filas, colWidths=cols, repeatRows=3)
+        estilo = [
+            ("SPAN", (0, 0), (-1, 0)), ("SPAN", (0, 1), (-1, 1)),
+            ("BACKGROUND", (0, 0), (-1, 1), azul),
+            ("TOPPADDING", (0, 0), (-1, 1), 2), ("BOTTOMPADDING", (0, 0), (-1, 1), 2),
+            ("BACKGROUND", (0, 2), (-1, 2), gris),
+            ("GRID", (0, 2), (-1, -1), 0.5, linea),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 3), (-1, -1), 7), ("BOTTOMPADDING", (0, 3), (-1, -1), 7),
+        ]
+        if len(filas) > 3:
+            estilo.append(("BACKGROUND", (0, 3), (0, -1), nombre_fill))
+        t.setStyle(TableStyle(estilo))
+        historia += [t, Spacer(1, 12)]
+        c = rep.conteos[d]
+        platos = [Paragraph(escape(f"{k}: {v}"), base) for k, v in c["platillos"].items()]
+        guarn = [Paragraph(escape(f"{k}: {v}"), base) for k, v in c["guarniciones"].items()]
+        resumen = [[Paragraph("<b>TOTAL COMIDAS</b>", base), Paragraph(f"<b>{c['total']}</b>", base), ""]]
+        for i in range(max(len(platos), len(guarn), 1)):
+            resumen.append([Paragraph("Platillos / guarniciones", italica) if i == 0 else "",
+                            platos[i] if i < len(platos) else "", guarn[i] if i < len(guarn) else ""])
+        r = Table(resumen, colWidths=[1.55 * inch, cols[1] + 0.25 * inch, ancho - cols[1] - 1.8 * inch])
+        r.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (0, -1), 0),
+                               ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
+        historia.append(r)
+    doc.build(historia)
+    return buf.getvalue()

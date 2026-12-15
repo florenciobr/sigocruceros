@@ -15,7 +15,7 @@
   <div class="campo"><label>Hasta</label><input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></div>
   {% else %}<div class="campo"><label>Fecha</label><input type="date" name="fecha" value="{{ ref|date:'Y-m-d' }}" onchange="this.form.submit()"></div>{% endif %}
   {% if ant %}<a class="btn sec" href="?tipo={{ tipo }}&fecha={{ ant|date:'Y-m-d' }}">← Anterior</a><a class="btn sec" href="?tipo={{ tipo }}&fecha={{ sig|date:'Y-m-d' }}">Siguiente →</a>{% endif %}
-  <a class="btn" href="?{{ query }}&excel=1">Descargar Excel</a>
+  <a class="btn" href="?{{ query }}&pdf=1">Descargar PDF</a><a class="btn sec" href="?{{ query }}&excel=1">Descargar Excel</a>
 </form>
 <p class="sub">{% if desde == hasta %}{{ desde|dia }} {{ desde|date:"d/m/Y" }}{% else %}Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% endif %} · <b>{{ total }}</b> comida{{ total|pluralize }}</p>
 

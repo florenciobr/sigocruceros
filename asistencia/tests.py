@@ -765,6 +765,10 @@ class ComedorTests(Base):
             r = self.client.get(reverse("reporte_comedor") + f"?tipo={tipo}&fecha=2026-11-30")
             self.assertEqual(r.status_code, 200, tipo)
         self.assertContains(self.client.get(reverse("reporte_comedor") + "?tipo=dia&fecha=2026-11-30"), "Tostadas")
+        r = self.client.get(reverse("reporte_comedor") + "?tipo=dia&fecha=2026-11-30&pdf=1")
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn("comidas_2026-11-30.pdf", r["Content-Disposition"])
         r = self.client.get(reverse("comedor_nomina") + "?desde=2026-11-16&hasta=2026-11-30&excel=1")
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
