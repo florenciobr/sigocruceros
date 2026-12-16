@@ -85,3 +85,14 @@ def instalar(request):
     from django.shortcuts import render
 
     return render(request, "asistencia/instalar.html")
+
+
+def error_csrf(request, reason=""):
+    """Página amable para el 403 de CSRF (token viejo): no se guardó nada; volver y recargar."""
+    from django.shortcuts import render
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    volver = request.META.get("HTTP_REFERER") or "/"
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        volver = "/"
+    return render(request, "asistencia/error_csrf.html", {"volver": volver}, status=403)

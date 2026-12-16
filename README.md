@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.8.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.8.2** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -427,6 +427,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.8.2** | 16-dic-2026 | Sin «403 CSRF» por páginas viejas: `csrf.js` pone el token vigente al enviar y recarga las copias de «atrás»; si aun así falla, página amable «La página estaba desactualizada». |
 | **2.8.1** | 16-dic-2026 | Cambio de turno: si una de las dos personas llega tarde, las dos tienen retardo. |
 | **2.8.0** | 16-dic-2026 | Operación → Gastos: fondo por periodo, gastos con comprobante, informe de gastos (PDF/Excel) e informe de comprobantes. |
 | **2.7.0** | 15-dic-2026 | Comedor: el pedido del día se descarga en PDF (solo quienes pidieron) en lugar del Excel para el comedor. |

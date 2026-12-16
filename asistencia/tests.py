@@ -3741,3 +3741,17 @@ class GastosTests(Base):
         self.assertEqual(PeriodoGasto.objects.count(), 1)
         self.client.force_login(self.u)
         self.assertRedirects(self.client.get(reverse("gastos")), reverse("inicio"), fetch_redirect_response=False)
+
+
+class ErrorCsrfTests(Base):
+    def test_pagina_amable_y_script(self):
+        from django.test import Client
+
+        c = Client(enforce_csrf_checks=True)
+        r = c.post(reverse("login"), {"username": "x", "password": "y"}, HTTP_REFERER="http://testserver/entrar/")
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, "La página estaba desactualizada", status_code=403)
+        self.assertContains(r, 'href="http://testserver/entrar/"', status_code=403)
+        r = c.post(reverse("login"), {}, HTTP_REFERER="https://otro-sitio.com/")
+        self.assertContains(r, 'href="/"', status_code=403)
+        self.assertContains(self.client.get(reverse("login")), "asistencia/csrf.js")

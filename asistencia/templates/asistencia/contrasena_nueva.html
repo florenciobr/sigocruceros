@@ -1,6 +1,7 @@
 {% load static %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contraseña nueva · {{ sistema.marca }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</title>
+<script src="{% static 'asistencia/csrf.js' %}"></script>
 <link rel="stylesheet" href="{% static 'asistencia/app.css' %}">{% if tema_css %}<style>{{ tema_css|safe }}</style>{% endif %}
 <link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
 <link rel="icon" type="image/png" sizes="64x64" href="{% static 'asistencia/favicon.png' %}">
