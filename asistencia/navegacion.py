@@ -31,6 +31,7 @@ ICONOS = {
     "bano": '<circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/>',
     "incidencias": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v3M12 18h.01"/>',
     "bonos": '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+    "gastos": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/>',
     "salidas": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     "comedor": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
     "rondin": '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
@@ -44,6 +45,7 @@ ICONOS = {
 
 COMEDOR = {"pedidos_dia", "menu_semanal", "pedidos_semana", "reporte_comedor"}
 PUNTOS = {"puntos_equipo", "cierre_diario", "importar_puntos"}
+GASTOS = {"gastos"}
 ASISTENCIA = {"asistencia_mensual", "reporte_detalle", "historial_empleado"}
 REPORTES = ASISTENCIA | {"reporte_tiempos", "reporte_bonos", "comedor_nomina", "reporte_incidencias", "pausas"}
 EMPLEADOS = {"expediente", "empleados_historial", "empleados_historial_revisar", "empleado_nuevo", "empleado_editar", "empleado_dia", "plantilla_empleados", "empleados_cargar",
@@ -155,6 +157,7 @@ def construir(request, emp, es_contabilidad, pendientes):
                 _item("Puntos de venta", "puntos_equipo", "puntos", PUNTOS, sub="Captura, importar Excel y cierre del día"),
                 _item("Comedor", "pedidos_dia", "comedor", COMEDOR, sub="Menú, pedidos y nómina del comedor"),
                 _item("Rondín del comedor", "rondin_semana", "rondin", sub="Quién lo hace cada día"),
+                _item("Gastos", "gastos", "gastos", GASTOS, sub="Fondo del mes, gastos y comprobantes"),
             ]},
             {"titulo": "Personal", "items": [
                 _item("Empleados", "empleados", "empleados", EMPLEADOS, sub="Altas, bajas y accesos"),

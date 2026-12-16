@@ -913,3 +913,13 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .pendientes-registro ul { margin: 0 0 .5rem; padding-left: 1.1rem; }
 .pendientes-registro li { margin: .2rem 0; }
 .pendientes-registro p { margin: 0; }
+
+/* Operación → Gastos */
+.gasto-barra { height: 8px; background: var(--linea); border-radius: 99px; overflow: hidden; margin: 6px 0 18px; }
+.gasto-barra i { display: block; height: 100%; background: var(--electric); border-radius: 99px; }
+.gastos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.form-gasto .campo { margin-bottom: 10px; }
+.form-gasto .campo input, .form-gasto .campo select { width: 100%; box-sizing: border-box; }
+.form-gasto .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-gasto .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.gasto-mini { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--linea); display: block; }

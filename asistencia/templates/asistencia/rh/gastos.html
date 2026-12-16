@@ -1,0 +1,101 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Gastos{% endblock %}
+{% block contenido %}
+<div class="cabecera-seccion" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1 style="margin:0">Gastos · {{ periodo.nombre }}</h1>
+  <form method="get" class="filtros" style="margin:0">
+    <div class="campo"><label>Periodo</label>
+      <select name="periodo" onchange="this.form.submit()">{% for p in periodos %}<option value="{{ p.pk }}"{% if p.pk == periodo.pk %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+  </form>
+</div>
+<p class="sub">Del {{ periodo.desde|date:"d/m/Y" }} al {{ periodo.hasta|date:"d/m/Y" }}</p>
+
+<div class="kpis">
+  <div class="kpi"><b>${{ periodo.asignado|floatformat:"2g" }}</b><span>asignado</span></div>
+  <div class="kpi"><b>${{ total|floatformat:"2g" }}</b><span>gastado ({{ pct }}%)</span></div>
+  <div class="kpi"><b{% if saldo < 0 %} style="color:#B42318"{% endif %}>${{ saldo|floatformat:"2g" }}</b><span>saldo</span></div>
+</div>
+<div class="gasto-barra" aria-hidden="true"><i style="width:{{ pct }}%"></i></div>
+
+<div class="gastos-grid">
+<section class="card">
+  <h2 style="margin-top:0">{% if editar %}Editar gasto{% else %}Registrar gasto{% endif %}</h2>
+  <form method="post" action="{% url 'gasto_guardar' %}" enctype="multipart/form-data" class="form-gasto">{% csrf_token %}
+    {% if editar %}<input type="hidden" name="pk" value="{{ editar.pk }}">{% endif %}
+    <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+    <div class="campo"><label for="g-concepto">Concepto</label>
+      <input id="g-concepto" type="text" name="concepto" required maxlength="150" list="conceptos" value="{{ editar.concepto|default:'' }}" placeholder="Ej. Garrafones de agua"></div>
+    <datalist id="conceptos">{% regroup gastos|dictsort:"concepto" by concepto as cs %}{% for c in cs %}<option value="{{ c.grouper }}">{% endfor %}</datalist>
+    <div class="fila-2">
+      <div class="campo"><label for="g-fecha">Fecha del gasto</label>
+        <input id="g-fecha" type="date" name="fecha" required value="{% if editar %}{{ editar.fecha|date:'Y-m-d' }}{% else %}{{ hoy|date:'Y-m-d' }}{% endif %}" max="{{ hoy|date:'Y-m-d' }}"></div>
+      <div class="campo"><label for="g-monto">Monto</label>
+        <input id="g-monto" type="text" name="monto" required inputmode="decimal" placeholder="0.00" value="{% if editar %}{{ editar.monto }}{% endif %}"></div>
+    </div>
+    <div class="campo"><label for="g-comp">Comprobante <span class="muted small">(foto o PDF, opcional)</span></label>
+      <input id="g-comp" type="file" name="comprobante" accept="image/*,application/pdf">
+      {% if editar.comprobante %}<label class="small" style="font-weight:400;margin-top:6px"><input type="checkbox" name="quitar_comprobante" value="1"> Quitar el comprobante actual</label>{% endif %}
+    </div>
+    <div class="acciones">
+      <button class="btn">{% if editar %}Guardar cambios{% else %}Guardar gasto{% endif %}</button>
+      {% if editar %}<a class="btn sec" href="?periodo={{ periodo.pk }}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">Informes</h2>
+  <p class="muted small" style="margin-top:0">Por omisión, las fechas del periodo; puedes elegir otras.</p>
+  <form method="get" action="{% url 'gastos_informe' %}" class="form-gasto">
+    <div class="fila-2">
+      <div class="campo"><label>Desde</label><input type="date" name="desde" value="{{ periodo.desde|date:'Y-m-d' }}"></div>
+      <div class="campo"><label>Hasta</label><input type="date" name="hasta" value="{{ periodo.hasta|date:'Y-m-d' }}"></div>
+    </div>
+    <div class="acciones">
+      <button class="btn" name="tipo" value="tabla">Informe de gastos (PDF)</button>
+      <button class="btn sec" name="formato" value="excel">Informe (Excel)</button>
+      <button class="btn sec" name="tipo" value="comprobantes">Comprobantes (PDF)</button>
+    </div>
+  </form>
+  <details style="margin-top:14px"><summary><b>Monto y fechas del periodo</b></summary>
+    <form method="post" action="{% url 'periodo_guardar' %}" class="form-gasto" style="margin-top:10px">{% csrf_token %}
+      <input type="hidden" name="pk" value="{{ periodo.pk }}">
+      <div class="campo"><label>Nombre</label><input type="text" name="nombre" value="{{ periodo.nombre }}" maxlength="80"></div>
+      <div class="fila-2">
+        <div class="campo"><label>Desde</label><input type="date" name="desde" required value="{{ periodo.desde|date:'Y-m-d' }}"></div>
+        <div class="campo"><label>Hasta</label><input type="date" name="hasta" required value="{{ periodo.hasta|date:'Y-m-d' }}"></div>
+      </div>
+      <div class="campo"><label>Monto asignado</label><input type="text" name="asignado" inputmode="decimal" required value="{{ periodo.asignado }}"></div>
+      <button class="btn sec">Guardar periodo</button>
+    </form>
+  </details>
+  <details style="margin-top:10px"><summary><b>Nuevo periodo</b></summary>
+    <form method="post" action="{% url 'periodo_guardar' %}" class="form-gasto" style="margin-top:10px">{% csrf_token %}
+      <div class="campo"><label>Nombre</label><input type="text" name="nombre" value="{{ nuevo.nombre }}" maxlength="80"></div>
+      <div class="fila-2">
+        <div class="campo"><label>Desde</label><input type="date" name="desde" required value="{{ nuevo.desde|date:'Y-m-d' }}"></div>
+        <div class="campo"><label>Hasta</label><input type="date" name="hasta" required value="{{ nuevo.hasta|date:'Y-m-d' }}"></div>
+      </div>
+      <div class="campo"><label>Monto asignado</label><input type="text" name="asignado" inputmode="decimal" required value="{{ nuevo.asignado }}"></div>
+      <button class="btn sec">Crear periodo</button>
+    </form>
+  </details>
+</section>
+</div>
+
+<h2>Gastos del periodo</h2>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th>Comprobante</th><th></th></tr></thead>
+<tbody>{% for g in gastos %}<tr>
+  <td>{{ g.fecha|date:"D d/m/Y" }}</td>
+  <td>{{ g.concepto }}</td>
+  <td class="num"><b>${{ g.monto|floatformat:"2g" }}</b></td>
+  <td>{% if g.comprobante %}<a href="{% url 'gasto_comprobante' g.pk %}" target="_blank" rel="noopener">{% if g.comprobante_tipo == "application/pdf" %}Ver PDF{% else %}<img class="gasto-mini" src="{% url 'gasto_comprobante' g.pk %}" alt="Comprobante de {{ g.concepto }}" loading="lazy">{% endif %}</a>{% else %}<span class="muted small">Sin comprobante</span>{% endif %}</td>
+  <td class="acciones-fila" style="white-space:nowrap">
+    <a class="btn sec chico" href="?periodo={{ periodo.pk }}&editar={{ g.pk }}">Editar</a>
+    <form method="post" action="{% url 'gasto_borrar' g.pk %}" style="display:inline" onsubmit="return confirm('¿Borrar este gasto?')">{% csrf_token %}<button class="btn sec chico">Borrar</button></form>
+  </td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">Sin gastos registrados en este periodo.</td></tr>{% endfor %}</tbody>
+{% if gastos %}<tfoot><tr><td colspan="2"><b>Total</b></td><td class="num"><b>${{ total|floatformat:"2g" }}</b></td><td colspan="2"></td></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

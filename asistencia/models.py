@@ -1107,3 +1107,37 @@ class VentanaDescanso(models.Model):
         if festivo or fecha.weekday() == 6:
             return VentanaDescanso.DOM
         return VentanaDescanso.SAB if fecha.weekday() == 5 else VentanaDescanso.LV
+
+
+class PeriodoGasto(models.Model):
+    """Fondo para gastos (por lo general mensual): cuánto se asigna y para qué fechas."""
+
+    nombre = models.CharField(max_length=80)
+    desde = models.DateField()
+    hasta = models.DateField()
+    asignado = models.DecimalField("monto asignado", max_digits=10, decimal_places=2, default=4000)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-desde"]
+
+    def __str__(self):
+        return self.nombre
+
+
+class Gasto(models.Model):
+    fecha = models.DateField(db_index=True)
+    concepto = models.CharField(max_length=150)
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    comprobante = models.BinaryField(null=True, blank=True, editable=False)
+    comprobante_tipo = models.CharField(max_length=40, blank=True)  # image/jpeg o application/pdf
+    comprobante_nombre = models.CharField(max_length=150, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+")
+
+    class Meta:
+        ordering = ["fecha", "creado"]
+
+    def __str__(self):
+        return f"{self.fecha:%d/%m/%Y} {self.concepto} ${self.monto}"

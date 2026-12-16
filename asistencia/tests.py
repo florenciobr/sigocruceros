@@ -3643,3 +3643,69 @@ class RegistrosPendientesTests(Base):
         self._importacion(LUNES)
         r = registros_pendientes(self.ana, LUNES + timedelta(days=1))
         self.assertTrue(r and r[0].es_falta and r[0].falta == "entrada y salida")
+
+
+class GastosTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser("adm-gastos@cruceros.com", "adm-gastos@cruceros.com", "x")
+        self.client.force_login(self.admin)
+
+    def _png(self):
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (800, 1200), "white").save(buf, "PNG")
+        buf.seek(0)
+        buf.name = "ticket.png"
+        return buf
+
+    def test_periodo_gastos_saldo_e_informes(self):
+        from decimal import Decimal
+
+        from .models import Gasto, PeriodoGasto
+
+        r = self.client.get(reverse("gastos"))
+        self.assertEqual(r.status_code, 200)
+        p = PeriodoGasto.objects.get()
+        self.assertEqual(p.asignado, Decimal("4000"))
+        self.client.post(reverse("periodo_guardar"), {"pk": p.pk, "nombre": "Noviembre 2026", "desde": "2026-11-01",
+                                                      "hasta": "2026-11-30", "asignado": "4,000.00"})
+        p.refresh_from_db()
+        self.assertEqual((p.desde, p.asignado), (date(2026, 11, 1), Decimal("4000.00")))
+        self.client.post(reverse("gasto_guardar"), {"concepto": "Garrafones de agua", "fecha": "2026-11-18",
+                                                    "monto": "405", "comprobante": self._png()})
+        self.client.post(reverse("gasto_guardar"), {"concepto": "garrafones de agua", "fecha": "2026-11-25",
+                                                    "monto": "495.00"})
+        g = Gasto.objects.get(fecha=date(2026, 11, 18))
+        self.assertEqual(g.comprobante_tipo, "image/jpeg")
+        r = self.client.get(reverse("gastos") + f"?periodo={p.pk}")
+        self.assertContains(r, "3,100.00")  # saldo
+        self.assertEqual(self.client.get(reverse("gasto_comprobante", args=[g.pk]))["Content-Type"], "image/jpeg")
+        inf = __import__("asistencia.services.gastos", fromlist=["x"]).informe(p.desde, p.hasta)
+        self.assertEqual((inf.inicio, inf.gastado, inf.saldo), (Decimal("4000.00"), Decimal("900.00"), Decimal("3100.00")))
+        self.assertEqual(inf.titulo, "NOVIEMBRE 2026")
+        semana = [s for s in inf.semanas if s.total][0]
+        self.assertEqual(len(semana.filas), 1)
+        q = "?desde=2026-11-01&hasta=2026-11-30"
+        for extra, ct in (("", "application/pdf"), ("&tipo=comprobantes", "application/pdf"),
+                          ("&formato=excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")):
+            r = self.client.get(reverse("gastos_informe") + q + extra)
+            self.assertEqual(r["Content-Type"], ct, extra)
+        # editar y borrar
+        self.client.post(reverse("gasto_guardar"), {"pk": g.pk, "concepto": "Agua", "fecha": "2026-11-17", "monto": "400"})
+        g.refresh_from_db()
+        self.assertEqual((g.concepto, g.fecha, g.monto), ("Agua", date(2026, 11, 17), Decimal("400.00")))
+        self.assertTrue(g.comprobante)  # se conserva si no se sube otro
+        self.client.post(reverse("gasto_borrar", args=[g.pk]))
+        self.assertFalse(Gasto.objects.filter(pk=g.pk).exists())
+
+    def test_periodos_no_se_cruzan_y_solo_rh(self):
+        from .models import PeriodoGasto
+
+        PeriodoGasto.objects.create(nombre="Dic", desde=date(2026, 12, 1), hasta=date(2026, 12, 31))
+        self.client.post(reverse("periodo_guardar"), {"nombre": "X", "desde": "2026-12-15", "hasta": "2027-01-15",
+                                                      "asignado": "100"})
+        self.assertEqual(PeriodoGasto.objects.count(), 1)
+        self.client.force_login(self.u)
+        self.assertRedirects(self.client.get(reverse("gastos")), reverse("inicio"), fetch_redirect_response=False)

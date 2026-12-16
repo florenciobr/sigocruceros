@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.7.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.8.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -166,6 +166,12 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   puntos) aceptan decimales, p. ej. 0.5, en la captura y en la importación del Excel; BK y Reports/AD del cierre también.
   **Temporalmente deshabilitado para agentes:** «Puntos» no aparece en Mi desempeño mientras esté apagada la opción
   «los agentes ven Puntos en Mi desempeño» (Mi negocio → Configuración). Supervisoras y admins siguen igual.
+- **Gastos** (Operación → Gastos, solo RH/admin): fondo por periodo (por omisión el mes, $4,000 o el monto del
+  periodo anterior; se crea solo al entrar y se puede editar o crear otro sin cruzar fechas). KPIs asignado / gastado /
+  saldo. Cada gasto: concepto, fecha (hoy por omisión, editable), monto y comprobante opcional (foto → JPEG de 1600 px
+  guardado en la base, o PDF). Informes por periodo o fechas libres: **Informe de gastos** (PDF o Excel, como la hoja
+  «INFORME DE GASTOS»: Inicio/Saldo/Gastos y una tabla por semana lunes–sábado con conceptos, total por día y por semana)
+  y **Comprobantes** (PDF con concepto, fecha, monto e imagen). Código: `services/gastos.py`, `views_gastos.py`.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -418,6 +424,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.8.0** | 16-dic-2026 | Operación → Gastos: fondo por periodo, gastos con comprobante, informe de gastos (PDF/Excel) e informe de comprobantes. |
 | **2.7.0** | 15-dic-2026 | Comedor: el pedido del día se descarga en PDF (solo quienes pidieron) en lugar del Excel para el comedor. |
 | **2.6.4** | 15-dic-2026 | Asistencia del mes: la fila de encabezado (Nick, Nombre, días) queda fija al desplazar hacia abajo. |
 | **2.6.3** | 15-dic-2026 | Puntos se oculta a los agentes en Mi desempeño (opción en Configuración, apagada por ahora). |
