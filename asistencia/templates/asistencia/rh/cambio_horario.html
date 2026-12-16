@@ -2,7 +2,7 @@
 {% block titulo %}Cambio de horario{% endblock %}
 {% block contenido %}
 <div class="acciones" style="justify-content:space-between"><div><h1>Cambio de horario · {{ fecha|date:"d/m/Y" }}</h1>
-<p class="sub">Una persona cambia de horario ese día, o dos personas se lo intercambian. Con el nuevo horario se calculan retardo, descansos, comida y salida, y se ve en Hoy, en su Jornada y en el Planning.</p></div>
+<p class="sub">Una persona cambia de horario ese día, o dos personas se lo intercambian. Con el nuevo horario se calculan retardo, descansos, comida y salida, y se ve en Hoy, en su Jornada y en el Planning. Si dos personas intercambian turno y una llega tarde, <b>las dos tienen retardo</b> ese día.</p></div>
 <div class="acciones"><a class="btn sec chico" href="{% url 'tablero' %}?fecha={{ fecha|date:'Y-m-d' }}">← Volver a Hoy</a></div></div>
 
 <form method="post" class="card">{% csrf_token %}<input type="hidden" name="modo" value="solo">

@@ -11,7 +11,7 @@
     {% else %}<span class="tag ambar">Sin horario asignado</span>{% endif %}
   </div>
   <div style="margin-top:.5rem"><span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
-    {% if j.retardo %}<span class="tag rojo">Retardo de {{ j.minutos_tarde }} min</span>{% endif %}</div>
+    {% if j.retardo %}<span class="tag rojo">{% if j.retardo_de %}Retardo compartido: cambiaste turno con {{ j.retardo_de.nombre }}, que llegó {{ j.minutos_tarde }} min tarde{% else %}Retardo de {{ j.minutos_tarde }} min{% endif %}</span>{% endif %}</div>
 </div>
 
 {% if pendientes %}

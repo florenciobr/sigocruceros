@@ -11,7 +11,7 @@
   {% if j.dia_libre %}<span class="tag gris">{{ j.dia_libre.get_tipo_display }}</span>{% elif j.horario %}Horario: <b>{{ j.horario }}</b> · comida {{ j.horario.comida_inicio|time:"H:i" }}{% endif %}
   <span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
   <ul class="linea-tiempo" style="margin-top:.6rem">
-    <li><span>Entrada</span><span class="t">{{ j.entrada|hm|default:"—" }}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">retardo {{ j.minutos_tarde }} min</span>{% endif %}</span></li>
+    <li><span>Entrada</span><span class="t">{{ j.entrada|hm|default:"—" }}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">retardo {{ j.minutos_tarde }} min{% if j.retardo_de %} · compartido con {{ j.retardo_de.nombre }}{% endif %}</span>{% endif %}</span></li>
     <li><span>Salida</span><span class="t">{{ j.salida|hm|default:"—" }}</span></li>
     <li><span>Tiempo neto (sin pausas)</span><span class="t">{{ j.minutos_trabajados|duracion|default:"—" }}</span></li>
   </ul>

@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.8.0** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **2.8.1** — lanzamiento para la quincena del 15 de diciembre de 2026 |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -98,6 +98,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 - **Planning mensual:** se importa del Excel de RH (una hoja por mes). Códigos de turno, descanso (D), VAC,
   AUS, OH, incapacidad, permisos. Las bajas no aparecen. Cabe en pantalla sin barra vertical.
 - **Cambios de horario / enroques** con motivo y registro.
+  **Retardo compartido:** si dos personas intercambian turno y una llega tarde, las dos tienen retardo ese día (mismos
+  minutos y gravedad; en su Jornada dice «Retardo compartido…»). No aplica si quien lo recibiría no vino o tiene «A».
+  Código: `services/jornada._retardo_compartido`.
 - Sábados: horario especial y ventana de comida. Días libres: sábado por productividad, festivos, permisos.
 
 ### 2.3 Códigos de asistencia
@@ -424,6 +427,7 @@ cada prueba.
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **2.8.1** | 16-dic-2026 | Cambio de turno: si una de las dos personas llega tarde, las dos tienen retardo. |
 | **2.8.0** | 16-dic-2026 | Operación → Gastos: fondo por periodo, gastos con comprobante, informe de gastos (PDF/Excel) e informe de comprobantes. |
 | **2.7.0** | 15-dic-2026 | Comedor: el pedido del día se descarga en PDF (solo quienes pidieron) en lugar del Excel para el comedor. |
 | **2.6.4** | 15-dic-2026 | Asistencia del mes: la fila de encabezado (Nick, Nombre, días) queda fija al desplazar hacia abajo. |

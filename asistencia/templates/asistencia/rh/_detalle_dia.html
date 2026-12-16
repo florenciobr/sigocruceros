@@ -12,7 +12,7 @@
     {% if j.codigo_admin %}<div class="small muted">{% if j.asistencia_por_admin %}Asistencia puesta por el administrador{% else %}{{ j.codigo_admin.codigo }} puesto por el administrador{% endif %}{% if j.codigo_admin.actualizado_por %} ({{ j.codigo_admin.actualizado_por|usuario }}){% endif %}</div>{% endif %}
     {% for p in j.pausas.values %}{% if p.en_curso %}<div class="small {% if p.exceso_min %}exceso{% else %}muted{% endif %}">desde {{ p.inicio|hm }} · {{ p.duracion_min }} min</div>{% endif %}{% endfor %}</td>
   <td class="t">{% if j.dia_libre %}<span class="muted small">{{ j.dia_libre.get_tipo_display }}</span>{% elif j.horario %}{{ j.entrada_programada|hm }}–{{ j.salida_programada|hm }}{% endif %}</td>
-  <td class="t">{{ j.entrada|hm }}{% if j.tarde_justificado_min %} <span class="tag verde" title="Llegó {{ j.tarde_justificado_min }} min después de su horario; el administrador le puso A">A</span>{% endif %}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">+{{ j.minutos_tarde }} min</span>{% endif %}</td>
+  <td class="t">{{ j.entrada|hm }}{% if j.tarde_justificado_min %} <span class="tag verde" title="Llegó {{ j.tarde_justificado_min }} min después de su horario; el administrador le puso A">A</span>{% endif %}{% if j.retardo %} <span class="tag {% if j.retardo_grave %}rojo{% else %}ambar{% endif %}">+{{ j.minutos_tarde }} min{% if j.retardo_de %} · por cambio con {{ j.retardo_de.nombre }}{% endif %}</span>{% endif %}</td>
   {% include "asistencia/rh/_pausa_td.html" with p=j.desc1 %}
   {% include "asistencia/rh/_pausa_td.html" with p=j.comida %}
   {% include "asistencia/rh/_pausa_td.html" with p=j.desc2 %}

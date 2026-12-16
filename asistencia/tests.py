@@ -2040,6 +2040,38 @@ class CambioHorarioTests(Base):
         self.assertEqual(horario_de(self.ana, LUNES), self.h9)
         self.assertEqual(horario_de(self.beto, LUNES), self.h11)
 
+    def test_retardo_compartido_en_cambio_de_turno(self):
+        from .models import CodigoDia
+        from .services import cambios
+        from .services.jornada import jornada_hoy, jornadas
+
+        cambios.intercambiar(LUNES, self.ana, self.beto)  # Ana entra a las 11, Beto a las 9
+        self.marca(self.ana, aw(LUNES, 10, 55), Marcaje.ENTRADA, Marcaje.WEB)  # Ana llega bien
+        self.marca(self.beto, aw(LUNES, 9, 30), Marcaje.ENTRADA, Marcaje.WEB)  # Beto llega 30 min tarde
+        b = jornada_hoy(self.beto, aw(LUNES, 12, 0))
+        a = jornada_hoy(self.ana, aw(LUNES, 12, 0))
+        self.assertTrue(b.retardo)
+        self.assertIsNone(b.retardo_de)
+        self.assertTrue(a.retardo)
+        self.assertEqual((a.retardo_de, a.minutos_tarde), (self.beto, b.minutos_tarde))
+        self.assertTrue(any("compartido" in i for i in a.incidencias))
+        # juntos en el mismo cálculo da lo mismo
+        js = {j.empleado.id: j for j in jornadas([self.ana, self.beto], LUNES, LUNES, aw(LUNES, 12, 0))}
+        self.assertTrue(js[self.ana.id].retardo and js[self.beto.id].retardo)
+        # Con «A» del administrador a Ana, ella queda sin retardo
+        CodigoDia.objects.create(empleado=self.ana, fecha=LUNES, codigo="A")
+        self.assertFalse(jornada_hoy(self.ana, aw(LUNES, 12, 0)).retardo)
+
+    def test_sin_retardo_de_nadie_no_se_comparte(self):
+        from .services import cambios
+        from .services.jornada import jornada_hoy
+
+        cambios.intercambiar(LUNES, self.ana, self.beto)
+        self.marca(self.ana, aw(LUNES, 11, 0), Marcaje.ENTRADA, Marcaje.WEB)
+        self.marca(self.beto, aw(LUNES, 9, 0), Marcaje.ENTRADA, Marcaje.WEB)
+        self.assertFalse(jornada_hoy(self.ana, aw(LUNES, 12, 0)).retardo)
+        self.assertFalse(jornada_hoy(self.beto, aw(LUNES, 12, 0)).retardo)
+
     def test_vista(self):
         from django.contrib.auth.models import User
 

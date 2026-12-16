@@ -72,9 +72,15 @@ def _avisos_hoy(request, js, emps, hoy, ahora):
                    "url": "#detalle"})
     for j in (tarde if len(tarde) <= 3 else []):
         if j.retardo:
-            av.append({"color": "ambar", "ico": "!", "titulo": f"{j.empleado.nombre} llegó {j.minutos_tarde} min tarde",
-                       "txt": f"Entró a las {timezone.localtime(j.entrada):%H:%M}; su turno empieza a las "
-                              f"{timezone.localtime(j.entrada_programada):%H:%M}.",
+            if j.retardo_de:
+                titulo = f"{j.empleado.nombre}: retardo compartido con {j.retardo_de.nombre}"
+                txt = (f"Cambiaron turno y {j.retardo_de.nombre} llegó {j.minutos_tarde} min tarde; "
+                       f"por la regla del cambio, los dos tienen retardo.")
+            else:
+                titulo = f"{j.empleado.nombre} llegó {j.minutos_tarde} min tarde"
+                txt = (f"Entró a las {timezone.localtime(j.entrada):%H:%M}; su turno empieza a las "
+                       f"{timezone.localtime(j.entrada_programada):%H:%M}.")
+            av.append({"color": "ambar", "ico": "!", "titulo": titulo, "txt": txt,
                        "url": reverse("empleado_dia", args=[j.empleado.pk, hoy.isoformat()])})
     faltan = [j for j in js if j.laborable and not j.entrada and not j.asistencia_por_admin and not j.dia_libre
               and j.entrada_programada and ahora > j.entrada_programada + timedelta(minutes=15)]

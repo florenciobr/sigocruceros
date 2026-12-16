@@ -189,6 +189,7 @@ class Jornada:
     pendiente: bool = False  # hoy, todavía no marca entrada
     codigo_admin: object = None  # CodigoDia puesto a mano por el administrador (manda sobre lo calculado)
     cambio: object = None  # CambioHorario del día (intercambio con otra persona)
+    retardo_de: object = None  # Empleado cuyo retardo se comparte por el cambio de turno
     de_vacaciones: bool = False
     tarde_justificado_min: int = 0  # minutos tarde registrados pero cubiertos por una «A» del administrador
     dia_especial: bool = False  # sábado, domingo o festivo (entrada a hora fija)
@@ -480,14 +481,43 @@ def rango_fechas(desde: date, hasta: date):
 
 def jornadas(empleados, desde: date, hasta: date, ahora=None):
     """Lista de Jornada para cada empleado y día del rango."""
+    from ..models import CambioHorario
+
     empleados = list(empleados)
-    res = ResolutorHorarios(empleados, desde, hasta)
-    mpd = marcajes_por_dia(empleados, desde, hasta)
-    salida = []
-    for e in empleados:
+    ids = {e.id for e in empleados}
+    # Quienes cambiaron turno con alguno de ellos: se evalúan también para el retardo compartido
+    socios = set(CambioHorario.objects.filter(empleado_id__in=ids, fecha__gte=desde, fecha__lte=hasta,
+                                              con__isnull=False).values_list("con_id", flat=True)) - ids
+    todos = empleados + list(Empleado.objects.filter(id__in=socios))
+    res = ResolutorHorarios(todos, desde, hasta)
+    mpd = marcajes_por_dia(todos, desde, hasta)
+    por_clave = {}
+    for e in todos:
         for d in rango_fechas(desde, hasta):
-            salida.append(evaluar_jornada(e, d, mpd.get((e.id, d), []), res, ahora))
-    return salida
+            por_clave[(e.id, d)] = evaluar_jornada(e, d, mpd.get((e.id, d), []), res, ahora)
+    _retardo_compartido(por_clave)
+    return [por_clave[(e.id, d)] for e in empleados for d in rango_fechas(desde, hasta)]
+
+
+def _retardo_compartido(por_clave):
+    """Cambio de turno entre dos personas: si una llega tarde, las dos tienen retardo ese día.
+
+    Se comparte el retardo propio de la otra persona (no uno ya compartido), solo si esta sí vino, y no si el
+    administrador le puso «A» (asistencia normal) a quien lo recibiría.
+    """
+    propios = {k: (j.retardo, j.retardo_grave, j.minutos_tarde) for k, j in por_clave.items()}
+    for (emp_id, fecha), j in por_clave.items():
+        con_id = getattr(j.cambio, "con_id", None)
+        socio = por_clave.get((con_id, fecha)) if con_id else None
+        if socio is None or j.retardo or not j.entrada:
+            continue
+        ret, grave, minutos = propios[(con_id, fecha)]
+        if not ret or (j.codigo_admin and j.codigo_admin.codigo == "A"):
+            continue
+        j.retardo, j.retardo_grave, j.minutos_tarde = True, grave, minutos
+        j.retardo_de = socio.empleado
+        j.incidencias.append(
+            f"Retardo compartido: cambió turno con {socio.empleado.nombre}, que llegó {minutos} min tarde")
 
 
 def jornada_hoy(empleado: Empleado, ahora=None) -> Jornada:
