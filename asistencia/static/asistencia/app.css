@@ -952,17 +952,15 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 /* ---------- Hoy · línea del día (diseño de franjas suaves, con foto) ---------- */
 .linea-dia { padding: 0; overflow: hidden; border-radius: 16px; }
 .linea-dia .linea-cab { padding: .8rem 1.1rem .2rem; margin: 0; }
-.linea-dia .linea-eje { padding: .35rem 1.1rem .35rem; background: #F7F6F2; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.linea-dia .linea-eje { padding: .35rem 1.1rem .35rem; background: #fff; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
 .linea-dia .linea-horas { font-size: .72rem; font-weight: 600; color: #6B6F86; letter-spacing: .01em; }
-.linea-dia .linea-fila { padding: .45rem 1.1rem; border-top: 1px solid #EEF0F5; }
-.linea-dia .linea-fila:not(.linea-eje):hover { background: #FBFBFD; }
+.linea-dia .linea-fila { padding: .45rem 1.1rem; border-top: 1px solid #E3E6EE; }
 .linea-quien { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .linea-quien > div { min-width: 0; }
 .linea-quien b { color: var(--tinta); font-weight: 700; }
 .avatar { border-radius: 50%; object-fit: cover; flex: none; background: #E9EEF8; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #E3E6EF; }
 .avatar-xl { box-shadow: 0 0 0 3px #fff, 0 0 0 4px #D8DCE8; }
 .linea-barra { height: 34px; background: #fff; border-radius: 0; overflow: visible; }
-.linea-barra .bandas i { position: absolute; top: -12px; bottom: -12px; background: #F6F7FA; }
 .linea-barra .turno { top: 3px; bottom: 3px; border: 1.5px solid #B9C0CF; border-radius: 9px; background: transparent; }
 .linea-barra .seg { top: 4px; bottom: 4px; border-radius: 8px; border: 1px solid transparent; }
 .seg.trabajo, .ley-trabajo { background: #DCEFC4 !important; border-color: #8FC25B !important; }
@@ -970,7 +968,7 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .seg.tarde-grave, .ley-tarde-grave { background: #E5D5F6 !important; border-color: #9B6AD6 !important; }
 .seg.descanso, .ley-descanso { background: #D9ECFC !important; border-color: #7DBBEB !important; }
 .seg.comida, .ley-comida { background: #2F6FC2 !important; border-color: #1E56A0 !important; }
-.seg.pausa, .ley-pausa { background: #FAD3E7 !important; border-color: #E879B5 !important; }
+.seg.pausa, .ley-pausa { background: #D5D8DF !important; border-color: #9CA1AE !important; }
 .linea-ley i { border: 1px solid transparent; border-radius: 4px; height: 11px; width: 18px; }
 .ley-turno { border: 1.5px solid #B9C0CF !important; background: transparent; }
 .linea-barra .ahora { top: -9px; bottom: -9px; width: 0; border-left: 1.5px solid rgba(229, 72, 77, .55); background: none; }

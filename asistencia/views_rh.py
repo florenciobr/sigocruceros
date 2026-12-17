@@ -128,7 +128,7 @@ LINEA_DESDE, LINEA_HASTA = 7, 21
 
 def _linea_del_dia(js, ahora):
     """Barras por persona: turno (contorno), trabajo (verde), tarde (rojo; morado si es grave), descanso (azul claro),
-    comida (azul fuerte) y pausas (rosa)."""
+    comida (azul fuerte) y pausas (gris)."""
     filas = [j for j in js if j.entrada or j.entrada_programada]
     if not filas:
         return None
@@ -171,7 +171,7 @@ def _linea_del_dia(js, ahora):
              for h in range(ini_h, fin_h + 1)]
     en_rango = ahora and base <= ahora <= base + timedelta(minutes=total)
     return {"filas": res, "horas": horas, "ahora": pct(ahora) if en_rango else None,
-            "n_horas": fin_h - ini_h, "ancho_hora": round(60 / total * 100, 3),
+            "n_horas": fin_h - ini_h,
             "grave_min": Configuracion.get().retardo_grave_min}
 
 

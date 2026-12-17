@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.3.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.3.2** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -461,7 +461,8 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| **1.3.1** | 16-dic-2026 | Línea del día: turno con línea continua; trabajó verde, tarde rojo, tarde de más de 25 min morado, descanso azul claro, comida azul fuerte y pausa rosa. |
+| **1.3.2** | 16-dic-2026 | Línea del día: fondo blanco (sin franjas), con la línea de cada trabajador; pausa en gris. |
+| **1.3.1** | 16-dic-2026 | Línea del día: turno con línea continua; trabajó verde, tarde rojo, tarde de más de 25 min morado, descanso azul claro, comida azul fuerte y pausa rosa (gris desde 1.3.2). |
 | **1.3.0** | 16-dic-2026 | Hoy: nuevo diseño de la línea del día (franjas por hora, barras en tonos suaves, punto rojo en «ahora») con foto de cada trabajador. Foto del trabajador: la toma RH o la sube el trabajador en «Mi foto». |
 | **1.2.1** | 16-dic-2026 | Reporte de bonos: por defecto el mes actual (accesos: mes actual, mes anterior, quincena actual, quincena anterior, esta semana); arriba «Pierden bono(s)» y abajo «Conservan bono(s)», en el orden de siempre; el Excel sale igual. |
 | **1.2.0** | 16-dic-2026 | Gastos también en el menú de Dirección (Jorge). Mi negocio: paletas solo SIGO Laboral, Azul institucional y personalizada; íconos Clásicos, Geométricos y dos nuevos: Refinados (Lucide) y Distinguidos (Solar); sin representante legal ni registro patronal en los datos del negocio. |
