@@ -3888,7 +3888,7 @@ class ComedorMinimoTests(Base):
         self.assertEqual(com.cerrar_sin_minimo(despues), [])  # idempotente
 
     def test_con_minimo_se_respeta_y_fecha_desde(self):
-        from .models import Configuracion, Empleado, PedidoComida
+        from .models import Configuracion, PedidoComida
         from .services import comedor as com
 
         self._pedir(self.ana)
