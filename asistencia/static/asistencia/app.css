@@ -963,13 +963,16 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .avatar-xl { box-shadow: 0 0 0 3px #fff, 0 0 0 4px #D8DCE8; }
 .linea-barra { height: 34px; background: #fff; border-radius: 0; overflow: visible; }
 .linea-barra .bandas i { position: absolute; top: -12px; bottom: -12px; background: #F6F7FA; }
-.linea-barra .turno { top: 3px; bottom: 3px; border: 1.5px dashed #C9CEDA; border-radius: 9px; background: transparent; }
+.linea-barra .turno { top: 3px; bottom: 3px; border: 1.5px solid #B9C0CF; border-radius: 9px; background: transparent; }
 .linea-barra .seg { top: 4px; bottom: 4px; border-radius: 8px; border: 1px solid transparent; }
-.seg.trabajo, .ley-trabajo { background: #EEF6D6 !important; border-color: #C7DE92 !important; }
-.seg.tarde, .ley-tarde { background: #FDE6E7 !important; border-color: #F2B5BA !important; }
-.seg.pausa, .ley-pausa { background: #E2EDFB !important; border-color: #A9C6EE !important; }
+.seg.trabajo, .ley-trabajo { background: #DCEFC4 !important; border-color: #8FC25B !important; }
+.seg.tarde, .ley-tarde { background: #F8D2D4 !important; border-color: #E0636B !important; }
+.seg.tarde-grave, .ley-tarde-grave { background: #E5D5F6 !important; border-color: #9B6AD6 !important; }
+.seg.descanso, .ley-descanso { background: #D9ECFC !important; border-color: #7DBBEB !important; }
+.seg.comida, .ley-comida { background: #2F6FC2 !important; border-color: #1E56A0 !important; }
+.seg.pausa, .ley-pausa { background: #FAD3E7 !important; border-color: #E879B5 !important; }
 .linea-ley i { border: 1px solid transparent; border-radius: 4px; height: 11px; width: 18px; }
-.ley-turno { border: 1.5px dashed #C9CEDA !important; background: transparent; }
+.ley-turno { border: 1.5px solid #B9C0CF !important; background: transparent; }
 .linea-barra .ahora { top: -9px; bottom: -9px; width: 0; border-left: 1.5px solid rgba(229, 72, 77, .55); background: none; }
 .linea-barra .ahora b { position: absolute; left: -5px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 2px #fff; }
 @media (max-width: 760px) { .linea-dia .linea-fila { padding: .45rem .8rem; } .linea-dia .linea-eje { padding: .3rem .8rem; } }

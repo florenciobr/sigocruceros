@@ -3963,3 +3963,18 @@ class FotoEmpleadoTests(Base):
         self.client.force_login(self.u)
         r = self.client.post(reverse("mi_foto"), {"foto": SimpleUploadedFile("a.png", b"no soy imagen")}, follow=True)
         self.assertContains(r, "No se reconoce la imagen")
+
+
+class LineaDiaColoresTests(Base):
+    def test_clases_de_cada_tramo(self):
+        from .models import Marcaje
+        from .services.jornada import jornada_hoy
+        from .views_rh import _linea_del_dia
+
+        for h, m, t in ((9, 40, Marcaje.ENTRADA), (11, 0, Marcaje.DESC1_INI), (11, 15, Marcaje.DESC1_FIN),
+                        (14, 0, Marcaje.COMIDA_INI), (15, 0, Marcaje.COMIDA_FIN), (16, 0, Marcaje.BANO_INI),
+                        (16, 5, Marcaje.BANO_FIN)):
+            Marcaje.objects.create(empleado=self.ana, fecha_hora=aw(LUNES, h, m), tipo=t, origen=Marcaje.WEB)
+        j = jornada_hoy(self.ana, aw(LUNES, 17, 0))
+        clases = {s["clase"] for s in _linea_del_dia([j], aw(LUNES, 17, 0))["filas"][0]["segs"]}
+        self.assertEqual(clases, {"tarde-grave", "trabajo", "descanso", "comida", "pausa"})
