@@ -948,3 +948,37 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 
 /* Reporte de bonos: dos secciones */
 .bonos-sec { display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .6rem; }
+
+/* ---------- Hoy · línea del día (diseño de franjas suaves, con foto) ---------- */
+.linea-dia { padding: 0; overflow: hidden; border-radius: 16px; }
+.linea-dia .linea-cab { padding: .8rem 1.1rem .2rem; margin: 0; }
+.linea-dia .linea-eje { padding: .35rem 1.1rem .35rem; background: #F7F6F2; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.linea-dia .linea-horas { font-size: .72rem; font-weight: 600; color: #6B6F86; letter-spacing: .01em; }
+.linea-dia .linea-fila { padding: .45rem 1.1rem; border-top: 1px solid #EEF0F5; }
+.linea-dia .linea-fila:not(.linea-eje):hover { background: #FBFBFD; }
+.linea-quien { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.linea-quien > div { min-width: 0; }
+.linea-quien b { color: var(--tinta); font-weight: 700; }
+.avatar { border-radius: 50%; object-fit: cover; flex: none; background: #E9EEF8; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #E3E6EF; }
+.avatar-xl { box-shadow: 0 0 0 3px #fff, 0 0 0 4px #D8DCE8; }
+.linea-barra { height: 34px; background: #fff; border-radius: 0; overflow: visible; }
+.linea-barra .bandas i { position: absolute; top: -12px; bottom: -12px; background: #F6F7FA; }
+.linea-barra .turno { top: 3px; bottom: 3px; border: 1.5px dashed #C9CEDA; border-radius: 9px; background: transparent; }
+.linea-barra .seg { top: 4px; bottom: 4px; border-radius: 8px; border: 1px solid transparent; }
+.seg.trabajo, .ley-trabajo { background: #EEF6D6 !important; border-color: #C7DE92 !important; }
+.seg.tarde, .ley-tarde { background: #FDE6E7 !important; border-color: #F2B5BA !important; }
+.seg.pausa, .ley-pausa { background: #E2EDFB !important; border-color: #A9C6EE !important; }
+.linea-ley i { border: 1px solid transparent; border-radius: 4px; height: 11px; width: 18px; }
+.ley-turno { border: 1.5px dashed #C9CEDA !important; background: transparent; }
+.linea-barra .ahora { top: -9px; bottom: -9px; width: 0; border-left: 1.5px solid rgba(229, 72, 77, .55); background: none; }
+.linea-barra .ahora b { position: absolute; left: -5px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 760px) { .linea-dia .linea-fila { padding: .45rem .8rem; } .linea-dia .linea-eje { padding: .3rem .8rem; } }
+
+/* Foto del trabajador */
+.yo-linea { display: flex; align-items: center; gap: .6rem; }
+.yo-cab { display: flex; align-items: center; gap: .75rem; }
+.yo-foto { position: relative; display: inline-flex; flex: none; text-decoration: none; }
+.yo-foto-ed { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--electric); color: #fff; font-size: 11px; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.foto-caja { display: flex; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; }
+.foto-acciones { flex: 1; min-width: 220px; }
+.foto-cam video { width: 100%; max-width: 360px; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #111; margin: .6rem 0 .4rem; display: block; transform: scaleX(-1); }

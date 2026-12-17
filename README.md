@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.2.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.3.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -169,6 +169,11 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   puntos) aceptan decimales, p. ej. 0.5, en la captura y en la importación del Excel; BK y Reports/AD del cierre también.
   **Temporalmente deshabilitado para agentes:** «Puntos» no aparece en Mi desempeño mientras esté apagada la opción
   «los agentes ven Puntos en Mi desempeño» (Mi negocio → Configuración). Supervisoras y admins siguen igual.
+- **Foto del trabajador:** RH la toma con la cámara (webcam de la PC o cámara del celular) o la sube desde la ficha
+  del empleado; el trabajador sube o se toma la suya en **Mi foto** (desde su Jornada). Se guarda recortada cuadrada a
+  320 px en `FotoEmpleado` (tabla aparte; `Empleado.tiene_foto` y `foto_version`). Miniatura en Hoy y en su panel;
+  sin foto, ícono genérico (`static/asistencia/avatar.svg`). La ven RH, supervisoras, Contabilidad y el propio
+  trabajador. Se borra al anonimizar exempleados. Código: `services/fotos.py`, `views_fotos.py`, `{% avatar %}`.
 - **Gastos** (Operación → Gastos, solo RH/admin): fondo por periodo (por omisión el mes, $4,000 o el monto del
   periodo anterior; se crea solo al entrar y se puede editar o crear otro sin cruzar fechas). KPIs asignado / gastado /
   saldo. Cada gasto: concepto, fecha (hoy por omisión, editable), monto y comprobante opcional (foto → JPEG de 1600 px
@@ -456,6 +461,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.3.0** | 16-dic-2026 | Hoy: nuevo diseño de la línea del día (franjas por hora, barras en tonos suaves, punto rojo en «ahora») con foto de cada trabajador. Foto del trabajador: la toma RH o la sube el trabajador en «Mi foto». |
 | **1.2.1** | 16-dic-2026 | Reporte de bonos: por defecto el mes actual (accesos: mes actual, mes anterior, quincena actual, quincena anterior, esta semana); arriba «Pierden bono(s)» y abajo «Conservan bono(s)», en el orden de siempre; el Excel sale igual. |
 | **1.2.0** | 16-dic-2026 | Gastos también en el menú de Dirección (Jorge). Mi negocio: paletas solo SIGO Laboral, Azul institucional y personalizada; íconos Clásicos, Geométricos y dos nuevos: Refinados (Lucide) y Distinguidos (Solar); sin representante legal ni registro patronal en los datos del negocio. |
 | **1.1.0** | 16-dic-2026 | Comedor: mínimo de 10 comidas por día; el agente ve cuántas van; si no se junta a la hora límite, no se pide ni se descuenta. |

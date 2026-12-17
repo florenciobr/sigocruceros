@@ -3915,3 +3915,51 @@ class ComedorMinimoTests(Base):
             r = self.client.get(reverse("mi_comida"))
         self.assertContains(r, "1 de 3")
         self.assertContains(r, "Aún no se puede pedir al comedor")
+
+
+class FotoEmpleadoTests(Base):
+    def _img(self, nombre="yo.png", w=900, h=600):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (w, h), "#3366aa").save(buf, "PNG")
+        return SimpleUploadedFile(nombre, buf.getvalue(), content_type="image/png")
+
+    def test_rh_toma_foto_y_el_trabajador_sube_la_suya(self):
+        from PIL import Image
+
+        from .models import FotoEmpleado
+
+        rh = User.objects.create_user("rh-foto@cruceros.com", "rh-foto@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        r = self.client.get(reverse("empleado_editar", args=[self.ana.pk]))
+        self.assertContains(r, "Tomar foto")
+        self.assertContains(r, "avatar.svg")  # sin foto: ícono
+        self.client.post(reverse("empleado_foto", args=[self.ana.pk]), {"foto_cam": self._img()})
+        self.ana.refresh_from_db()
+        self.assertTrue(self.ana.tiene_foto)
+        img = Image.open(io.BytesIO(bytes(FotoEmpleado.objects.get(empleado=self.ana).imagen)))
+        self.assertEqual(img.size, (320, 320))
+        r = self.client.get(reverse("foto_empleado", args=[self.ana.pk]))
+        self.assertEqual(r["Content-Type"], "image/jpeg")
+        # El trabajador (Ana) cambia su foto; otro agente no puede ver la de Ana
+        self.client.force_login(self.u)
+        self.assertContains(self.client.get(reverse("mi_jornada")), "mi-foto")
+        v = self.ana.foto_version
+        self.client.post(reverse("mi_foto"), {"foto": self._img("fav.jpg", 500, 800)})
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.foto_version, v + 1)
+        self.assertEqual(self.client.get(reverse("foto_empleado", args=[self.ana.pk])).status_code, 200)
+        r = self.client.post(reverse("mi_foto"), {"foto": self._img("x.txt")}, follow=True)
+        self.client.post(reverse("mi_foto"), {"quitar": "1"})
+        self.ana.refresh_from_db()
+        self.assertFalse(self.ana.tiene_foto)
+        self.assertFalse(FotoEmpleado.objects.filter(empleado=self.ana).exists())
+
+    def test_archivo_que_no_es_imagen(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.u)
+        r = self.client.post(reverse("mi_foto"), {"foto": SimpleUploadedFile("a.png", b"no soy imagen")}, follow=True)
+        self.assertContains(r, "No se reconoce la imagen")

@@ -165,7 +165,8 @@ def _linea_del_dia(js, ahora):
     horas = [{"txt": f"{h}:00", "left": round((h - ini_h) * 60 / total * 100, 2), "par": (h - ini_h) % 2 == 0}
              for h in range(ini_h, fin_h + 1)]
     en_rango = ahora and base <= ahora <= base + timedelta(minutes=total)
-    return {"filas": res, "horas": horas, "ahora": pct(ahora) if en_rango else None, "n_horas": fin_h - ini_h}
+    return {"filas": res, "horas": horas, "ahora": pct(ahora) if en_rango else None,
+            "n_horas": fin_h - ini_h, "ancho_hora": round(60 / total * 100, 3)}
 
 
 def _checadas_del_dia(fecha):

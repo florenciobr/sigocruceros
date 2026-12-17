@@ -2,7 +2,8 @@
 {% block titulo %}Jornada{% endblock %}{% block main_class %}estrecho{% endblock %}
 {% block contenido %}
 <div class="card">
-  <div class="muted">{{ j.fecha|dia }} {{ j.fecha|fecha_corta }} · {{ j.empleado.nombre_completo|default:j.empleado.nombre }}</div>
+  <div class="yo-cab"><a href="{% url 'mi_foto' %}" class="yo-foto" title="{% if j.empleado.tiene_foto %}Cambiar mi foto{% else %}Agregar mi foto{% endif %}">{% avatar j.empleado 56 %}<span class="yo-foto-ed" aria-hidden="true">✎</span></a>
+  <div class="muted">{{ j.fecha|dia }} {{ j.fecha|fecha_corta }} · {{ j.empleado.nombre_completo|default:j.empleado.nombre }}{% if not j.empleado.tiene_foto %}<div class="small"><a href="{% url 'mi_foto' %}">Agrega tu foto</a></div>{% endif %}</div></div>
   <div class="reloj" id="reloj">{{ ahora|time:"H:i:s" }}</div>
   <div style="margin-top:.4rem">
     {% if j.de_vacaciones %}<span class="muted">Hoy no tienes horario: estás de vacaciones.</span>

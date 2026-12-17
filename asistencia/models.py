@@ -397,6 +397,9 @@ class Empleado(models.Model):
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="equipo",
         limit_choices_to={"es_supervisora": True}, verbose_name="equipo (supervisora)",
     )
+    # La imagen vive en FotoEmpleado (aparte, para no cargarla en cada consulta); aquí solo si hay y su versión
+    tiene_foto = models.BooleanField(default=False, editable=False)
+    foto_version = models.PositiveIntegerField(default=0, editable=False)
     color_equipo = models.CharField(
         "color del equipo", max_length=7, blank=True,
         help_text="Solo supervisoras: color de su equipo en la planeación, p. ej. #FFFF00 (amarillo) o #00B0F0 (azul).",
@@ -1150,3 +1153,12 @@ class Gasto(models.Model):
 
     def __str__(self):
         return f"{self.fecha:%d/%m/%Y} {self.concepto} ${self.monto}"
+
+
+class FotoEmpleado(models.Model):
+    """Foto del trabajador: JPEG cuadrado de 320 px (services/fotos.py)."""
+
+    empleado = models.OneToOneField(Empleado, on_delete=models.CASCADE, primary_key=True, related_name="foto")
+    imagen = models.BinaryField()
+    actualizada = models.DateTimeField(auto_now=True)
+    subida_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")

@@ -1,0 +1,9 @@
+{% extends "asistencia/base.html" %}{% load static %}
+{% block titulo %}Mi foto{% endblock %}{% block main_class %}estrecho{% endblock %}
+{% block contenido %}
+<h1>Mi foto</h1>
+<p class="sub">Aparece junto a tu nombre en tu panel y en el sistema de Recursos Humanos. Puedes tomarte una o subir tu favorita.</p>
+<div class="card">{% url 'mi_foto' as accion %}{% include "asistencia/_foto_camara.html" with accion=accion ayuda="Usa una foto tuya, de frente y reconocible. Se recorta cuadrada." %}</div>
+<p><a class="btn sec chico" href="{% url 'mi_jornada' %}">← Volver a mi jornada</a></p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'asistencia/foto.js' %}"></script>{% endblock %}

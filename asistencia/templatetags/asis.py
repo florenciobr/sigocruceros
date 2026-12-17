@@ -146,3 +146,19 @@ def color_suave(hexa):
         return hexa
     r, g, b = (round(c + (255 - c) * 0.15) for c in (r, g, b))
     return f"#{r:02X}{g:02X}{b:02X}"
+
+
+@register.simple_tag
+def avatar(emp, tam=36, clase=""):
+    """Miniatura redonda del trabajador; sin foto, el ícono genérico."""
+    from django.templatetags.static import static
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    if emp is not None and getattr(emp, "tiene_foto", False):
+        src = f"{reverse('foto_empleado', args=[emp.pk])}?v={emp.foto_version}"
+    else:
+        src = static("asistencia/avatar.svg")
+    nombre = getattr(emp, "nombre", "") if emp is not None else ""
+    return format_html('<img class="avatar {}" src="{}" width="{}" height="{}" alt="{}" loading="lazy">',
+                       clase, src, tam, tam, f"Foto de {nombre}" if nombre else "")

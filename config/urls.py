@@ -27,6 +27,7 @@ from asistencia import views_reportes as r
 from asistencia import views_rh as rh
 from asistencia import views_vacaciones as v
 from asistencia import views_comedor as c
+from asistencia import views_fotos as fotos
 from asistencia import views_gastos as gastos
 from asistencia import views_mensual as mens
 from asistencia import views_planeacion as pl
@@ -65,6 +66,9 @@ urlpatterns = [
     path("rh/comedor/semana/excel/", c.comidas_semana_excel, name="comidas_semana_excel"),
     path("rh/comedor/semana/<int:pk>/cancelar/", c.cancelar_comida_semana, name="cancelar_comida_semana"),
     path("rh/comedor/<int:pk>/cancelar/", c.cancelar_comida_rh, name="cancelar_comida_rh"),
+    path("foto/<int:pk>/", fotos.foto_empleado, name="foto_empleado"),
+    path("mi-foto/", fotos.mi_foto, name="mi_foto"),
+    path("rh/empleados/<int:pk>/foto/", fotos.empleado_foto, name="empleado_foto"),
     path("rh/gastos/", gastos.gastos, name="gastos"),
     path("rh/gastos/guardar/", gastos.gasto_guardar, name="gasto_guardar"),
     path("rh/gastos/<int:pk>/borrar/", gastos.gasto_borrar, name="gasto_borrar"),

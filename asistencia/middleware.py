@@ -24,7 +24,7 @@ class EncabezadosSeguridad:
         r = self.get_response(request)
         if getattr(settings, "CSP", "") and "Content-Security-Policy" not in r:
             r["Content-Security-Policy"] = settings.CSP
-        r.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
+        r.setdefault("Permissions-Policy", "geolocation=(), camera=(self), microphone=()")  # cámara: foto del trabajador
         return r
 
 

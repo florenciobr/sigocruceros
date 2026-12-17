@@ -1,4 +1,4 @@
-{% extends "asistencia/base.html" %}
+{% extends "asistencia/base.html" %}{% load static %}
 {% block titulo %}{% if nuevo %}Alta de empleado{% else %}{{ emp.nombre }}{% endif %}{% endblock %}
 {% block contenido %}
 <h1>{% if nuevo %}Alta de empleado{% else %}{{ emp.nombre }}{% endif %}</h1>{% if not nuevo and emp.nombre_completo %}<p class="sub"><b>{{ emp.nombre_completo }}</b> · ID {{ emp.numero }}</p>{% endif %}
@@ -18,6 +18,8 @@
   <div class="acciones">{% if not lectura %}<button class="btn">Guardar</button>{% endif %}<a class="btn sec" href="{% url 'empleados' %}">{% if lectura %}Volver{% else %}Cancelar{% endif %}</a></div>
 </form>
 {% if emp and not lectura %}
+<div class="card"><h2 style="margin-top:0">Foto</h2>
+{% url 'empleado_foto' emp.pk as accion %}{% include "asistencia/_foto_camara.html" with accion=accion %}</div>
 <div class="card"><h2 style="margin-top:0">Acceso</h2>
 <form method="post" action="{% url 'empleado_password' emp.pk %}" class="acciones">{% csrf_token %}
   <label style="font-weight:400;display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="enviar" value="1" checked style="width:auto"> enviar por correo</label>
@@ -27,7 +29,7 @@
 </div>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script src="{% static 'asistencia/foto.js' %}"></script><script>
 (function(){var t=document.getElementById('id_tipo_horario');if(!t)return;
 function upd(){var g=document.getElementById('id_grupo_rotacion').closest('.campo');var h=document.getElementById('id_horario_fijo').closest('.campo');
 g.style.display=t.value==='ROTATIVO'?'':'none';h.style.display=t.value==='ROTATIVO'?'none':'';}

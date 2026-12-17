@@ -18,7 +18,7 @@ class Command(BaseCommand):
         parser.add_argument("--aplicar", action="store_true")
 
     def handle(self, *args, **o):
-        from asistencia.models import Empleado
+        from asistencia.models import Empleado, FotoEmpleado
 
         limite = timezone.localdate() - timedelta(days=365 * o["anios"])
         qs = Empleado.objects.filter(activo=False, fecha_baja__lt=limite)
@@ -28,5 +28,7 @@ class Command(BaseCommand):
                 for c in ("rfc", "curp", "nss", "banco", "numero_cuenta", "correo_personal", "infonavit", "regimen_fiscal"):
                     setattr(e, c, "")
                 e.sueldo_diario = e.sueldo_mensual = e.fecha_nacimiento = None
+                e.tiene_foto = False
+                FotoEmpleado.objects.filter(empleado=e).delete()
                 e.save()
         self.stdout.write(f"{qs.count()} exempleado(s) {'anonimizados' if o['aplicar'] else 'por anonimizar (usa --aplicar)'}.")

@@ -1,0 +1,20 @@
+{% load asis %}<div class="foto-caja" data-foto>
+  <div class="foto-actual">{% avatar emp 104 "avatar-xl" %}</div>
+  <div class="foto-acciones">
+    <form method="post" action="{{ accion }}" enctype="multipart/form-data" class="foto-form">{% csrf_token %}
+      {% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
+      <input type="file" name="foto" accept="image/*" hidden data-archivo>
+      <input type="file" name="foto_cam" accept="image/*" capture="user" hidden data-archivo-cam>
+      <div class="acciones">
+        <button type="button" class="btn chico" data-tomar>Tomar foto</button>
+        <button type="button" class="btn sec chico" data-subir>Subir foto</button>
+        {% if emp.tiene_foto %}<button class="btn sec chico" name="quitar" value="1" data-confirmar="¿Quitar la foto?">Quitar</button>{% endif %}
+      </div>
+      <div class="foto-cam" hidden data-cam>
+        <video playsinline muted data-video></video>
+        <div class="acciones"><button type="button" class="btn chico" data-capturar>Capturar</button><button type="button" class="btn sec chico" data-cerrar>Cancelar</button></div>
+      </div>
+      <p class="small muted" style="margin:.4rem 0 0">{{ ayuda|default:"Se recorta cuadrada; procura que la cara quede al centro y con buena luz." }}</p>
+    </form>
+  </div>
+</div>
