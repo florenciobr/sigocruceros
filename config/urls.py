@@ -37,6 +37,7 @@ urlpatterns = [
     path("salir/", auth_views.LogoutView.as_view(), name="logout"),
     path("contrasena/", p.cambiar_contrasena, name="password_change"),
     path("contrasena/nueva/", p.contrasena_nueva, name="contrasena_nueva"),
+    path("contrasena/nueva/<str:uidb64>/<str:token>/", p.contrasena_confirmar, name="contrasena_confirmar"),
     path("", p.inicio, name="inicio"),
     path("mas/", p.mas, name="mas"),
     # Empleado

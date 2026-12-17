@@ -1,6 +1,8 @@
 """Pantallas de Recursos Humanos."""
 
+import os
 import secrets
+import tempfile
 from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
@@ -20,7 +22,7 @@ from .forms import (
 from .models import AsignacionSemanal, Configuracion, DiaLibre, Empleado, Horario, Importacion, Marcaje, lunes_de
 from .services import dahua
 from .services.jornada import ResolutorHorarios, horario_automatico, jornadas, rango_fechas
-from .utils import solo_rh, rh_o_contabilidad, solo_lectura_contabilidad
+from .utils import objeto_o_404, rh_o_contabilidad, solo_lectura_contabilidad, solo_rh
 
 User = get_user_model()
 
@@ -807,8 +809,8 @@ def cambio_horario(request):
                                           f"{c.horario.entrada:%H:%M} y sale a las {c.horario.salida:%H:%M} "
                                           f"(comida {c.horario.comida_inicio:%H:%M}).")
             else:
-                a = get_object_or_404(Empleado, pk=request.POST.get("empleado"))
-                b = get_object_or_404(Empleado, pk=request.POST.get("con"))
+                a = objeto_o_404(Empleado, request.POST.get("empleado"))
+                b = objeto_o_404(Empleado, request.POST.get("con"))
                 ca, cb = cambios.intercambiar(fecha, a, b, request.user, request.POST.get("motivo", ""))
                 messages.success(request, f"Cambio guardado para el {fecha:%d/%m/%Y}: {a.nombre} entra a las "
                                           f"{ca.horario.entrada:%H:%M} y {b.nombre} a las {cb.horario.entrada:%H:%M}.")
@@ -941,7 +943,7 @@ def empleados_historial_revisar(request, pk):
 
 
 # ------------------------------------------------------------------ Restaurar un respaldo completo (arranque)
-_RESTAURAR_DIR = "/tmp/sigo-restaurar"
+_RESTAURAR_DIR = os.path.join(tempfile.gettempdir(), "sigo-restaurar")
 
 
 def restaurar_permitido() -> bool:

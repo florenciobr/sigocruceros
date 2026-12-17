@@ -12,7 +12,7 @@ from django.utils import timezone
 from .models import CodigoDia, Configuracion, Empleado
 from .services import asistencia_mensual as am
 from .services.comedor import quincena
-from .utils import solo_rh, rh_o_contabilidad, solo_lectura_contabilidad
+from .utils import rh_o_contabilidad, solo_lectura_contabilidad
 
 MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
                "noviembre", "diciembre"]

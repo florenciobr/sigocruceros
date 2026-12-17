@@ -237,7 +237,7 @@ def cobertura(lunes: date, js_semana) -> dict:
 
 # ---------------------------------------------------------------- vacaciones
 def vacaciones(hoy: date, js_futuro, emps):
-    from .vacaciones import saldo
+    from .vacaciones import saldos
 
     por = defaultdict(list)
     for j in js_futuro:
@@ -249,13 +249,12 @@ def vacaciones(hoy: date, js_futuro, emps):
         proximas.append({"empleado": e, "desde": fechas[0], "hasta": fechas[-1], "dias": len(fechas)})
     proximas.sort(key=lambda x: (x["desde"], x["empleado"].clave_orden))
     negativos = []
-    for e in emps:
-        if not e.fecha_alta:
-            continue
-        try:
-            s = saldo(e, hoy)
-        except Exception:  # noqa: BLE001 - un saldo raro no debe tumbar el panel
-            continue
+    try:
+        lista = saldos([e for e in emps if e.fecha_alta], hoy)
+    except Exception:  # noqa: BLE001 - un saldo raro no debe tumbar el panel
+        lista = []
+    for s in lista:
+        e = s.empleado
         if s.disponibles < 0:
             negativos.append({"empleado": e, "dias": s.disponibles})
     negativos.sort(key=lambda x: x["dias"])

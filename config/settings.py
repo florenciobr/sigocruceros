@@ -42,6 +42,7 @@ CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 60 * 60 * 12  # 12 horas
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # el enlace de «contraseña nueva» vence en 24 h
 CSRF_FAILURE_VIEW = "asistencia.views_pwa.error_csrf"  # 403 amable: «la página estaba desactualizada»
 # Administradores, RH, Contabilidad, Dirección y supervisoras: se cierra tras estos minutos sin actividad
 SESION_INACTIVA_MIN = int(env("SESION_INACTIVA_MIN", "30"))
@@ -201,7 +202,7 @@ SISTEMA_MARCA = "SIGO Laboral"
 SISTEMA_DESCRIPTOR = "Gestión de personal y jornada"
 SISTEMA_NOMBRE_LARGO = f"{SISTEMA_MARCA} · {SISTEMA_DESCRIPTOR}"
 SISTEMA_LEMA = "Gestión que fortalece tu empresa"
-SISTEMA_VERSION = "2.8.2"
+SISTEMA_VERSION = "1.0.0"
 SISTEMA_MONEDA = "MXN"
 SISTEMA_SITIO = "sigolaboral.com"
 SISTEMA_AUTOR = "iconectando"

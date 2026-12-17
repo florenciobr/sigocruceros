@@ -215,7 +215,6 @@ class ReporteComedor:
 
 
 def reporte(desde: date, hasta: date) -> ReporteComedor:
-    cfg = Configuracion.get()
     menus = {m.fecha: m for m in MenuDia.objects.filter(fecha__range=(desde, hasta))}
     pedidos = list(
         PedidoComida.objects.filter(estado=PedidoComida.ACTIVO, fecha__range=(desde, hasta)).select_related("empleado")

@@ -120,7 +120,6 @@ def _mensaje(cierre, destinatarios, nombre, de, cc=None, reply_to=None):
 
 def envio_automatico(ahora=None) -> str | None:
     """Manda el cierre del día a los correos configurados, una vez al día después de la hora indicada."""
-    from datetime import datetime
 
     from django.db import IntegrityError, transaction
 

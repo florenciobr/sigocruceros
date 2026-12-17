@@ -24,7 +24,7 @@ def _tipo_archivo(datos: bytes) -> tuple[str, str]:
     if datos[:5] == b"%PDF-":
         return "application/pdf", "pdf"
     try:
-        from PIL import Image, UnidentifiedImageError
+        from PIL import Image
 
         img = Image.open(io.BytesIO(datos))
         img.verify()

@@ -30,11 +30,11 @@ def gastos(request):
     hoy = timezone.localdate()
     pk = request.GET.get("periodo")
     periodo = (PeriodoGasto.objects.filter(pk=pk).first() if pk and pk.isdigit() else None) or gs.periodo_actual(hoy)
-    lista = list(Gasto.objects.filter(gs.q_periodo(periodo)).order_by("-fecha", "-creado"))
+    lista = list(Gasto.objects.filter(gs.q_periodo(periodo)).defer("comprobante").order_by("-fecha", "-creado"))
     total = sum((g.monto for g in lista), gs.Decimal("0"))
     editar = None
     if request.GET.get("editar", "").isdigit():
-        editar = Gasto.objects.filter(pk=request.GET["editar"]).first()
+        editar = Gasto.objects.filter(pk=request.GET["editar"]).defer("comprobante").first()
     sig_desde = periodo.hasta + timedelta(days=1)
     return render(request, "asistencia/rh/gastos.html", {
         "periodo": periodo, "periodos": PeriodoGasto.objects.all()[:24], "gastos": lista, "total": total,
@@ -132,7 +132,7 @@ def gastos_informe(request):
         desde, hasta = hasta, desde
     if (hasta - desde).days > 400:
         hasta = desde + timedelta(days=400)
-    inf = gs.informe(desde, hasta)
+    inf = gs.informe(desde, hasta, con_comprobantes=request.GET.get("tipo") == "comprobantes")
     tipo, fmt = request.GET.get("tipo", "tabla"), request.GET.get("formato", "pdf")
     nombre = f"gastos_{desde.isoformat()}_al_{hasta.isoformat()}"
     if tipo == "comprobantes":

@@ -72,7 +72,6 @@ def _regreso_vacaciones(emp, hoy):
     """Hasta cuándo está de vacaciones y qué día regresa (según el planning y los días libres)."""
     from datetime import timedelta
 
-    from .services.jornada import jornadas
 
     ultimo, regreso, dias = hoy, None, 1
     for j in jornadas([emp], hoy + timedelta(days=1), hoy + timedelta(days=45)):
@@ -322,18 +321,19 @@ def aceptar_documentos(request):
 
 
 def contrasena_nueva(request):
-    """«Olvidé mi contraseña»: genera una nueva y la envía al correo empresarial registrado.
+    """«Olvidé mi contraseña», paso 1: envía al correo empresarial un enlace para recibir una contraseña nueva.
 
-    Siempre responde lo mismo (no revela si el correo existe) y limita los envíos por correo y por IP.
+    La contraseña actual NO cambia todavía (así nadie puede dejar sin acceso a otra persona solo con saber su
+    correo). Siempre responde lo mismo (no revela si el correo existe) y limita los envíos por correo y por IP.
     """
     from django.contrib.auth.models import User
+    from django.contrib.auth.tokens import default_token_generator
     from django.core.cache import cache
-    from django.core.mail import send_mail
-
-    from .views_rh import _password_temporal
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
 
     if request.method == "POST":
-        correo = (request.POST.get("email") or "").strip().lower()
+        correo = (request.POST.get("email") or "").strip().lower()[:254]
         ip = ip_cliente(request)
         k_correo, k_ip = f"pwreset:c:{correo}", f"pwreset:ip:{ip}"
         if correo and not cache.get(k_correo) and cache.get(k_ip, 0) < 5:
@@ -342,31 +342,74 @@ def contrasena_nueva(request):
                 cache.incr(k_ip)
             except ValueError:
                 cache.set(k_ip, 1, 60 * 60)
-            u = User.objects.filter(username__iexact=correo, is_active=True).first() or \
-                User.objects.filter(email__iexact=correo, is_active=True).first()
-            emp = getattr(u, "empleado", None) if u else None
-            if u and (u.is_staff or (emp and emp.activo)):
-                password = _password_temporal()
-                u.set_password(password)
-                u.save(update_fields=["password"])
-                url = request.build_absolute_uri(reverse("login"))
-                try:
-                    send_mail(
-                        "Tu nueva contraseña de SIGO",
-                        f"Hola {(emp.nombre if emp else u.get_full_name()) or ''}:\n\n"
-                        f"Pediste una contraseña nueva para SIGO.\n\nDirección: {url}\nUsuario: {u.email or u.username}\n"
-                        f"Contraseña: {password}\n\nGuárdala en un lugar seguro y no la compartas. "
-                        "Si no fuiste tú, avisa a Recursos Humanos.",
-                        None, [u.email or u.username],
-                    )
-                except Exception:  # noqa: BLE001
-                    import logging
-
-                    logging.getLogger(__name__).exception("No se pudo enviar la contraseña nueva")
-        messages.success(request, "Si el correo está registrado, te enviamos una contraseña nueva. Revisa tu bandeja "
-                                  "(y la carpeta de correo no deseado) en unos minutos.")
+            u = _usuario_para_contrasena(User.objects.filter(username__iexact=correo).first()
+                                         or User.objects.filter(email__iexact=correo).first())
+            if u:
+                enlace = request.build_absolute_uri(reverse("contrasena_confirmar", args=[
+                    urlsafe_base64_encode(force_bytes(u.pk)), default_token_generator.make_token(u)]))
+                _enviar(u, "Tu enlace para una contraseña nueva de SIGO",
+                        "Pediste una contraseña nueva para SIGO. Abre este enlace y presiona «Enviarme mi contraseña "
+                        f"nueva» (sirve una sola vez y vence en 24 horas):\n\n{enlace}\n\n"
+                        "Mientras no lo abras, tu contraseña actual sigue funcionando. Si no fuiste tú, ignora este "
+                        "correo o avisa a Recursos Humanos.")
+        messages.success(request, "Si el correo está registrado, te enviamos un enlace para recibir tu contraseña "
+                                  "nueva. Revisa tu bandeja (y la carpeta de correo no deseado) en unos minutos.")
         return redirect("login")
     return render(request, "asistencia/contrasena_nueva.html")
+
+
+def contrasena_confirmar(request, uidb64, token):
+    """«Olvidé mi contraseña», paso 2: desde el enlace del correo, genera la contraseña nueva y la envía.
+
+    Se pide presionar un botón (POST) para que los revisores automáticos de enlaces del correo no la cambien solos.
+    El enlace deja de servir en cuanto cambia la contraseña.
+    """
+    from django.contrib.auth.models import User
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.http import urlsafe_base64_decode
+
+    from .views_rh import _password_temporal
+
+    try:
+        u = User.objects.filter(pk=int(urlsafe_base64_decode(uidb64).decode())).first()
+    except (TypeError, ValueError, OverflowError, UnicodeDecodeError):
+        u = None
+    u = _usuario_para_contrasena(u)
+    if not u or not default_token_generator.check_token(u, token):
+        messages.error(request, "El enlace ya se usó o venció. Pide uno nuevo.")
+        return redirect("contrasena_nueva")
+    if request.method == "POST":
+        password = _password_temporal()
+        u.set_password(password)
+        u.save(update_fields=["password"])
+        _enviar(u, "Tu nueva contraseña de SIGO",
+                f"Esta es tu contraseña nueva para SIGO.\n\nDirección: {request.build_absolute_uri(reverse('login'))}"
+                f"\nUsuario: {u.email or u.username}\nContraseña: {password}\n\nGuárdala en un lugar seguro y no "
+                "la compartas. Si no fuiste tú, avisa a Recursos Humanos.")
+        messages.success(request, "Listo: te enviamos tu contraseña nueva al correo. La anterior ya no funciona.")
+        return redirect("login")
+    return render(request, "asistencia/contrasena_nueva.html", {"confirmar": True})
+
+
+def _usuario_para_contrasena(u):
+    """Solo administradores o empleados activos pueden recibir contraseña nueva."""
+    if not u or not u.is_active:
+        return None
+    emp = getattr(u, "empleado", None)
+    return u if (u.is_staff or (emp and emp.activo)) else None
+
+
+def _enviar(u, asunto, cuerpo):
+    import logging
+
+    from django.core.mail import send_mail
+
+    emp = getattr(u, "empleado", None)
+    nombre = (emp.nombre if emp else u.get_full_name()) or ""
+    try:
+        send_mail(asunto, f"Hola {nombre}:\n\n{cuerpo}", None, [u.email or u.username])
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("No se pudo enviar el correo de contraseña")
 
 
 @login_required

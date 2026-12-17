@@ -106,7 +106,7 @@ def vacaciones_rh(request):
 
     pendientes = SolicitudVacaciones.objects.filter(estado=SolicitudVacaciones.PENDIENTE).select_related("empleado").order_by("desde")
     cfg = Configuracion.get()
-    saldos = [vac.saldo(e, hoy, cfg) for e in Empleado.objects.filter(activo=True, checa_asistencia=True)]
+    saldos = vac.saldos(Empleado.objects.filter(activo=True, checa_asistencia=True), hoy, cfg)
     pend_saldo = {p.pk: vac.saldo(p.empleado, p.desde, cfg, excluir_id=p.pk) for p in pendientes}
 
     # Calendario del mes

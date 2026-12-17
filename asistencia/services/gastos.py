@@ -128,8 +128,9 @@ def titulo_rango(desde: date, hasta: date) -> str:
     return f"DEL {desde:%d/%m/%Y} AL {hasta:%d/%m/%Y}"
 
 
-def informe(desde: date, hasta: date) -> Informe:
-    gastos = list(Gasto.objects.filter(fecha__range=(desde, hasta)).order_by("fecha", "creado"))
+def informe(desde: date, hasta: date, con_comprobantes: bool = False) -> Informe:
+    qs = Gasto.objects.filter(fecha__range=(desde, hasta)).order_by("fecha", "creado")
+    gastos = list(qs if con_comprobantes else qs.defer("comprobante"))
     inicio = asignado_en(desde, hasta)
     total = sum((g.monto for g in gastos), Decimal("0"))
     semanas = []

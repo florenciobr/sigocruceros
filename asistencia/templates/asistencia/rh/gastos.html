@@ -34,7 +34,7 @@
     </div>
     <div class="campo"><label for="g-comp">Comprobante <span class="muted small">(foto o PDF, opcional)</span></label>
       <input id="g-comp" type="file" name="comprobante" accept="image/*,application/pdf">
-      {% if editar.comprobante %}<label class="small" style="font-weight:400;margin-top:6px"><input type="checkbox" name="quitar_comprobante" value="1"> Quitar el comprobante actual</label>{% endif %}
+      {% if editar.comprobante_tipo %}<label class="small" style="font-weight:400;margin-top:6px"><input type="checkbox" name="quitar_comprobante" value="1"> Quitar el comprobante actual</label>{% endif %}
     </div>
     <div class="acciones">
       <button class="btn">{% if editar %}Guardar cambios{% else %}Guardar gasto{% endif %}</button>
@@ -90,7 +90,7 @@
   <td>{{ g.fecha|date:"D d/m/Y" }}</td>
   <td>{{ g.concepto }}</td>
   <td class="num"><b>${{ g.monto|floatformat:"2g" }}</b></td>
-  <td>{% if g.comprobante %}<a href="{% url 'gasto_comprobante' g.pk %}" target="_blank" rel="noopener">{% if g.comprobante_tipo == "application/pdf" %}Ver PDF{% else %}<img class="gasto-mini" src="{% url 'gasto_comprobante' g.pk %}" alt="Comprobante de {{ g.concepto }}" loading="lazy">{% endif %}</a>{% else %}<span class="muted small">Sin comprobante</span>{% endif %}</td>
+  <td>{% if g.comprobante_tipo %}<a href="{% url 'gasto_comprobante' g.pk %}" target="_blank" rel="noopener">{% if g.comprobante_tipo == "application/pdf" %}Ver PDF{% else %}<img class="gasto-mini" src="{% url 'gasto_comprobante' g.pk %}" alt="Comprobante de {{ g.concepto }}" loading="lazy">{% endif %}</a>{% else %}<span class="muted small">Sin comprobante</span>{% endif %}</td>
   <td class="acciones-fila" style="white-space:nowrap">
     <a class="btn sec chico" href="?periodo={{ periodo.pk }}&editar={{ g.pk }}">Editar</a>
     <form method="post" action="{% url 'gasto_borrar' g.pk %}" style="display:inline" onsubmit="return confirm('¿Borrar este gasto?')">{% csrf_token %}<button class="btn sec chico">Borrar</button></form>

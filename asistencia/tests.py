@@ -1680,7 +1680,7 @@ class ContabilidadYDatosNominaTests(Base):
 
 class DepurarTests(Base):
     def test_borra_noviembre_y_conserva_vacaciones(self):
-        from .models import CodigoDia, DiaLibre, SolicitudVacaciones
+        from .models import CodigoDia, DiaLibre
 
         self.marca(self.ana, aw(date(2026, 11, 30), 9, 0))
         self.marca(self.ana, aw(date(2026, 12, 1), 9, 0))
@@ -2372,16 +2372,28 @@ class ContrasenaAgenteTests(Base):
         self.client.logout()
         self.u.email = self.ana.email
         self.u.save()
+        antes = self.u.password
         r = self.client.post(reverse("contrasena_nueva"), {"email": self.ana.email.upper()})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
-        nueva = mail.outbox[0].body.split("Contraseña: ")[1].split("\n")[0]
+        self.u.refresh_from_db()
+        self.assertEqual(self.u.password, antes)  # no cambia hasta abrir el enlace
+        enlace = [l for l in mail.outbox[0].body.splitlines() if "/contrasena/nueva/" in l][0].strip()
+        ruta = enlace.split("testserver")[1]
+        self.assertContains(self.client.get(ruta), "Enviarme mi contraseña nueva")
+        self.u.refresh_from_db()
+        self.assertEqual(self.u.password, antes)  # abrirlo (GET) tampoco la cambia
+        self.client.post(ruta)
+        nueva = mail.outbox[1].body.split("Contraseña: ")[1].split("\n")[0]
         self.u.refresh_from_db()
         self.assertTrue(self.u.check_password(nueva))
+        r = self.client.post(ruta, follow=True)  # el enlace ya no sirve
+        self.assertContains(r, "ya se usó o venció")
+        self.assertEqual(len(mail.outbox), 2)
         # segundo intento inmediato: no se reenvía (límite), y un correo inexistente responde igual
         self.client.post(reverse("contrasena_nueva"), {"email": self.ana.email})
         r = self.client.post(reverse("contrasena_nueva"), {"email": "nadie@cruceros.com"}, follow=True)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertContains(r, "Si el correo está registrado")
 
 
@@ -2486,9 +2498,8 @@ class NuevoDisenoTests(Base):
         self.assertContains(r, "Salir del sistema")
 
     def test_avisos_de_hoy(self):
-        from unittest import mock
 
-        from .models import Marcaje, SolicitudVacaciones
+        from .models import SolicitudVacaciones
 
         rh = User.objects.create_user("rh10", "rh10@cruceros.com", "x", is_staff=True)
         hoy = timezone.localdate()
@@ -3755,3 +3766,33 @@ class ErrorCsrfTests(Base):
         r = c.post(reverse("login"), {}, HTTP_REFERER="https://otro-sitio.com/")
         self.assertContains(r, 'href="/"', status_code=403)
         self.assertContains(self.client.get(reverse("login")), "asistencia/csrf.js")
+
+
+class CalidadV1Tests(Base):
+    def test_pagina_404_amable(self):
+        r = self.client.get("/no-existe-esta-pagina/")
+        self.assertEqual(r.status_code, 404)
+        self.assertContains(r, "No encontramos esa página", status_code=404)
+
+    def test_datos_inesperados_no_tiran_el_sistema(self):
+        from django.contrib.auth.models import User
+
+        adm = User.objects.create_superuser("adm-v1@cruceros.com", "adm-v1@cruceros.com", "x")
+        self.client.force_login(adm)
+        self.assertEqual(self.client.post(reverse("pedidos_dia"), {"empleado": "abc"}).status_code, 404)
+        self.assertEqual(self.client.get(reverse("pedidos_semana"), {"empleado": "abc"}).status_code, 200)
+        r = self.client.post(reverse("cambio_horario"), {"modo": "intercambio", "fecha": "2026-12-16", "empleado": "",
+                                                         "con": "x"})
+        self.assertIn(r.status_code, (302, 404))
+        self.assertEqual(self.client.post(reverse("importar_puntos"), {"anio": "dos mil"}).status_code, 200)
+
+    def test_utilidades(self):
+        from django.http import Http404
+
+        from .models import Empleado
+        from .utils import entero, objeto_o_404
+
+        self.assertEqual((entero("12"), entero(" 7 "), entero("x", 3), entero(None)), (12, 7, 3, None))
+        self.assertEqual(objeto_o_404(Empleado, str(self.ana.pk)), self.ana)
+        with self.assertRaises(Http404):
+            objeto_o_404(Empleado, "1; drop table")

@@ -11,7 +11,7 @@ from django.utils import timezone
 from .forms import PeriodoForm
 from .models import Configuracion, Empleado
 from .services.jornada import jornadas, resumen_bonos
-from .utils import solo_rh, rh_o_contabilidad, solo_lectura_contabilidad
+from .utils import solo_rh, rh_o_contabilidad
 
 DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
@@ -481,7 +481,6 @@ def reporte_incidencias(request):
         ant, sig = a - timedelta(days=1), b + timedelta(days=1)
     detalle = sorted(((f.empleado, d) for f in datos["filas"] for d in f.detalle), key=lambda x: (x[1].fecha, x[0].nombre))
     if request.GET.get("excel"):
-        per = datos["periodos"]
         enc = ["ID", "No. Nomilínea", "Nombre interno", "Nombre real",
                "Quincena: faltas", "Quincena: justificadas", "Mes: faltas", "Mes: justificadas",
                "Año: faltas", "Año: justificadas", *[f"Año: {v}" for v in inc.JUSTIFICADAS.values()],

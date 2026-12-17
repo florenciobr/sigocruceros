@@ -6,6 +6,7 @@ class AsistenciaConfig(AppConfig):
     name = "asistencia"
 
     def ready(self):
+        from . import checks  # noqa: F401  (registra las revisiones de despliegue)
         from .bitacora import conectar
 
         conectar()

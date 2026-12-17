@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .services import puntos as pt
-from .utils import solo_empleado
+from .utils import entero, solo_empleado
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
@@ -241,7 +241,9 @@ def importar_puntos(request):
         messages.error(request, "Importar puntos es para supervisoras y administración.")
         return redirect("inicio")
     hoy = timezone.localdate()
-    anio = int(request.POST.get("anio") or hoy.year)
+    anio = entero(request.POST.get("anio"), hoy.year)
+    if not 2000 <= anio <= 2100:
+        anio = hoy.year
     ctx = {"anio": anio, "hoy": hoy}
     if request.method == "POST" and request.POST.get("accion") == "guardar":
         contenido = base64.b64decode(request.session.pop("puntos_excel", "") or b"")

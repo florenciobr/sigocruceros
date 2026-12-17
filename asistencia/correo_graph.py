@@ -28,6 +28,8 @@ class ErrorGraph(Exception):
 
 
 def _post(url, data, headers):
+    if not url.startswith("https://"):
+        raise ErrorGraph("Solo se permiten direcciones https.")
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=15) as r:

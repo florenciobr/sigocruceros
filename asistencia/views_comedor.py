@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .models import Configuracion, Empleado, MenuDia, PedidoComida, lunes_de
 from .services import comedor as com
-from .utils import solo_empleado, solo_rh, rh_o_contabilidad, solo_lectura_contabilidad
+from .utils import entero, objeto_o_404, rh_o_contabilidad, solo_empleado
 
 
 CAMPOS_MENU = ["platillo_1", "platillo_2", "platillo_3", "guarnicion_1", "guarnicion_2", "guarnicion_3"]
@@ -158,7 +158,7 @@ def pedidos_dia(request):
     hoy = timezone.localdate()
     f = _fecha(request.GET.get("fecha") or request.POST.get("fecha"), hoy)
     if request.method == "POST":
-        emp = get_object_or_404(Empleado, pk=request.POST.get("empleado"))
+        emp = objeto_o_404(Empleado, request.POST.get("empleado"))
         extra = bool(request.POST.get("extra"))
         try:
             com.pedir(
@@ -203,7 +203,7 @@ def pedidos_semana(request):
     defecto = lunes_de(hoy) + (timedelta(days=7) if hoy.weekday() >= 4 else timedelta(0))
     lunes = lunes_de(_fecha(request.GET.get("semana") or request.POST.get("semana"), defecto))
     emp_id = request.GET.get("empleado") or request.POST.get("empleado")
-    emp = Empleado.objects.filter(pk=emp_id).first() if emp_id else None
+    emp = Empleado.objects.filter(pk=entero(emp_id)).first() if entero(emp_id) else None
     url = f"{reverse('pedidos_semana')}?semana={lunes.isoformat()}" + (f"&empleado={emp.pk}" if emp else "")
     if request.method == "POST" and emp:
         f = _fecha(request.POST.get("fecha"), None)

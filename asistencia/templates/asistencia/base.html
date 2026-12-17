@@ -83,10 +83,13 @@ document.addEventListener('click', function (e) {
 }, true);
 document.addEventListener('submit', function (e) {
   var f = e.target;
-  if (f.method && f.method.toLowerCase() === 'post') {
-    setTimeout(function () { f.querySelectorAll('button[type=submit], button:not([type])').forEach(function (b) { b.disabled = true; }); }, 0);
-    setTimeout(function () { f.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); }, 8000);
-  }
+  if (e.defaultPrevented || !f.method || f.method.toLowerCase() !== 'post') return;  // cancelado o GET (descargas)
+  var s = e.submitter;  // se deshabilitan después (setTimeout), así el valor del botón sí se envía
+  if (s) { s.classList.add('cargando'); s.setAttribute('aria-busy', 'true'); }
+  setTimeout(function () { f.querySelectorAll('button[type=submit], button:not([type])').forEach(function (b) { b.disabled = true; }); }, 0);
+  setTimeout(function () {  // por si la respuesta fue una descarga y la página no cambió
+    f.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.classList.remove('cargando'); b.removeAttribute('aria-busy'); });
+  }, 8000);
 });
 </script>
 </body>

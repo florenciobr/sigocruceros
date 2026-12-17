@@ -60,7 +60,7 @@ def _color(c) -> str:
 
 def _colores_tema(wb) -> list[str]:
     """Colores del tema de Excel en el orden en que los usan las celdas (0=lt1, 1=dk1, 2=lt2, 3=dk2, 4..9=accent1..6)."""
-    import xml.etree.ElementTree as ET
+    from defusedxml import ElementTree as ET
 
     try:
         raiz = ET.fromstring(wb.loaded_theme)

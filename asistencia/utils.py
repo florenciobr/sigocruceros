@@ -99,3 +99,22 @@ def rh_o_contabilidad(view):
 def solo_lectura_contabilidad(request) -> bool:
     """True si quien consulta es Contabilidad (sin ser administrador): no puede modificar."""
     return not request.user.is_staff and es_contabilidad(request.user)
+
+
+def entero(valor, defecto=None):
+    """int() tolerante: texto vacío o no numérico (p. ej. un formulario alterado) devuelve el defecto."""
+    try:
+        return int(str(valor).strip())
+    except (TypeError, ValueError):
+        return defecto
+
+
+def objeto_o_404(modelo, pk, **filtros):
+    """get_object_or_404 que responde 404 (y no error 500) si el id llega vacío o no es número."""
+    from django.http import Http404
+    from django.shortcuts import get_object_or_404
+
+    pk = entero(pk)
+    if pk is None:
+        raise Http404
+    return get_object_or_404(modelo, pk=pk, **filtros)

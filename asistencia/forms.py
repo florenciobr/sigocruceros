@@ -133,6 +133,14 @@ class EmpleadoForm(forms.ModelForm):
         if not self.instance.pk:
             self.fields.pop("ajuste_vacaciones")
 
+    def clean_color_equipo(self):
+        import re
+
+        v = (self.cleaned_data.get("color_equipo") or "").strip().upper()
+        if v and not re.fullmatch(r"#[0-9A-F]{6}", v):
+            raise forms.ValidationError("Escribe el color como #RRGGBB, por ejemplo #FFFF00.")
+        return v
+
     def clean_ajuste_vacaciones(self):
         return self.cleaned_data.get("ajuste_vacaciones") or 0
 

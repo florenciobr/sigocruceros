@@ -1,0 +1,9 @@
+{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{% endblock %} · SIGO Laboral</title><link rel="stylesheet" href="{% static 'asistencia/app.css' %}">
+<link rel="icon" type="image/svg+xml" href="{% static 'asistencia/favicon.svg' %}">
+<style>body{min-height:100vh;display:grid;place-items:center;background:var(--fondo);margin:0}.c{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:28px 26px;max-width:420px;margin:16px;text-align:center}.c img{width:150px;height:auto}.c p{color:var(--gris);line-height:1.45}.c .cod{font-size:.8rem;letter-spacing:.08em;color:var(--gris)}</style></head>
+<body><main class="c"><img src="{% static 'asistencia/sigo-logo.png' %}" width="800" height="335" alt="SIGO Laboral">
+<p class="cod">{% block codigo %}{% endblock %}</p>
+<h1 style="font-size:1.25rem">{% block encabezado %}{% endblock %}</h1>
+{% block cuerpo %}{% endblock %}
+<p><a class="btn" href="/">Ir al inicio</a></p></main></body></html>

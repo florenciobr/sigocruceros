@@ -190,7 +190,20 @@ class Saldo:
         return self.base + self.liberados
 
 
-def saldo(empleado: Empleado, fecha: date | None = None, cfg: Configuracion | None = None, excluir_id=None) -> Saldo:
+def saldos(empleados, fecha: date | None = None, cfg: Configuracion | None = None) -> list[Saldo]:
+    """Saldo de varios empleados con una sola consulta de solicitudes (para tablas)."""
+    empleados = list(empleados)
+    cfg = cfg or Configuracion.get()
+    por_emp = {}
+    for sol in SolicitudVacaciones.objects.filter(
+        empleado__in=empleados, estado__in=[SolicitudVacaciones.APROBADA, SolicitudVacaciones.PENDIENTE]
+    ):
+        por_emp.setdefault(sol.empleado_id, []).append(sol)
+    return [saldo(e, fecha, cfg, solicitudes=por_emp.get(e.id, [])) for e in empleados]
+
+
+def saldo(empleado: Empleado, fecha: date | None = None, cfg: Configuracion | None = None, excluir_id=None,
+          solicitudes=None) -> Saldo:
     cfg = cfg or Configuracion.get()
     fecha = fecha or timezone.localdate()
     corte = empleado.vac_corte
@@ -218,13 +231,13 @@ def saldo(empleado: Empleado, fecha: date | None = None, cfg: Configuracion | No
             s.limite_adelanto = mitad
         else:
             s.proximo_adelanto = Adelanto(sumar_meses(empleado.fecha_alta, 12 * s.anios + 6), mitad, sig)
-    qs = SolicitudVacaciones.objects.filter(
-        empleado=empleado, estado__in=[SolicitudVacaciones.APROBADA, SolicitudVacaciones.PENDIENTE]
-    )
-    if corte:
-        qs = qs.filter(hasta__gte=corte)
-    if excluir_id:
-        qs = qs.exclude(pk=excluir_id)
+    if solicitudes is None:
+        qs = SolicitudVacaciones.objects.filter(
+            empleado=empleado, estado__in=[SolicitudVacaciones.APROBADA, SolicitudVacaciones.PENDIENTE]
+        )
+    else:  # ya consultadas en lote (ver saldos)
+        qs = solicitudes
+    qs = [sol for sol in qs if (not corte or sol.hasta >= corte) and sol.pk != excluir_id]
     for sol in qs:
         if sol.estado == SolicitudVacaciones.APROBADA:
             s.tomados += sol.dias

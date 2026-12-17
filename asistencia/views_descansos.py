@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from .models import Configuracion, Empleado, VentanaDescanso
-from .utils import solo_rh
+from .utils import entero, solo_rh
 
 
 def _hora(v):
@@ -26,18 +26,19 @@ def _hora(v):
 def horarios_descanso(request):
     if request.method == "POST":
         if request.POST.get("borrar"):
-            VentanaDescanso.objects.filter(pk=request.POST["borrar"]).delete()
+            VentanaDescanso.objects.filter(pk=entero(request.POST["borrar"], 0)).delete()
             messages.success(request, "Horario de descanso quitado.")
             return redirect("horarios_descanso")
         try:
             with transaction.atomic():
                 ids = request.POST.getlist("id")
                 for i, pk in enumerate(ids):
-                    campos = {k: request.POST.getlist(k)[i] for k in
+                    campos = {k: (request.POST.getlist(k)[i:i + 1] or [""])[0] for k in
                               ("dias", "hora_entrada", "desc1_desde", "desc1_hasta", "desc2_desde", "desc2_hasta")}
                     if not pk and not campos["hora_entrada"]:
                         continue  # fila nueva vacía
-                    v = VentanaDescanso.objects.get(pk=pk) if pk else VentanaDescanso()
+                    v = VentanaDescanso.objects.filter(pk=entero(pk, 0)).first() if pk else None
+                    v = v or VentanaDescanso()
                     v.dias = campos["dias"] if campos["dias"] in dict(VentanaDescanso.DIAS) else VentanaDescanso.LV
                     v.hora_entrada = _hora(campos["hora_entrada"])
                     v.desc1_desde, v.desc1_hasta = _hora(campos["desc1_desde"]), _hora(campos["desc1_hasta"])

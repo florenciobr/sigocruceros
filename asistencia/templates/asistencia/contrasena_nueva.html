@@ -20,9 +20,15 @@
     {% if nombre_empresa %}<p class="login-empresa"><span>{{ nombre_empresa }}</span></p>{% endif %}
   </div>
   <h1 class="login-titulo">Contraseña nueva</h1>
-  <p class="small" style="text-align:left">Escribe tu correo empresarial. Si está registrado, el sistema genera una contraseña nueva y te la envía a ese correo. La anterior deja de funcionar.</p>
-  <div class="campo"><label for="id_email">Correo empresarial</label><input type="email" name="email" id="id_email" autofocus autocomplete="username" required></div>
-  <button class="btn grande">Enviarme una contraseña nueva</button>
+  {% if confirmar %}
+  <p class="small" style="text-align:left">Presiona el botón y el sistema te envía al correo una contraseña nueva. La anterior deja de funcionar.</p>
+  <button class="btn grande">Enviarme mi contraseña nueva</button>
+  {% else %}
+  {% if messages %}{% for m in messages %}<p class="small" style="text-align:left;color:#B42318">{{ m }}</p>{% endfor %}{% endif %}
+  <p class="small" style="text-align:left">Escribe tu correo empresarial. Si está registrado, te enviamos un enlace para recibir una contraseña nueva. Tu contraseña actual sigue funcionando hasta que abras ese enlace.</p>
+  <div class="campo"><label for="id_email">Correo empresarial</label><input type="email" name="email" id="id_email" autofocus autocomplete="username" required maxlength="254"></div>
+  <button class="btn grande">Enviarme el enlace</button>
+  {% endif %}
 </form>
 <p class="login-pie"><a href="{% url 'login' %}">← Volver a entrar</a></p>
 <p class="login-pie pie-sistema-login">{{ sistema.marca }} v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}</p>

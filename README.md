@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **2.8.2** — lanzamiento para la quincena del 15 de diciembre de 2026 |
+| Versión | **1.0.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -205,6 +205,11 @@ estilo de íconos, mensaje de entrada y frase del día.
 Cifrado en reposo (Fernet) de datos sensibles y documentos · bitácora protegida contra edición · sesiones de 12 h
 (personal) y **30 min de inactividad** (admin, RH, Contabilidad, Dirección, supervisoras) · marcaje solo por IP de
 oficina + código · contraseña nueva obligatoria en el primer acceso · PWA instalable sin caché de datos privados.
+«Olvidé mi contraseña» envía un **enlace de un solo uso (24 h)**; la contraseña no cambia hasta abrirlo y presionar el
+botón (nadie puede bloquear a otra persona solo con saber su correo). Excel subidos se leen con `defusedxml`. Datos
+inesperados en formularios o direcciones (ids no numéricos, fechas imposibles) responden 404 o un aviso, nunca error 500
+(`utils.entero`, `utils.objeto_o_404`). Páginas de error propias: 400, 403, 404, 500 y CSRF. `manage.py check --deploy`
+avisa si SECRET_KEY es la de desarrollo (`asistencia/checks.py`).
 
 ---
 
@@ -425,8 +430,28 @@ cada prueba.
 
 ## 12. Historial de versiones
 
+### Auditoría de la versión 1.0.0 (16-dic-2026)
+
+Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar reglas de negocio:
+
+- **Seguridad:** ninguna página de RH abre para agentes ni para anónimos (revisadas todas las rutas); las vistas del
+  agente filtran por dueño (sin acceso a registros ajenos); dependencias sin vulnerabilidades conocidas (`pip-audit`);
+  sin secretos en el repositorio. Cambios: enlace de un solo uso para contraseña nueva, `defusedxml`, validación de
+  color de equipo (#RRGGBB), solo https en el envío por Microsoft Graph, carpeta temporal del sistema para restaurar,
+  aviso de despliegue por SECRET_KEY de desarrollo.
+- **Código:** sin código muerto (vulture); imports y variables sin uso eliminados (ruff).
+- **Rendimiento:** saldos de vacaciones en lote (Vacaciones: de 46 a 16 consultas; Dirección: de 194 a 138); listas y
+  el informe de gastos ya no cargan las imágenes de los comprobantes.
+- **Casos borde:** prueba con datos basura en todas las rutas (GET y POST, como admin y como agente): 0 errores 500.
+  Doble clic: el botón que envía muestra un indicador de carga y no se reactiva si se canceló la confirmación.
+- **Diseño:** revisadas 28 pantallas a 375 px y 1280 px: ninguna se desborda a lo ancho (tablas con desplazamiento
+  propio en celular).
+- **Pendiente sugerido (no urgente):** `views_rh.py` y `tests.py` son archivos grandes; conviene partirlos por módulo
+  cuando se toque esa parte. HSTS para subdominios y redirección https las da Traefik.
+
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.0.0** | 16-dic-2026 | **Versión 1 de producción.** Auditoría de calidad (ver arriba). Incluye todo lo de 2.3.0–2.8.2. |
 | **2.8.2** | 16-dic-2026 | Sin «403 CSRF» por páginas viejas: `csrf.js` pone el token vigente al enviar y recarga las copias de «atrás»; si aun así falla, página amable «La página estaba desactualizada». |
 | **2.8.1** | 16-dic-2026 | Cambio de turno: si una de las dos personas llega tarde, las dos tienen retardo. |
 | **2.8.0** | 16-dic-2026 | Operación → Gastos: fondo por periodo, gastos con comprobante, informe de gastos (PDF/Excel) e informe de comprobantes. |
