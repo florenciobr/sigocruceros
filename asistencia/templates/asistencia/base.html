@@ -27,6 +27,12 @@
       <img src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}">
     </div>
   </div>
+  <div class="lat-buscar" role="search" data-buscar="{% url 'buscar' %}" data-avatar="{% static 'asistencia/avatar.svg' %}">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" placeholder="Buscar…" title="{% if user.is_staff %}Busca páginas o empleados{% else %}Busca páginas{% endif %}" aria-label="Buscar" autocomplete="off" spellcheck="false" aria-controls="lat-resultados" aria-expanded="false">
+    <kbd title="Atajo: Ctrl + K">Ctrl K</kbd>
+    <div class="lat-resultados" id="lat-resultados" role="listbox" hidden></div>
+  </div>
   <nav>
     {% for g in nav_menu.grupos %}{% if g.titulo %}<div class="lat-grupo">{{ g.titulo }}</div>{% endif %}
       {% for i in g.items %}<a href="{{ i.url }}" class="{% if i.on %}on{% endif %}"{% if i.on %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:i.icono|safe }}</svg><span>{{ i.txt }}</span>{% if i.badge %}<span class="badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
@@ -54,6 +60,7 @@
   <span class="pie-marca"><img src="{% static 'asistencia/sigo-isotipo.svg' %}" alt="" width="20" height="20"><b>{{ sistema.marca }}</b> · {{ sistema.descriptor }}{% if nombre_empresa %} · {{ nombre_empresa }}{% endif %}</span>
   <span>v{{ sistema.version }} · {{ sistema.moneda }} · {{ sistema.sitio }} · © {{ sistema.anio }} {{ sistema.autor }}{% if nombre_empresa %} · licenciado a {{ nombre_empresa }}{% endif %}</span>
 </footer>
+{% if nav_menu %}<script src="{% static 'asistencia/buscar.js' %}" defer></script>{% endif %}
 {% block scripts %}{% endblock %}
 <script>
 /* Pista de dispositivo para el registro de asistencia: un teléfono (pantalla táctil pequeña) no puede marcar,

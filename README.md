@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.3.3** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.4.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -169,6 +169,10 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   puntos) aceptan decimales, p. ej. 0.5, en la captura y en la importación del Excel; BK y Reports/AD del cierre también.
   **Temporalmente deshabilitado para agentes:** «Puntos» no aparece en Mi desempeño mientras esté apagada la opción
   «los agentes ven Puntos en Mi desempeño» (Mi negocio → Configuración). Supervisoras y admins siguen igual.
+- **Buscador del menú lateral** (debajo del logo de la empresa; atajo Ctrl/⌘+K o «/»): busca sin importar acentos
+  entre las páginas del menú de cada quien y, para RH, atajos (reporte de bonos, importar, configuración…) y
+  empleados por nombre, nombre completo o número (con accesos a su ficha, vacaciones e historial). Flechas y Enter.
+  Código: `views_buscar.py`, `static/asistencia/buscar.js`.
 - **Foto del trabajador:** RH la toma con la cámara (webcam de la PC o cámara del celular) o la sube desde la ficha
   del empleado; el trabajador sube o se toma la suya en **Mi foto** (desde su Jornada). Se guarda recortada cuadrada a
   320 px en `FotoEmpleado` (tabla aparte; `Empleado.tiene_foto` y `foto_version`). Miniatura en Hoy y en su panel;
@@ -461,6 +465,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.4.0** | 17-dic-2026 | Buscador en el menú lateral: páginas, atajos y empleados (Ctrl/⌘+K). |
 | **1.3.3** | 16-dic-2026 | Cambio de turno: en su Jornada, quien llegó a tiempo ve «tienes un retardo por tu compañero X» y quien llegó tarde ve «tu retardo también aplica para tu compañero X». |
 | **1.3.2** | 16-dic-2026 | Línea del día: fondo blanco (sin franjas), con la línea de cada trabajador; pausa en gris. |
 | **1.3.1** | 16-dic-2026 | Línea del día: turno con línea continua; trabajó verde, tarde rojo, tarde de más de 25 min morado, descanso azul claro, comida azul fuerte y pausa rosa (gris desde 1.3.2). |

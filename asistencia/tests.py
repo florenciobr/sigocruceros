@@ -3987,3 +3987,26 @@ class LineaDiaColoresTests(Base):
         j = jornada_hoy(self.ana, aw(LUNES, 17, 0))
         clases = {s["clase"] for s in _linea_del_dia([j], aw(LUNES, 17, 0))["filas"][0]["segs"]}
         self.assertEqual(clases, {"tarde-grave", "trabajo", "descanso", "comida", "pausa"})
+
+
+class BuscadorTests(Base):
+    def test_rh_encuentra_paginas_y_empleados_sin_acentos(self):
+        rh = User.objects.create_user("rh-b@cruceros.com", "rh-b@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        self.ana.nombre_completo = "García Pérez Ana"
+        self.ana.save()
+        d = self.client.get(reverse("buscar"), {"q": "garcia"}).json()
+        self.assertEqual([e["nombre"] for e in d["empleados"]], [self.ana.nombre])
+        self.assertIn("/rh/vacaciones/empleado/", d["empleados"][0]["vacaciones"])
+        d = self.client.get(reverse("buscar"), {"q": "bonos"}).json()
+        self.assertIn(reverse("reporte_bonos"), [p["url"] for p in d["paginas"]])
+        self.assertContains(self.client.get(reverse("tablero")), "lat-buscar")
+        self.assertEqual(self.client.get(reverse("buscar"), {"q": ""}).json(), {"paginas": [], "empleados": []})
+
+    def test_agente_solo_ve_sus_paginas(self):
+        self.client.force_login(self.u)
+        d = self.client.get(reverse("buscar"), {"q": "a"}).json()
+        self.assertEqual(d["empleados"], [])
+        urls = [p["url"] for p in d["paginas"]]
+        self.assertNotIn(reverse("configuracion"), urls)
+        self.assertTrue(all(not u.startswith("/rh/") for u in urls))
