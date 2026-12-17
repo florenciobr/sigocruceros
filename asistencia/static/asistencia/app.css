@@ -943,3 +943,10 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
   }
   .neg-imagen > * { min-width: 0; }
 }
+
+/* Comedor: avance hacia el mínimo de comidas del día */
+.comida-minimo { margin: .45rem 0 .6rem; padding: .5rem .65rem; border-radius: 8px; font-size: .88rem; border: 1px solid var(--linea); background: var(--fondo); }
+.comida-minimo.ok { background: #ECFDF3; border-color: #A6F4C5; color: #05603A; }
+.comida-minimo.falta { background: #FFFAEB; border-color: #FEDF89; color: #93370D; }
+.comida-minimo.no { background: #FEF3F2; border-color: #FECDCA; color: #912018; }
+.comida-minimo .small { margin-top: .2rem; }

@@ -52,6 +52,80 @@ def quincena_anterior(d: date) -> tuple[date, date]:
     return quincena(ini - timedelta(days=1))
 
 
+NOTA_MINIMO = "No se juntó el mínimo"
+
+
+def aplica_minimo(fecha: date, cfg: Configuracion | None = None) -> bool:
+    cfg = cfg or Configuracion.get()
+    return bool(cfg.comida_minimo) and (cfg.comida_minimo_desde is None or fecha >= cfg.comida_minimo_desde)
+
+
+def conteos(fechas) -> dict:
+    """{fecha: comidas activas} (cuentan también las extra)."""
+    from django.db.models import Count
+
+    filas = (PedidoComida.objects.filter(fecha__in=list(fechas), estado=PedidoComida.ACTIVO)
+             .values("fecha").annotate(n=Count("id")))
+    return {f["fecha"]: f["n"] for f in filas}
+
+
+@dataclass
+class Minimo:
+    """Cómo va un día respecto al mínimo del comedor."""
+
+    fecha: date
+    pedidas: int
+    minimo: int  # 0 = no aplica
+    abierto: bool
+    cancelado: bool = False  # ya cerró sin juntar el mínimo
+
+    @property
+    def aplica(self):
+        return self.minimo > 0
+
+    @property
+    def alcanzado(self):
+        return not self.aplica or self.pedidas >= self.minimo
+
+    @property
+    def faltan(self):
+        return max(0, self.minimo - self.pedidas)
+
+
+def minimos(fechas, ahora=None, cfg: Configuracion | None = None) -> dict:
+    cfg = cfg or Configuracion.get()
+    fechas = list(fechas)
+    n = conteos(fechas)
+    sin = set(PedidoComida.objects.filter(fecha__in=fechas, estado=PedidoComida.CANCELADO,
+                                          nota__startswith=NOTA_MINIMO).values_list("fecha", flat=True))
+    return {f: Minimo(f, n.get(f, 0), cfg.comida_minimo if aplica_minimo(f, cfg) else 0, abierto(f, ahora, cfg),
+                      cancelado=f in sin and not n.get(f)) for f in fechas}
+
+
+def cerrar_sin_minimo(ahora=None, cfg: Configuracion | None = None) -> list[tuple[date, int]]:
+    """Días ya cerrados que no juntaron el mínimo: se cancelan sus pedidos (no se pide ni se descuenta).
+
+    Es idempotente; lo llama el programador cada minuto y también las pantallas del comedor.
+    """
+    cfg = cfg or Configuracion.get()
+    if not cfg.comida_minimo:
+        return []
+    ahora = ahora or timezone.now()
+    hoy = timezone.localdate(ahora)
+    qs = PedidoComida.objects.filter(estado=PedidoComida.ACTIVO, fecha__lte=hoy + timedelta(days=21))
+    if cfg.comida_minimo_desde:
+        qs = qs.filter(fecha__gte=cfg.comida_minimo_desde)
+    hechos = []
+    for f, n in conteos(set(qs.values_list("fecha", flat=True))).items():
+        if n >= cfg.comida_minimo or abierto(f, ahora, cfg):
+            continue
+        nota = f"{NOTA_MINIMO} de {cfg.comida_minimo} comidas (solo {n}): no se pidió y no se descuenta"
+        PedidoComida.objects.filter(fecha=f, estado=PedidoComida.ACTIVO).update(
+            estado=PedidoComida.CANCELADO, cancelado_en=ahora, nota=nota)
+        hechos.append((f, n))
+    return hechos
+
+
 def pedido_activo(empleado, fecha):
     return PedidoComida.objects.filter(empleado=empleado, fecha=fecha, estado=PedidoComida.ACTIVO, extra=False).first()
 
@@ -396,6 +470,7 @@ def pdf_comedor(rep: ReporteComedor) -> bytes:
     enc = ParagraphStyle("h", parent=centro, fontName="Helvetica-Bold", fontSize=8, leading=10)
     italica = ParagraphStyle("i", parent=base, fontName="Helvetica-Oblique")
 
+    cfg = Configuracion.get()
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=0.6 * inch, rightMargin=0.6 * inch,
                             topMargin=0.6 * inch, bottomMargin=0.6 * inch,
@@ -435,6 +510,11 @@ def pdf_comedor(rep: ReporteComedor) -> bytes:
         t.setStyle(TableStyle(estilo))
         historia += [t, Spacer(1, 12)]
         c = rep.conteos[d]
+        if aplica_minimo(d, cfg) and c["total"] < cfg.comida_minimo:
+            historia += [Paragraph(f"<b>Aún no se junta el mínimo de {cfg.comida_minimo} comidas (van {c['total']}).</b> "
+                                   "Si no se completa a la hora límite, este día no se pide.",
+                                   ParagraphStyle("aviso", parent=base, textColor=colors.HexColor("#B42318"))),
+                         Spacer(1, 8)]
         platos = [Paragraph(escape(f"{k}: {v}"), base) for k, v in c["platillos"].items()]
         guarn = [Paragraph(escape(f"{k}: {v}"), base) for k, v in c["guarniciones"].items()]
         resumen = [[Paragraph("<b>TOTAL COMIDAS</b>", base), Paragraph(f"<b>{c['total']}</b>", base), ""]]

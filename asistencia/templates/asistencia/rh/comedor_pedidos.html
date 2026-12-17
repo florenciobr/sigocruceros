@@ -7,9 +7,16 @@
 <div class="acciones"><a class="btn sec chico" href="?fecha={{ ayer|date:'Y-m-d' }}">← Día anterior</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?fecha={{ manana|date:'Y-m-d' }}">Día siguiente →</a>
 {% if activos %}<a class="btn chico" href="{% url 'reporte_comedor' %}?tipo=dia&fecha={{ fecha|date:'Y-m-d' }}&pdf=1">PDF para el comedor</a>{% endif %}<a class="btn sec chico" href="{% url 'comidas_semana_excel' %}?semana={{ fecha|date:'Y-m-d' }}">Comidas de la semana (Excel)</a></div></div>
 <div class="kpis" style="margin-top:1rem">
-  <div class="kpi"><b>{{ activos|length }}</b><span>comidas pedidas</span></div>
+  <div class="kpi"><b>{{ activos|length }}{% if minimo.aplica %}<small style="font-size:.6em;font-weight:500"> / {{ minimo.minimo }}</small>{% endif %}</b><span>comidas pedidas{% if minimo.aplica %} (mínimo {{ minimo.minimo }}){% endif %}</span></div>
   <div class="kpi" style="grid-column:span 2"><b style="font-size:1.05rem">{% if menu %}{{ menu.platillos|join:" · " }}{% else %}Sin menú{% endif %}</b><span>{% if menu %}Guarniciones: {{ menu.guarniciones|join:" · "|default:"—" }}{% else %}<a href="{% url 'menu_semanal' %}?semana={{ fecha|date:'Y-m-d' }}">Capturar menú</a>{% endif %}</span></div>
 </div>
+{% if minimo.aplica and dia_comedor %}
+<div class="comida-minimo {% if minimo.alcanzado %}ok{% elif minimo.cancelado %}no{% else %}falta{% endif %}" style="margin:0 0 1rem">
+{% if minimo.alcanzado %}<b>Se junta el mínimo</b> ({{ minimo.pedidas }} de {{ minimo.minimo }}): este día sí se pide al comedor.
+{% elif minimo.cancelado %}<b>No se juntó el mínimo de {{ minimo.minimo }}.</b> Los pedidos de este día se cancelaron solos: no se pide al comedor y no se descuentan.
+{% elif abierto %}<b>Aún no se puede pedir al comedor:</b> van {{ minimo.pedidas }} de {{ minimo.minimo }} (faltan {{ minimo.faltan }}). Si a las {{ limite|hm }} del {{ limite|date:"d/m" }} no se juntan, se cancelan solos y no se descuentan.
+{% else %}<b>Faltan {{ minimo.faltan }} para el mínimo.</b>{% endif %}
+</div>{% endif %}
 <div class="tabla-wrap"><table>
 <thead><tr><th>#</th><th>Empleado</th><th>Plato</th><th>Guarnición 1</th><th>Guarnición 2</th><th>Tipo</th><th>Pedido por</th><th></th></tr></thead>
 <tbody>{% for p in activos %}<tr>

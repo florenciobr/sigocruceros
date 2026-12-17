@@ -243,6 +243,15 @@ class Configuracion(models.Model):
         "hora límite para pedir o cancelar comida", default=time(13, 0),
         help_text="Después de esta hora ya no se puede pedir ni cancelar.",
     )
+    comida_minimo = models.PositiveSmallIntegerField(
+        "mínimo de comidas para hacer el pedido", default=10,
+        help_text="El comedor pide un mínimo por día. Si a la hora límite no se junta, ese día no se pide y a nadie "
+                  "se le descuenta (los pedidos se cancelan solos). 0 = sin mínimo.",
+    )
+    comida_minimo_desde = models.DateField(
+        "el mínimo aplica a comidas desde", null=True, blank=True,
+        help_text="Días anteriores no se tocan.",
+    )
     comida_dias_anticipacion = models.PositiveSmallIntegerField(
         "días hábiles de anticipación del pedido", default=1,
         help_text="1 = la comida se pide el día hábil anterior antes de la hora límite (la del lunes, el viernes). "

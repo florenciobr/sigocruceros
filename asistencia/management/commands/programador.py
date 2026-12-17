@@ -27,6 +27,13 @@ class Command(BaseCommand):
             except Exception:  # noqa: BLE001
                 log.exception("Falló el envío automático del cierre")
             try:
+                from asistencia.services import comedor
+
+                for f, n in comedor.cerrar_sin_minimo():
+                    self.stdout.write(f"Comedor {f:%d/%m}: solo {n} comidas, no se juntó el mínimo; pedidos cancelados")
+            except Exception:  # noqa: BLE001
+                log.exception("Falló la revisión del mínimo del comedor")
+            try:
                 for r in rondin.envio_automatico():
                     self.stdout.write(f"Rondín: {r}")
             except Exception:  # noqa: BLE001

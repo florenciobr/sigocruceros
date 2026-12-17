@@ -3828,3 +3828,66 @@ class PuntosCsvTests(Base):
         self.client.force_login(adm)
         r = self.client.post(reverse("importar_puntos"), {"pegado": self.CSV.replace(",", "\t"), "anio": "2026"})
         self.assertContains(r, "Vista previa")
+
+
+class ComedorMinimoTests(Base):
+    def setUp(self):
+        super().setUp()
+        from .models import Configuracion, MenuDia
+
+        cfg = Configuracion.get()
+        cfg.comida_minimo, cfg.comida_minimo_desde = 3, None
+        cfg.save()
+        self.dia = date(2026, 12, 18)  # viernes; límite: jueves 17 a la hora límite
+        MenuDia.objects.create(fecha=self.dia, platillo_1="Pollo")
+
+    def _pedir(self, emp):
+        from .services import comedor as com
+
+        return com.pedir(emp, self.dia, emp.usuario, "Pollo", por_rh=True)
+
+    def test_no_junta_minimo_se_cancela_y_no_se_descuenta(self):
+        from .models import PedidoComida
+        from .services import comedor as com
+
+        self._pedir(self.ana)
+        self._pedir(self.beto)
+        antes = aw(date(2026, 12, 17), 9, 0)
+        mn = com.minimos([self.dia], antes)[self.dia]
+        self.assertEqual((mn.pedidas, mn.faltan, mn.alcanzado, mn.abierto), (2, 1, False, True))
+        self.assertEqual(com.cerrar_sin_minimo(antes), [])  # aún abierto: no se toca
+        despues = aw(date(2026, 12, 17), 18, 0)
+        self.assertEqual(com.cerrar_sin_minimo(despues), [(self.dia, 2)])
+        self.assertFalse(PedidoComida.objects.filter(fecha=self.dia, estado=PedidoComida.ACTIVO).exists())
+        self.assertEqual(com.resumen_nomina(date(2026, 12, 16), date(2026, 12, 31)), [])
+        self.assertTrue(com.minimos([self.dia], despues)[self.dia].cancelado)
+        self.assertEqual(com.cerrar_sin_minimo(despues), [])  # idempotente
+
+    def test_con_minimo_se_respeta_y_fecha_desde(self):
+        from .models import Configuracion, Empleado, PedidoComida
+        from .services import comedor as com
+
+        self._pedir(self.ana)
+        self._pedir(self.beto)
+        com.pedir(self.ana, self.dia, self.ana.usuario, "Pollo", por_rh=True, extra=True)  # las extra cuentan
+        despues = aw(date(2026, 12, 17), 18, 0)
+        self.assertEqual(com.cerrar_sin_minimo(despues), [])
+        self.assertEqual(PedidoComida.objects.filter(fecha=self.dia, estado=PedidoComida.ACTIVO).count(), 3)
+        # días antes de «desde» no se tocan aunque no junten el mínimo
+        cfg = Configuracion.get()
+        cfg.comida_minimo, cfg.comida_minimo_desde = 10, date(2026, 12, 21)
+        cfg.save()
+        self.assertEqual(com.cerrar_sin_minimo(despues), [])
+        self.assertFalse(com.minimos([self.dia], despues)[self.dia].aplica)
+
+    def test_agente_ve_cuantos_van(self):
+        from unittest import mock
+
+        from django.utils import timezone as tz
+
+        self._pedir(self.beto)
+        self.client.force_login(self.u)
+        with mock.patch.object(tz, "now", return_value=aw(date(2026, 12, 17), 9, 0)):
+            r = self.client.get(reverse("mi_comida"))
+        self.assertContains(r, "1 de 3")
+        self.assertContains(r, "Aún no se puede pedir al comedor")

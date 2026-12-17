@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.0.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.1.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -175,6 +175,11 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   guardado en la base, o PDF). Informes por periodo o fechas libres: **Informe de gastos** (PDF o Excel, como la hoja
   «INFORME DE GASTOS»: Inicio/Saldo/Gastos y una tabla por semana lunes–sábado con conceptos, total por día y por semana)
   y **Comprobantes** (PDF con concepto, fecha, monto e imagen). Código: `services/gastos.py`, `views_gastos.py`.
+- **Mínimo del comedor** (Configuración: `comida_minimo` = 10, aplica desde las comidas del 18-dic-2026): el agente ve
+  en cada día «X de 10 comidas pedidas» y, si faltan, «Aún no se puede pedir al comedor». Cuentan también las extra.
+  Si a la hora límite no se juntan, los pedidos de ese día se cancelan solos (nota «No se juntó el mínimo…»): no se
+  piden ni se descuentan en nómina. Lo revisa el programador cada minuto y también las pantallas del comedor
+  (`services/comedor.cerrar_sin_minimo`, `minimos`). El PDF del comedor avisa si aún no se junta.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -451,6 +456,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.1.0** | 16-dic-2026 | Comedor: mínimo de 10 comidas por día; el agente ve cuántas van; si no se junta a la hora límite, no se pide ni se descuenta. |
 | **1.0.1** | 16-dic-2026 | Importar puntos acepta también el CSV «SEGUIMIENTO_AGENTES_MX» y datos pegados desde Excel; los días en 0 sin registro (por venir o antes del ingreso) se saltan. |
 | **1.0.0** | 16-dic-2026 | **Versión 1 de producción.** Auditoría de calidad (ver arriba). Incluye todo lo de 2.3.0–2.8.2. |
 | **2.8.2** | 16-dic-2026 | Sin «403 CSRF» por páginas viejas: `csrf.js` pone el token vigente al enviar y recarga las copias de «atrás»; si aun así falla, página amable «La página estaba desactualizada». |

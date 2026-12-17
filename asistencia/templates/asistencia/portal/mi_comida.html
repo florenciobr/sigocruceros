@@ -2,7 +2,7 @@
 {% block titulo %}Comida{% endblock %}
 {% block contenido %}
 <h1>Comida</h1>{% include "asistencia/portal/_yo.html" %}
-<p class="sub">El comedor es de lunes a viernes. {% if cfg.comida_dias_anticipacion %}Pide tu comida <b>un día antes, hasta las {{ cfg.comida_hora_limite|time:"H:i" }}</b> (la del lunes se pide el viernes); el mismo día ya no se puede pedir.{% else %}Pide tu comida antes de las <b>{{ cfg.comida_hora_limite|time:"H:i" }}</b> del mismo día.{% endif %} Hasta esa hora puedes cambiarla o cancelarla. Tu comida del día cuesta <b>${{ cfg.comida_precio }}</b> (subsidiada) y se descuenta de tu quincena.</p>
+<p class="sub">El comedor es de lunes a viernes. {% if cfg.comida_dias_anticipacion %}Pide tu comida <b>un día antes, hasta las {{ cfg.comida_hora_limite|time:"H:i" }}</b> (la del lunes se pide el viernes); el mismo día ya no se puede pedir.{% else %}Pide tu comida antes de las <b>{{ cfg.comida_hora_limite|time:"H:i" }}</b> del mismo día.{% endif %} Hasta esa hora puedes cambiarla o cancelarla. Tu comida del día cuesta <b>${{ cfg.comida_precio }}</b> (subsidiada) y se descuenta de tu quincena.{% if cfg.comida_minimo %} El comedor pide un <b>mínimo de {{ cfg.comida_minimo }} comidas</b> por día: si a la hora límite no se juntan, ese día no se pide y no se te descuenta.{% endif %}</p>
 <div class="kpis">
   <div class="kpi"><b>{{ linea.comidas|default:0 }}</b><span>comidas esta quincena ({{ q_ini|date:"d/m" }}–{{ q_fin|date:"d/m" }})</span></div>
   <div class="kpi"><b>${{ linea.total|default:"0.00" }}</b><span>a descontar en esta quincena</span></div>
@@ -12,6 +12,14 @@
   <div class="card menu-dia {% if d.pedido %}pedido{% endif %} {% if not d.abierto %}cerrado{% endif %}">
     <div class="menu-fecha">{{ d.menu.fecha|dia }} {{ d.menu.fecha|fecha_corta }}{% if d.hoy %} <span class="tag azul">hoy</span>{% endif %}
       {% if d.pedido %}<span class="tag verde" style="float:right">✓ Pedida</span>{% endif %}</div>
+    {% with mn=d.minimo %}{% if mn.aplica %}
+    <div class="comida-minimo {% if mn.alcanzado %}ok{% elif mn.cancelado or d.sin_minimo %}no{% else %}falta{% endif %}">
+      <b>{{ mn.pedidas }} de {{ mn.minimo }}</b> comidas pedidas
+      {% if mn.alcanzado %}· <span>ya se junta el mínimo{% if d.abierto %}, el pedido va{% else %}: pedido confirmado{% endif %}</span>
+      {% elif mn.cancelado or d.sin_minimo %}<div class="small">No se juntaron {{ mn.minimo }}: este día no se pidió comida y no se descuenta.</div>
+      {% elif d.abierto %}<div class="small">Aún no se puede pedir al comedor: faltan <b>{{ mn.faltan }}</b>. Si no se juntan {{ mn.minimo }} antes del límite, no se pide y no se descuenta.</div>
+      {% endif %}
+    </div>{% endif %}{% endwith %}
     {% if d.abierto %}
     <form method="post" action="{% url 'pedir_comida' %}" class="menu-form">{% csrf_token %}
       <input type="hidden" name="fecha" value="{{ d.menu.fecha|date:'Y-m-d' }}">

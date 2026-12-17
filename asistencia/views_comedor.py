@@ -34,8 +34,12 @@ def mi_comida(request):
     cfg = Configuracion.get()
     hoy = timezone.localdate()
     ahora = timezone.now()
+    com.cerrar_sin_minimo(ahora, cfg)
     fin = lunes_de(hoy) + timedelta(days=13)
     menus = list(MenuDia.objects.filter(fecha__gte=hoy, fecha__lte=fin))
+    minimos = com.minimos([m.fecha for m in menus], ahora, cfg)
+    sin_minimo = {p.fecha: p for p in PedidoComida.objects.filter(
+        empleado=emp, estado=PedidoComida.CANCELADO, nota__startswith=com.NOTA_MINIMO, fecha__gte=hoy, fecha__lte=fin)}
     mios = {
         p.fecha: p for p in PedidoComida.objects.filter(
             empleado=emp, estado=PedidoComida.ACTIVO, extra=False, fecha__gte=hoy, fecha__lte=fin
@@ -47,6 +51,7 @@ def mi_comida(request):
     dias = [{
         "menu": m, "pedido": mios.get(m.fecha), "extras": extras.get(m.fecha, 0),
         "abierto": com.abierto(m.fecha, ahora, cfg), "limite": com.limite(m.fecha, cfg), "hoy": m.fecha == hoy,
+        "minimo": minimos[m.fecha], "sin_minimo": sin_minimo.get(m.fecha),
     } for m in menus]
     q_ini, q_fin = com.quincena(hoy)
     linea = (com.resumen_nomina(q_ini, q_fin, emp, pago_aparte=emp.comida_pago_aparte) or [None])[0]
@@ -157,6 +162,7 @@ def menu_semanal(request):
 def pedidos_dia(request):
     hoy = timezone.localdate()
     f = _fecha(request.GET.get("fecha") or request.POST.get("fecha"), hoy)
+    com.cerrar_sin_minimo()
     if request.method == "POST":
         emp = objeto_o_404(Empleado, request.POST.get("empleado"))
         extra = bool(request.POST.get("extra"))
@@ -180,6 +186,7 @@ def pedidos_dia(request):
         "empleados": Empleado.objects.filter(activo=True), "con_pedido": con_pedido,
         "abierto": com.abierto(f), "limite": com.limite(f), "ayer": f - timedelta(days=1), "manana": f + timedelta(days=1),
         "es_hoy": f == hoy, "cfg": Configuracion.get(), "dia_comedor": com.es_dia_comedor(f),
+        "minimo": com.minimos([f])[f],
     })
 
 
@@ -259,6 +266,7 @@ def cancelar_comida_semana(request, pk):
 
 @rh_o_contabilidad
 def reporte_comedor(request):
+    com.cerrar_sin_minimo()
     hoy = timezone.localdate()
     tipo = request.GET.get("tipo", "dia")
     if tipo not in ("dia", "semana", "quincena", "mes", "rango"):
@@ -313,6 +321,7 @@ def reporte_comedor(request):
 
 @rh_o_contabilidad
 def comedor_nomina(request):
+    com.cerrar_sin_minimo()
     hoy = timezone.localdate()
     q_ini, q_fin = com.quincena(hoy)
     desde = _fecha(request.GET.get("desde"), q_ini)
