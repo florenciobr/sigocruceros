@@ -983,3 +983,6 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .foto-caja { display: flex; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; }
 .foto-acciones { flex: 1; min-width: 220px; }
 .foto-cam video { width: 100%; max-width: 360px; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #111; margin: .6rem 0 .4rem; display: block; transform: scaleX(-1); }
+
+/* Aviso de retardo compartido por cambio de turno */
+.aviso-cambio { margin-top: .7rem; padding: .6rem .75rem; border-radius: 10px; background: #FEF3F2; border: 1px solid #FECDCA; color: #912018; font-size: .9rem; line-height: 1.4; }

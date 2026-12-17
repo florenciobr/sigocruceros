@@ -2055,6 +2055,15 @@ class CambioHorarioTests(Base):
         self.assertTrue(a.retardo)
         self.assertEqual((a.retardo_de, a.minutos_tarde), (self.beto, b.minutos_tarde))
         self.assertTrue(any("compartido" in i for i in a.incidencias))
+        self.assertEqual(b.retardo_comparte_con, self.ana)  # Beto sabe que su retardo también le cuenta a Ana
+        self.client.force_login(self.u)
+        from unittest import mock
+
+        from django.utils import timezone as tz
+
+        with mock.patch.object(tz, "now", return_value=aw(LUNES, 12, 0)):
+            r = self.client.get(reverse("mi_jornada"))
+        self.assertContains(r, "tienes un retardo por tu compañero")
         # juntos en el mismo cálculo da lo mismo
         js = {j.empleado.id: j for j in jornadas([self.ana, self.beto], LUNES, LUNES, aw(LUNES, 12, 0))}
         self.assertTrue(js[self.ana.id].retardo and js[self.beto.id].retardo)

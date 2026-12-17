@@ -12,7 +12,9 @@
     {% else %}<span class="tag ambar">Sin horario asignado</span>{% endif %}
   </div>
   <div style="margin-top:.5rem"><span class="tag {{ j.estado|estado_color }}">{{ j.estado|estado_txt }}</span>
-    {% if j.retardo %}<span class="tag rojo">{% if j.retardo_de %}Retardo compartido: cambiaste turno con {{ j.retardo_de.nombre }}, que llegó {{ j.minutos_tarde }} min tarde{% else %}Retardo de {{ j.minutos_tarde }} min{% endif %}</span>{% endif %}</div>
+    {% if j.retardo %}<span class="tag rojo">{% if j.retardo_de %}Retardo por tu compañero{% else %}Retardo de {{ j.minutos_tarde }} min{% endif %}</span>{% endif %}</div>
+  {% if j.retardo_de %}<div class="aviso-cambio">Llegaste a tiempo, pero <b>tienes un retardo por tu compañero {{ j.retardo_de.nombre }}</b>: hoy hicieron cambio de turno y llegó {{ j.minutos_tarde }} min tarde. En un cambio de turno, si uno llega tarde, el retardo cuenta para los dos.</div>
+  {% elif j.retardo and j.retardo_comparte_con %}<div class="aviso-cambio">Hoy hiciste cambio de turno con <b>{{ j.retardo_comparte_con.nombre }}</b>: <b>tu retardo también aplica para tu compañero</b>. En un cambio de turno, si uno llega tarde, el retardo cuenta para los dos.</div>{% endif %}
 </div>
 
 {% if pendientes %}

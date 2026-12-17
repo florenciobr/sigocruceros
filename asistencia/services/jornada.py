@@ -190,6 +190,7 @@ class Jornada:
     codigo_admin: object = None  # CodigoDia puesto a mano por el administrador (manda sobre lo calculado)
     cambio: object = None  # CambioHorario del día (intercambio con otra persona)
     retardo_de: object = None  # Empleado cuyo retardo se comparte por el cambio de turno
+    retardo_comparte_con: object = None  # a quién le pasó su retardo (su compañero del cambio de turno)
     de_vacaciones: bool = False
     tarde_justificado_min: int = 0  # minutos tarde registrados pero cubiertos por una «A» del administrador
     dia_especial: bool = False  # sábado, domingo o festivo (entrada a hora fija)
@@ -516,6 +517,7 @@ def _retardo_compartido(por_clave):
             continue
         j.retardo, j.retardo_grave, j.minutos_tarde = True, grave, minutos
         j.retardo_de = socio.empleado
+        socio.retardo_comparte_con = j.empleado
         j.incidencias.append(
             f"Retardo compartido: cambió turno con {socio.empleado.nombre}, que llegó {minutos} min tarde")
 
