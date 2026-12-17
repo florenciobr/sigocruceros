@@ -17,15 +17,6 @@ def _p(clave, nombre, principal, acento, fondo, texto, nota):
 PALETAS = [
     _p("sigo", "SIGO Laboral", "#1F1D47", "#1A4A91", "#F4F5FA", "#1C1B3A", "Índigo y azul: los colores del logotipo"),
     _p("cruceros", "Azul institucional", "#201D48", "#204A92", "#F5F8F9", "#1B1A33", "Marino y azul eléctrico de cruceros.com"),
-    _p("enero", "Enero", "#A23B13", "#F4AF23", "#FFF7EA", "#33241D", "Terracota y ámbar sobre vainilla"),
-    _p("febrero", "Febrero", "#805500", "#F6BC28", "#FFFAE8", "#31291D", "Oro oscuro y dorado vivo sobre crema"),
-    _p("marzo", "Marzo", "#6B28A6", "#A855F7", "#F8F0FF", "#2D1D3C", "Violeta y morado vivo sobre lavanda"),
-    _p("abril", "Abril", "#1256B8", "#26A4E8", "#EFF7FF", "#192B47", "Azul real y azul cielo sobre azul hielo"),
-    _p("mayo", "Mayo", "#8A287B", "#E453A2", "#FFF1F9", "#382035", "Orquídea y fucsia sobre rosa pálido"),
-    _p("septiembre", "Septiembre", "#007044", "#D52B3C", "#FFFFFF", "#222B26", "Verde bandera y rojo vivo sobre blanco"),
-    _p("octubre", "Octubre", "#AD1457", "#F04493", "#FFF0F7", "#3D1B2D", "Frambuesa y rosa vivo sobre rosa suave"),
-    _p("noviembre", "Noviembre", "#5C2789", "#FF8A1D", "#FFF4E7", "#33223D", "Morado profundo y cempasúchil sobre marfil"),
-    _p("diciembre", "Diciembre", "#A32135", "#00864C", "#FCF6EB", "#302527", "Rojo nochebuena y verde pino sobre marfil"),
 ]
 ESTILOS_ICONOS = [
     {"clave": "lineal", "nombre": "Contorno", "nota": "Línea fina; la opción activa toma el color del tema"},
@@ -36,24 +27,10 @@ ESTILOS_ICONOS = [
 FAMILIAS_ICONOS = [
     {"clave": "cruceros", "nombre": "Clásicos", "nota": "Los de siempre: sencillos y conocidos"},
     {"clave": "tabler", "nombre": "Geométricos", "nota": "Formas redondeadas y amables, con más detalle"},
-    {"clave": "iconoir", "nombre": "Elegantes", "nota": "Más estilizados y ligeros, de aire editorial"},
-    {"clave": "heroicons", "nombre": "Finos", "nota": "Trazo muy delgado y limpio, de líneas rectas"},
+    {"clave": "lucide", "nombre": "Refinados", "nota": "Líneas limpias y precisas, de proporciones finas"},
+    {"clave": "solar", "nombre": "Distinguidos", "nota": "Trazo delgado y esquinas suaves, aire de diseño editorial"},
 ]
 POR_DEFECTO = PALETAS[0]
-TEMPORADA = {  # (motivo, se muestra junto al nombre del mes)
-    "enero": "Día de Reyes", "febrero": "Cáncer infantil", "marzo": "8M", "abril": "Inclusión y autismo",
-    "mayo": "Día Mundial del Lupus", "septiembre": "Fiestas Patrias", "octubre": "Mes Rosa", "noviembre": "Día de Muertos",
-    "diciembre": "Navidad",
-}
-
-
-def temporada(clave: str):
-    """(motivo, [íconos]) de una paleta mensual, o None."""
-    if clave not in TEMPORADA:
-        return None
-    from ..iconos_familias import TEMPORADA as ICONOS_TEMP
-
-    return TEMPORADA[clave], ICONOS_TEMP.get(clave, [])
 
 
 def iconos(familia: str) -> dict:
@@ -62,10 +39,10 @@ def iconos(familia: str) -> dict:
 
     if familia == "tabler":
         from ..iconos_familias import TABLER as fam
-    elif familia == "iconoir":
-        from ..iconos_familias import ICONOIR as fam
-    elif familia == "heroicons":
-        from ..iconos_familias import HEROICONS as fam
+    elif familia == "lucide":
+        from ..iconos_familias import LUCIDE as fam
+    elif familia == "solar":
+        from ..iconos_familias import SOLAR as fam
     else:
         return ICONOS
     return {**ICONOS, **fam}

@@ -810,10 +810,6 @@ body.con-menu .kpis .kpi { border-left-color: var(--vivo, var(--acento)); }
 .iconos-solido .neg-ic svg { box-sizing: content-box; width: 13px; height: 13px; padding: 5px; border-radius: 6px; }
 .iconos-solido .neg-ic.on svg, .neg-preview.iconos-solido .neg-pv-item.on svg { background: var(--pv-p, var(--navy)); color: #fff; }
 /* Íconos de temporada (paletas por mes) */
-.neg-temp, .marca-temp { display: inline-flex; gap: 2px; vertical-align: -2px; margin-left: .3rem; }
-.neg-temp svg, .marca-temp svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.marca-temp { color: var(--vivo, var(--electric)); }
-.marca-temp svg { width: 13px; height: 13px; }
 .aviso-dahua { border-left: 4px solid var(--electric); background: var(--acento-f); margin-bottom: 1rem; }
 .desc-tabla input, .desc-tabla select { width: auto; }
 .desc-tabla th.g, .desc-tabla td.g { border-left: 2px solid #c5d0d8; }
@@ -870,7 +866,6 @@ tr.sel td { background: var(--acento-f); }
 .lat-empresa { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 172px; box-sizing: border-box; margin: 0; padding: .55rem .7rem;
   border: 1px solid var(--linea); border-radius: 10px; background: var(--sup-2); min-height: 46px; }
 .lat-empresa img { display: block; max-height: 28px; max-width: 100%; width: auto; height: auto; }
-.lat-empresa .marca-temp { flex: none; }
 
 /* Celular y tableta */
 .movil-marcas { display: flex; align-items: center; gap: .6rem; text-decoration: none; min-width: 0; }

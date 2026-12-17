@@ -56,7 +56,7 @@ def negocio(request):
                  .values("usuario").distinct().count())
     return render(request, "asistencia/rh/negocio.html", {
         "cfg": cfg, "form_datos": form_datos, "form_entrada": form_entrada,
-        "paletas": [{**p, "temporada": tema.temporada(p["clave"])} for p in tema.PALETAS], "paleta_actual": tema.paleta_actual(cfg), "estilos_iconos": tema.ESTILOS_ICONOS,
+        "paletas": tema.PALETAS, "paleta_actual": tema.paleta_actual(cfg), "estilos_iconos": tema.ESTILOS_ICONOS,
         "iconos_muestra": [tema.iconos(cfg.familia_iconos)[k] for k in ("hoy", "personal", "reportes")],
         "familias_iconos": [{**f, "muestra": [tema.iconos(f["clave"])[k] for k in ("hoy", "personal", "reportes", "bonos")]}
                             for f in tema.FAMILIAS_ICONOS],
@@ -65,8 +65,7 @@ def negocio(request):
         "celular": Empleado.objects.filter(marca_celular=True, activo=True),
         "remotos": Empleado.objects.filter(marca_jornada_pc=True, activo=True),
         "ips": ips, "aceptaron": aceptaron, "total_aviso": total,
-        "faltan_datos": [f.label for f in form_datos if f.name in ("razon_social", "rfc_empresa", "registro_patronal",
-                                                                    "domicilio_centro", "representante_legal")
+        "faltan_datos": [f.label for f in form_datos if f.name in ("razon_social", "rfc_empresa", "domicilio_centro")
                          and not getattr(cfg, f.name)],
         "dominio": request.get_host(), "version": settings.SISTEMA_VERSION,
     })

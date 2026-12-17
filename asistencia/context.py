@@ -7,7 +7,6 @@ def global_context(request):
         emp = getattr(request.user, "empleado", None)
     tema_css, logo_url, mensaje_login, mostrar_frase, estilo_iconos = "", None, "", True, "lineal"
     familia_iconos = "cruceros"
-    temp = None
     try:
         cfg = Configuracion.get()
         empresa, dominio = cfg.nombre_empresa, cfg.dominio_correo
@@ -20,9 +19,6 @@ def global_context(request):
             logo_url = f"{reverse('logo_negocio')}?v={cfg.logo_version}"
         mensaje_login, mostrar_frase, estilo_iconos = cfg.mensaje_login, cfg.mostrar_frase, cfg.estilo_iconos
         familia_iconos = cfg.familia_iconos
-        from .services.tema import paleta_actual, temporada
-
-        temp = temporada(paleta_actual(cfg))
     except Exception:  # noqa: BLE001 (p. ej. antes de migrar)
         empresa, dominio = "", ""
     from django.conf import settings
@@ -58,6 +54,6 @@ def global_context(request):
     from .frases import frase_del_dia
 
     return {"empleado_actual": emp, "nav_menu": menu, "frase": frase_del_dia() if mostrar_frase else None,
-            "tema_css": tema_css, "logo_url": logo_url, "mensaje_login": mensaje_login, "estilo_iconos": estilo_iconos, "temporada": temp, "sistema": sistema, "es_contabilidad": es_contabilidad(request.user), "nombre_empresa": empresa, "TIME_ZONE": settings.TIME_ZONE,
+            "tema_css": tema_css, "logo_url": logo_url, "mensaje_login": mensaje_login, "estilo_iconos": estilo_iconos, "sistema": sistema, "es_contabilidad": es_contabilidad(request.user), "nombre_empresa": empresa, "TIME_ZONE": settings.TIME_ZONE,
             "vacaciones_pendientes": pendientes,
             "dominio_correo": dominio}

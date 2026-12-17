@@ -125,6 +125,9 @@ def construir(request, emp, es_contabilidad, pendientes):
             {"titulo": "Ventas", "items": [
                 _item("Puntos de venta", "puntos_equipo", "puntos", PUNTOS, sub="Avance del equipo y cierre del día"),
             ]},
+            {"titulo": "Operación", "items": [
+                _item("Gastos", "gastos", "gastos", GASTOS, sub="Fondo del mes, gastos y comprobantes"),
+            ]},
             {"titulo": "Personal", "items": [
                 _item("Empleados", "empleados", "empleados", EMPLEADOS, sub="Altas, bajas y accesos"),
                 _item("Horarios y planning", "planeacion", "horarios", HORARIOS, sub="Turnos y planning"),

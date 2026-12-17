@@ -238,8 +238,8 @@ class BajaForm(forms.Form):
 
 
 CAMPOS_NEGOCIO = [
-    "nombre_empresa", "razon_social", "regimen_capital", "rfc_empresa", "regimen_fiscal", "registro_patronal", "domicilio_fiscal", "domicilio_centro",
-    "telefono_empresa", "correo_contacto", "sitio_web", "representante_legal", "representante_puesto", "responsable_rh",
+    "nombre_empresa", "razon_social", "regimen_capital", "rfc_empresa", "regimen_fiscal", "domicilio_fiscal", "domicilio_centro",
+    "telefono_empresa", "correo_contacto", "sitio_web", "responsable_rh",
 ]
 CAMPOS_ENTRADA = ["mensaje_login", "mostrar_frase"]
 

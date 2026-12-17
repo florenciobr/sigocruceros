@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.1.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.2.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -201,9 +201,9 @@ Panel con ventas, **cumplimiento de jornada vs. tope legal** (48 h en 2026 → 4
 
 ### 2.10 Mi negocio (por empresa)
 
-Datos fiscales (razón social, RFC, registro patronal, domicilios, representante, responsable de RH), logotipo de
-la empresa, paleta (SIGO por defecto, la anterior de cruceros.com y paletas de temporada por mes), familia y
-estilo de íconos, mensaje de entrada y frase del día.
+Datos fiscales (razón social, RFC, domicilios, responsable de RH), logotipo de la empresa, paleta (SIGO Laboral por
+defecto, Azul institucional de cruceros.com o personalizada), familia de íconos (Clásicos, Geométricos de Tabler,
+Refinados de Lucide y Distinguidos de Solar) y su estilo, mensaje de entrada y frase del día.
 
 ### 2.11 Seguridad
 
@@ -404,7 +404,7 @@ Se capturan en Dokploy → cruceros → **Environment** (plantilla en `.env.exam
 Estados (no cambian con la paleta): verde `#1E7D4F`, rojo `#B3261E`, ámbar `#8A6A00` con sus fondos tenues.
 
 **Diseño:** barra lateral con el logotipo de SIGO y debajo, **centrados y del mismo ancho (172 px)**, el de la
-empresa en una tarjeta (con íconos de temporada si la paleta es de temporada). En celular: logotipo SIGO | línea |
+empresa en una tarjeta. En celular: logotipo SIGO | línea |
 logotipo de la empresa. Entrada: logotipo SIGO con lema y abajo el nombre de la empresa en texto. Pie: isotipo +
 «SIGO Laboral · Gestión de personal y jornada · empresa» y «© año iconectando». Tipografía del sistema; Roboto
 Condensed solo para la clase `.sici`.
@@ -456,6 +456,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.2.0** | 16-dic-2026 | Gastos también en el menú de Dirección (Jorge). Mi negocio: paletas solo SIGO Laboral, Azul institucional y personalizada; íconos Clásicos, Geométricos y dos nuevos: Refinados (Lucide) y Distinguidos (Solar); sin representante legal ni registro patronal en los datos del negocio. |
 | **1.1.0** | 16-dic-2026 | Comedor: mínimo de 10 comidas por día; el agente ve cuántas van; si no se junta a la hora límite, no se pide ni se descuenta. |
 | **1.0.1** | 16-dic-2026 | Importar puntos acepta también el CSV «SEGUIMIENTO_AGENTES_MX» y datos pegados desde Excel; los días en 0 sin registro (por venir o antes del ingreso) se saltan. |
 | **1.0.0** | 16-dic-2026 | **Versión 1 de producción.** Auditoría de calidad (ver arriba). Incluye todo lo de 2.3.0–2.8.2. |

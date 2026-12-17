@@ -2761,24 +2761,24 @@ class MiNegocioTests(Base):
         self.assertEqual((cfg.razon_social, cfg.rfc_empresa), ("Cruiseline México SA de CV", "CME010101AB1"))
 
     def test_colores_paleta_personalizado_y_contraste(self):
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "enero", "estilo_iconos": "recuadro"})
+        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "estilo_iconos": "recuadro"})
         cfg = Configuracion.get()
         self.assertEqual((cfg.color_principal, cfg.color_acento, cfg.color_fondo, cfg.color_texto, cfg.estilo_iconos),
-                         ("#A23B13", "#F4AF23", "#FFF7EA", "#33241D", "recuadro"))
+                         ("#201D48", "#204A92", "#F5F8F9", "#1B1A33", "recuadro"))
         r = self.client.get(reverse("tablero"))
-        self.assertContains(r, "--navy:#A23B13")
-        self.assertContains(r, "--fondo:#FFF7EA")
-        self.assertContains(r, "--vivo:#F4AF23")
+        self.assertContains(r, "--navy:#201D48")
+        self.assertContains(r, "--fondo:#F5F8F9")
+        self.assertContains(r, "--vivo:#204A92")
         self.assertContains(r, "iconos-recuadro")
         from .services import tema
 
-        self.assertGreaterEqual(tema.contraste_con_blanco(tema.legible("#F4AF23")), 4.5)  # botones legibles
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "enero", "estilo_iconos": "inventado"})
+        self.assertGreaterEqual(tema.contraste_con_blanco(tema.legible("#204A92")), 4.5)  # botones legibles
+        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "estilo_iconos": "inventado"})
         self.assertEqual(Configuracion.get().estilo_iconos, "recuadro")
         # Un color claro no se acepta: el texto blanco no se leería
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "personalizado",
                                                "color_principal": "#F0F0F0", "color_acento": "#204A92"})
-        self.assertEqual(Configuracion.get().color_principal, "#A23B13")
+        self.assertEqual(Configuracion.get().color_principal, "#201D48")
         # La paleta de SIGO Laboral es la del sistema: no agrega variables
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "sigo"})
         self.assertNotContains(self.client.get(reverse("tablero")), "--navy:")
@@ -3274,23 +3274,36 @@ class BajasOcultasTests(Base):
 
 class FamiliaIconosTests(Base):
     def test_elegir_familia_cambia_iconos_del_menu(self):
-        from .iconos_familias import HEROICONS, ICONOIR, TABLER
+        from .iconos_familias import LUCIDE, SOLAR, TABLER
         from .navegacion import ICONOS
+        from .services import tema
 
-        self.assertEqual(set(ICONOS) - set(TABLER), {"bano"})  # pausas: usa el clásico
-        self.assertEqual(set(ICONOS) - set(ICONOIR), {"bano"})
-        self.assertEqual(set(ICONOS) - set(HEROICONS), {"bano"})  # sin ícono propio: usa el clásico
+        for fam in (TABLER, LUCIDE, SOLAR):
+            self.assertEqual(set(ICONOS) - set(fam), {"bano"})  # pausas: usa el clásico
+        self.assertEqual([f["clave"] for f in tema.FAMILIAS_ICONOS], ["cruceros", "tabler", "lucide", "solar"])
+        self.assertEqual([p["clave"] for p in tema.PALETAS], ["sigo", "cruceros"])
         admin = User.objects.create_superuser("adm-ic@cruceros.com", "adm-ic@cruceros.com", "x")
         self.client.force_login(admin)
         r = self.client.get(reverse("negocio"))
         self.assertContains(r, "Geométricos")
+        self.assertContains(r, "Distinguidos")
+        self.assertNotContains(r, "Representante legal")
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "estilo_iconos": "lineal",
-                                              "familia_iconos": "iconoir"})
-        self.assertEqual(Configuracion.get().familia_iconos, "iconoir")
+                                              "familia_iconos": "solar"})
+        self.assertEqual(Configuracion.get().familia_iconos, "solar")
         r = self.client.get(reverse("negocio"))
-        self.assertEqual(r.context["nav_menu"]["iconos"]["jornada"], ICONOIR["jornada"])
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "familia_iconos": "inventada"})
-        self.assertEqual(Configuracion.get().familia_iconos, "iconoir")
+        self.assertEqual(r.context["nav_menu"]["iconos"]["jornada"], SOLAR["jornada"])
+        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "familia_iconos": "iconoir"})
+        self.assertEqual(Configuracion.get().familia_iconos, "solar")
+
+    def test_direccion_ve_gastos(self):
+        jorge = User.objects.create_user("jorge-g@cruceros.com", "jorge-g@cruceros.com", "x", is_staff=True)
+        self.ana.usuario, self.ana.vista_direccion = jorge, True
+        self.ana.save()
+        self.client.force_login(jorge)
+        r = self.client.get(reverse("direccion"))
+        self.assertContains(r, reverse("gastos"))
+        self.assertEqual(self.client.get(reverse("gastos")).status_code, 200)
 
 
 class SoloDescansosYBanoTests(Base):
