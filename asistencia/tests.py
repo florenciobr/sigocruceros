@@ -3784,7 +3784,7 @@ class CalidadV1Tests(Base):
         r = self.client.post(reverse("cambio_horario"), {"modo": "intercambio", "fecha": "2026-12-16", "empleado": "",
                                                          "con": "x"})
         self.assertIn(r.status_code, (302, 404))
-        self.assertEqual(self.client.post(reverse("importar_puntos"), {"anio": "dos mil"}).status_code, 200)
+        self.assertEqual(self.client.post(reverse("importar_puntos"), {"anio": "dos mil"}).status_code, 302)
 
     def test_utilidades(self):
         from django.http import Http404
@@ -3796,3 +3796,35 @@ class CalidadV1Tests(Base):
         self.assertEqual(objeto_o_404(Empleado, str(self.ana.pk)), self.ana)
         with self.assertRaises(Http404):
             objeto_o_404(Empleado, "1; drop table")
+
+
+class PuntosCsvTests(Base):
+    CSV = (",,,,\n01-dic,ANA,BETO,RESA,TOTAL\nCONTRATOS,1,0.5,0,1.5\nCABINAS,2,1,0,3\nPUNTOS/CONTRATO,3.35,1,0,4.35\n"
+           "AD,0,0,1,1\nPUNTOS AD,0,0,0.5,0.5\nETAPA 4,0,0,0,0\nPUNTOS E4,0,0,0,0\n,,,,\n"
+           "31-dic,ANA,BETO,RESA,TOTAL\nCONTRATOS,0,0,0,0\nCABINAS,0,0,0,0\nPUNTOS/CONTRATO,0,0,0,0\nAD,0,0,0,0\n"
+           "PUNTOS AD,0,0,0,0\nETAPA 4,0,0,0,0\nPUNTOS E4,0,0,0,0\n,,,,\n,ANA,BETO,RESA,TOTAL\nCONTRATOS,15,4,0,19\n")
+
+    def test_csv_y_pegado(self):
+        from decimal import Decimal
+
+        from django.contrib.auth.models import User
+
+        from .models import RegistroPuntos
+        from .services import puntos_excel as px
+
+        for e, n in ((self.ana, "Ana"), (self.beto, "Beto")):
+            e.nombre = n
+            e.save()
+        for contenido in (self.CSV.encode("cp1252"), self.CSV.replace(",", "\t").encode()):
+            an = px.analizar(contenido, 2026)
+            self.assertFalse(an.desconocidos)
+            self.assertEqual(an.fechas[0], date(2026, 12, 1))
+        adm = User.objects.create_superuser("adm-csv@cruceros.com", "adm-csv@cruceros.com", "x")
+        n, err = px.aplicar(px.analizar(self.CSV.encode(), 2026), adm, date(2026, 12, 16))
+        self.assertEqual(err, [])
+        self.assertEqual(RegistroPuntos.objects.get(empleado=self.beto, fecha=date(2026, 12, 1)).contratos, Decimal("0.50"))
+        self.assertFalse(RegistroPuntos.objects.filter(fecha=date(2026, 12, 31)).exists())  # días en 0 no se guardan
+        self.assertEqual(RegistroPuntos.objects.filter(fecha__month=12).count(), 3)  # Ana, Beto y RESA del 1
+        self.client.force_login(adm)
+        r = self.client.post(reverse("importar_puntos"), {"pegado": self.CSV.replace(",", "\t"), "anio": "2026"})
+        self.assertContains(r, "Vista previa")

@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.0.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.0.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -451,6 +451,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.0.1** | 16-dic-2026 | Importar puntos acepta también el CSV «SEGUIMIENTO_AGENTES_MX» y datos pegados desde Excel; los días en 0 sin registro (por venir o antes del ingreso) se saltan. |
 | **1.0.0** | 16-dic-2026 | **Versión 1 de producción.** Auditoría de calidad (ver arriba). Incluye todo lo de 2.3.0–2.8.2. |
 | **2.8.2** | 16-dic-2026 | Sin «403 CSRF» por páginas viejas: `csrf.js` pone el token vigente al enviar y recarga las copias de «atrás»; si aun así falla, página amable «La página estaba desactualizada». |
 | **2.8.1** | 16-dic-2026 | Cambio de turno: si una de las dos personas llega tarde, las dos tienen retardo. |

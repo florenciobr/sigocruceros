@@ -19,7 +19,7 @@ from decimal import Decimal
 
 import openpyxl
 
-from ..models import Empleado
+from ..models import Empleado, RegistroPuntos
 from . import puntos as pt
 
 FILAS = {
@@ -87,12 +87,28 @@ def _buscar_empleado(nombre: str, empleados) -> Empleado | None:
     return None
 
 
+def _hojas(contenido: bytes) -> list[list[list]]:
+    """Filas de cada hoja. Acepta Excel (.xlsx/.xlsm), CSV (coma o punto y coma) o texto pegado desde Excel (tabs)."""
+    if contenido[:2] == b"PK":  # los .xlsx son un ZIP
+        wb = openpyxl.load_workbook(io.BytesIO(contenido), data_only=True)
+        return [[list(r) for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets]
+    import csv
+
+    for cod in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            texto = contenido.decode(cod)
+            break
+        except UnicodeDecodeError:
+            continue
+    muestra = texto[:5000]
+    sep = max(("\t", ";", ","), key=muestra.count)  # pegado desde Excel = tabuladores
+    return [[list(r) for r in csv.reader(io.StringIO(texto), delimiter=sep)]]
+
+
 def analizar(contenido: bytes, anio: int) -> Analisis:
-    wb = openpyxl.load_workbook(io.BytesIO(contenido), data_only=True)
     empleados = list(Empleado.objects.all())
     an = Analisis()
-    for ws in wb.worksheets:
-        filas = [list(r) for r in ws.iter_rows(values_only=True)]
+    for filas in _hojas(contenido):
         for i, r in enumerate(filas):
             # Encabezado: primera celda con fecha y la fila siguiente empieza con CONTRATOS (u otro concepto)
             if not r or i + 1 >= len(filas):
@@ -147,6 +163,19 @@ def analizar(contenido: bytes, anio: int) -> Analisis:
     return an
 
 
+def _en_ceros(valores: dict) -> bool:
+    for v in valores.values():
+        t = str(v or "").strip().replace(",", ".")
+        if not t:
+            continue
+        try:
+            if Decimal(t) != 0:
+                return False
+        except Exception:  # noqa: BLE001 - un texto raro lo valida guardar()
+            return False
+    return True
+
+
 def aplicar(an: Analisis, user, hoy: date) -> tuple[int, list[str]]:
     """Todo o nada: si alguna fila falla, no se guarda ninguna."""
     from django.db import transaction
@@ -155,6 +184,8 @@ def aplicar(an: Analisis, user, hoy: date) -> tuple[int, list[str]]:
     try:
         with transaction.atomic():
             for f in an.filas:
+                if _en_ceros(f.valores) and not RegistroPuntos.objects.filter(empleado=f.empleado, fecha=f.fecha).exists():
+                    continue  # días por venir o antes de su ingreso, todo en 0: no hay nada que guardar
                 try:
                     if pt.guardar(user, f.empleado, f.fecha, f.valores, hoy):
                         cambios += 1

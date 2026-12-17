@@ -1,7 +1,7 @@
 {% extends "asistencia/base.html" %}
 {% block titulo %}Importar puntos{% endblock %}
 {% block contenido %}
-<div class="acciones" style="justify-content:space-between"><div><h1>Importar puntos de venta desde Excel</h1>
+<div class="acciones" style="justify-content:space-between"><div><h1>Importar puntos de venta (Excel o CSV)</h1>
 <p class="sub">Primera celda con la fecha (p. ej. <b>1-Dec</b>), luego los nombres de los agentes, <b>RESA</b> y <b>TOTAL</b>. Abajo, una fila por concepto: CONTRATOS, CABINAS, PUNTOS/CONTRATO, AD, PUNTOS AD, ETAPA 4, PUNTOS E4. Puede traer varios días en la misma hoja o en varias hojas.</p></div>
 <div class="acciones"><a class="btn sec chico" href="{% url 'puntos_equipo' %}">← Puntos de venta</a></div></div>
 
@@ -10,9 +10,12 @@
 <form method="get" action="{% url 'plantilla_puntos' %}" class="acciones"><input type="month" name="mes" value="{{ hoy|date:'Y-m' }}" style="width:auto"><button class="btn chico">Descargar plantilla</button></form></div>
 
 <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
-<div class="grid2"><div class="campo"><label>Archivo de Excel</label><input type="file" name="archivo" accept=".xlsx,.xlsm" required></div>
+<div class="grid2"><div class="campo"><label>Archivo de Excel o CSV</label><input type="file" name="archivo" accept=".xlsx,.xlsm,.csv"></div>
 <div class="campo"><label>Año (si la fecha no lo trae)</label><input type="number" name="anio" value="{{ anio }}" style="width:7em"></div></div>
-<button class="btn">Revisar archivo</button>
+<details style="margin:.2rem 0 .8rem"><summary class="small"><b>O pega los datos</b> (copia los bloques desde Excel o el CSV)</summary>
+<div class="campo" style="margin-top:.5rem"><textarea name="pegado" rows="8" placeholder="01-dic	FELIPE	ANGELINA	…	RESA	TOTAL&#10;CONTRATOS	1	0	…" style="width:100%;font-family:ui-monospace,monospace;font-size:.8rem"></textarea></div>
+</details>
+<button class="btn">Revisar</button>
 </form>
 
 {% if an %}

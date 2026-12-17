@@ -257,8 +257,15 @@ def importar_puntos(request):
         messages.success(request, f"Importación lista: {n} registros guardados o actualizados.")
         f = an.fechas[0] if an.fechas else hoy
         return redirect(f"{reverse('puntos_equipo')}?mes={f:%Y-%m}&dia={f:%Y-%m-%d}")
-    if request.method == "POST" and request.FILES.get("archivo"):
-        contenido = request.FILES["archivo"].read()
+    pegado = (request.POST.get("pegado") or "").strip() if request.method == "POST" else ""
+    if request.method == "POST" and request.POST.get("accion") != "guardar" and not (request.FILES.get("archivo") or pegado):
+        messages.error(request, "Elige un archivo o pega los datos.")
+        return redirect("importar_puntos")
+    if request.method == "POST" and (request.FILES.get("archivo") or pegado):
+        contenido = request.FILES["archivo"].read() if request.FILES.get("archivo") else pegado.encode("utf-8")
+        if len(contenido) > 5 * 1024 * 1024:
+            messages.error(request, "El archivo pesa más de 5 MB.")
+            return redirect("importar_puntos")
         try:
             an = px.analizar(contenido, anio)
         except Exception as ex:  # noqa: BLE001
