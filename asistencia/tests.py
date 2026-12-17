@@ -2969,6 +2969,17 @@ class BonosSoloPierdenTests(Base):
         p = {"desde": LUNES.isoformat(), "hasta": LUNES.isoformat()}
         r = self.client.get(reverse("reporte_bonos"), p)
         self.assertContains(r, f">{self.beto.nombre}</a>")
+        html = r.content.decode()
+        # primero «Pierden bono(s)» (Ana) y después «Conservan bono(s)» (Beto)
+        orden = [html.index(x) for x in ("Pierden bono(s)", f">{self.ana.nombre}</a>", "Conservan bono(s)", f">{self.beto.nombre}</a>")]
+        self.assertEqual(orden, sorted(orden))
+        self.assertEqual([x.empleado for x in r.context["pierden"]], [self.ana])
+        # por defecto: mes actual, y los accesos rápidos en el orden pedido
+        r0 = self.client.get(reverse("reporte_bonos"))
+        hoy = timezone.localdate()
+        self.assertEqual(r0.context["form"].cleaned_data["desde"], hoy.replace(day=1))
+        self.assertEqual([x[0] for x in r0.context["rapidos"]],
+                         ["Mes actual", "Mes anterior", "Quincena actual", "Quincena anterior", "Esta semana"])
         r = self.client.get(reverse("reporte_bonos"), {**p, "solo": "1"})
         self.assertContains(r, "Solo quienes pierden algún bono")
         self.assertContains(r, f">{self.ana.nombre}</a>")

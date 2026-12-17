@@ -9,9 +9,10 @@ Despensa se pierde con más de {{ cfg.max_retardos_despensa }} retardos. Retardo
 <div class="kpis"><div class="kpi"><b>{{ total_empleados }}</b><span>empleados</span></div>
 <div class="kpi {% if pierden_p %}alerta{% endif %}"><b>{{ pierden_p }}</b><span>pierden puntualidad</span></div>
 <div class="kpi {% if pierden_d %}alerta{% endif %}"><b>{{ pierden_d }}</b><span>pierden despensa</span></div></div>
+<h2 class="bonos-sec pierden">Pierden bono(s) <span class="tag rojo">{{ pierden|length }}</span></h2>
 <div class="tabla-wrap"><table>
 <thead><tr><th>Empleado</th><th class="num">Faltas</th><th class="num">Retardos<br><small>más de {{ cfg.tolerancia_min }} min</small></th><th class="num">Retardos<br><small>más de {{ cfg.retardo_grave_min }} min</small></th><th class="num">Retardos<br><small>en descansos</small></th><th class="num">Retardos<br><small>en comida</small></th><th>Puntualidad</th><th>Despensa</th></tr></thead>
-<tbody>{% for r in filas %}<tr>
+<tbody>{% for r in pierden %}<tr>
 <td><a href="{% url 'reporte_tiempos' %}?desde={{ form.cleaned_data.desde|date:'Y-m-d' }}&hasta={{ form.cleaned_data.hasta|date:'Y-m-d' }}&empleado={{ r.empleado.pk }}">{{ r.empleado.nombre }}</a><div class="muted small">{{ r.empleado.nombre_completo }}</div></td>
 <td class="num">{% if r.faltas %}<b class="exceso">{{ r.faltas }}</b>{% else %}0{% endif %}</td>
 <td class="num">{% if r.retardos %}<b>{{ r.retardos }}</b>{% else %}0{% endif %}</td>
@@ -20,6 +21,21 @@ Despensa se pierde con más de {{ cfg.max_retardos_despensa }} retardos. Retardo
 <td class="num">{{ r.excesos_comida }}</td>
 <td>{% if r.pierde_puntualidad %}<span class="tag rojo">Pierde</span><div class="small muted">{{ r.motivos_puntualidad|join:"; " }}</div>{% else %}<span class="tag verde">Conserva</span>{% endif %}</td>
 <td>{% if r.pierde_despensa %}<span class="tag rojo">Pierde</span><div class="small muted">{{ r.motivos_despensa|join:"; " }}</div>{% else %}<span class="tag verde">Conserva</span>{% endif %}</td>
-</tr>{% empty %}<tr><td colspan="8" class="muted">{% if solo %}Nadie pierde bonos en el periodo.{% else %}Sin empleados en el periodo.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</tr>{% empty %}<tr><td colspan="8" class="muted">Nadie pierde bonos en el periodo.</td></tr>{% endfor %}</tbody></table></div>
+{% if not solo %}
+<h2 class="bonos-sec conservan">Conservan bono(s) <span class="tag verde">{{ conservan|length }}</span></h2>
+<div class="tabla-wrap"><table>
+<thead><tr><th>Empleado</th><th class="num">Faltas</th><th class="num">Retardos<br><small>más de {{ cfg.tolerancia_min }} min</small></th><th class="num">Retardos<br><small>más de {{ cfg.retardo_grave_min }} min</small></th><th class="num">Retardos<br><small>en descansos</small></th><th class="num">Retardos<br><small>en comida</small></th><th>Puntualidad</th><th>Despensa</th></tr></thead>
+<tbody>{% for r in conservan %}<tr>
+<td><a href="{% url 'reporte_tiempos' %}?desde={{ form.cleaned_data.desde|date:'Y-m-d' }}&hasta={{ form.cleaned_data.hasta|date:'Y-m-d' }}&empleado={{ r.empleado.pk }}">{{ r.empleado.nombre }}</a><div class="muted small">{{ r.empleado.nombre_completo }}</div></td>
+<td class="num">{% if r.faltas %}<b class="exceso">{{ r.faltas }}</b>{% else %}0{% endif %}</td>
+<td class="num">{% if r.retardos %}<b>{{ r.retardos }}</b>{% else %}0{% endif %}</td>
+<td class="num">{% if r.retardos_graves %}<span class="tag rojo">{{ r.retardos_graves }}</span>{% else %}0{% endif %}</td>
+<td class="num">{{ r.excesos_descanso }}</td>
+<td class="num">{{ r.excesos_comida }}</td>
+<td>{% if r.pierde_puntualidad %}<span class="tag rojo">Pierde</span><div class="small muted">{{ r.motivos_puntualidad|join:"; " }}</div>{% else %}<span class="tag verde">Conserva</span>{% endif %}</td>
+<td>{% if r.pierde_despensa %}<span class="tag rojo">Pierde</span><div class="small muted">{{ r.motivos_despensa|join:"; " }}</div>{% else %}<span class="tag verde">Conserva</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="muted">Nadie conserva ambos bonos en el periodo.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
 {% endif %}
 {% endblock %}

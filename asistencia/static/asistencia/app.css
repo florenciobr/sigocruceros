@@ -945,3 +945,6 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .comida-minimo.falta { background: #FFFAEB; border-color: #FEDF89; color: #93370D; }
 .comida-minimo.no { background: #FEF3F2; border-color: #FECDCA; color: #912018; }
 .comida-minimo .small { margin-top: .2rem; }
+
+/* Reporte de bonos: dos secciones */
+.bonos-sec { display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .6rem; }

@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.2.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.2.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -456,6 +456,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.2.1** | 16-dic-2026 | Reporte de bonos: por defecto el mes actual (accesos: mes actual, mes anterior, quincena actual, quincena anterior, esta semana); arriba «Pierden bono(s)» y abajo «Conservan bono(s)», en el orden de siempre; el Excel sale igual. |
 | **1.2.0** | 16-dic-2026 | Gastos también en el menú de Dirección (Jorge). Mi negocio: paletas solo SIGO Laboral, Azul institucional y personalizada; íconos Clásicos, Geométricos y dos nuevos: Refinados (Lucide) y Distinguidos (Solar); sin representante legal ni registro patronal en los datos del negocio. |
 | **1.1.0** | 16-dic-2026 | Comedor: mínimo de 10 comidas por día; el agente ve cuántas van; si no se junta a la hora límite, no se pide ni se descuenta. |
 | **1.0.1** | 16-dic-2026 | Importar puntos acepta también el CSV «SEGUIMIENTO_AGENTES_MX» y datos pegados desde Excel; los días en 0 sin registro (por venir o antes del ingreso) se saltan. |

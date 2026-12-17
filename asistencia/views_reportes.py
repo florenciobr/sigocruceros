@@ -136,16 +136,23 @@ def reporte_detalle(request):
 
 @solo_rh
 def reporte_bonos(request):
-    form, rapidos = _periodo(request)
-    filas = todos = []
+    """Por defecto el mes actual. Arriba quienes pierden algún bono y abajo quienes conservan ambos."""
+    hoy = timezone.localdate()
+    r = {et: (d, h) for et, d, h in PeriodoForm.periodos_rapidos(hoy)}
+    rapidos = [(et, *r[et]) for et in ("Mes actual", "Mes anterior", "Quincena actual", "Quincena anterior", "Esta semana")]
+    datos = request.GET.copy()
+    if "desde" not in datos:
+        datos["desde"], datos["hasta"] = rapidos[0][1].isoformat(), rapidos[0][2].isoformat()
+    form = PeriodoForm(datos)
+    filas = todos = pierden = conservan = []
     solo = request.GET.get("solo") == "1"  # solo quienes pierden algún bono
     cfg = Configuracion.get()
     if form.is_valid():
         c = form.cleaned_data
-        filas = resumen_bonos(_empleados_periodo(form), c["desde"], c["hasta"])
-        todos = filas
-        if solo:
-            filas = [r for r in filas if r.pierde_puntualidad or r.pierde_despensa]
+        todos = resumen_bonos(_empleados_periodo(form), c["desde"], c["hasta"])
+        pierden = [x for x in todos if x.pierde_puntualidad or x.pierde_despensa]
+        conservan = [] if solo else [x for x in todos if not (x.pierde_puntualidad or x.pierde_despensa)]
+        filas = pierden + conservan
         if request.GET.get("excel"):
             enc = [
                 "ID", "No. Nomilínea", "Nombre interno", "Nombre real", "Faltas",
@@ -175,7 +182,8 @@ def reporte_bonos(request):
                 ],
             )
     return render(request, "asistencia/rh/reporte_bonos.html", {
-        "form": form, "rapidos": rapidos, "filas": filas, "cfg": cfg, "query": request.GET.urlencode(),
+        "form": form, "rapidos": rapidos, "filas": filas, "pierden": pierden, "conservan": conservan, "cfg": cfg,
+        "query": request.GET.urlencode(),
         "total_empleados": len(todos),
         "pierden_p": sum(1 for r in todos if r.pierde_puntualidad),
         "pierden_d": sum(1 for r in todos if r.pierde_despensa),
