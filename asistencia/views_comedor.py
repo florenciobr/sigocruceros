@@ -163,6 +163,10 @@ def pedidos_dia(request):
     hoy = timezone.localdate()
     f = _fecha(request.GET.get("fecha") or request.POST.get("fecha"), hoy)
     com.cerrar_sin_minimo()
+    if request.method == "POST" and request.POST.get("accion") == "reactivar":
+        n = com.reactivar_dia(f, request.user)
+        messages.success(request, f"Se reactivaron {n} pedido(s) del {f:%d/%m}: este día sí se pide al comedor.")
+        return redirect(f"{reverse('pedidos_dia')}?fecha={f.isoformat()}")
     if request.method == "POST":
         emp = objeto_o_404(Empleado, request.POST.get("empleado"))
         extra = bool(request.POST.get("extra"))
@@ -187,6 +191,7 @@ def pedidos_dia(request):
         "abierto": com.abierto(f), "limite": com.limite(f), "ayer": f - timedelta(days=1), "manana": f + timedelta(days=1),
         "es_hoy": f == hoy, "cfg": Configuracion.get(), "dia_comedor": com.es_dia_comedor(f),
         "minimo": com.minimos([f])[f],
+        "cancelados_minimo": sum(1 for p in pedidos if p.estado != PedidoComida.ACTIVO and p.nota.startswith(com.NOTA_MINIMO)),
     })
 
 

@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.4.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.4.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -189,6 +189,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   Si a la hora límite no se juntan, los pedidos de ese día se cancelan solos (nota «No se juntó el mínimo…»): no se
   piden ni se descuentan en nómina. Lo revisa el programador cada minuto y también las pantallas del comedor
   (`services/comedor.cerrar_sin_minimo`, `minimos`). El PDF del comedor avisa si aún no se junta.
+  La revisión del mínimo se hace **una sola vez** por día, a su hora límite (`RevisionMinimoComida`): lo que el
+  administrador, Contabilidad o Dirección (Jorge) registren después ya no se cancela, incluidas comidas extra. En
+  Pedidos del día, «Reactivar pedidos cancelados por el mínimo» los vuelve a activar si se decide pedir de todos modos.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -465,6 +468,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.4.1** | 18-dic-2026 | Comedor: el mínimo se revisa una sola vez a la hora límite; administrador, Contabilidad y Dirección pueden pedir (también extra) fuera de horario sin que se cancele; botón para reactivar pedidos cancelados por el mínimo. |
 | **1.4.0** | 17-dic-2026 | Buscador en el menú lateral: páginas, atajos y empleados (Ctrl/⌘+K). |
 | **1.3.3** | 16-dic-2026 | Cambio de turno: en su Jornada, quien llegó a tiempo ve «tienes un retardo por tu compañero X» y quien llegó tarde ve «tu retardo también aplica para tu compañero X». |
 | **1.3.2** | 16-dic-2026 | Línea del día: fondo blanco (sin franjas), con la línea de cada trabajador; pausa en gris. |

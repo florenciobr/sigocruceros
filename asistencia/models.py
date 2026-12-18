@@ -1162,3 +1162,20 @@ class FotoEmpleado(models.Model):
     imagen = models.BinaryField()
     actualizada = models.DateTimeField(auto_now=True)
     subida_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+
+class RevisionMinimoComida(models.Model):
+    """Registro de que un día del comedor ya se revisó contra el mínimo a su hora límite (se revisa una sola vez).
+
+    Así, lo que el administrador, Contabilidad o Dirección registren después de la hora límite ya no se cancela.
+    """
+
+    fecha = models.DateField(unique=True)
+    revisado_en = models.DateTimeField(auto_now_add=True)
+    pedidas = models.PositiveSmallIntegerField(default=0)
+    cancelado = models.BooleanField(default=False)
+    reactivado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name="+")
+
+    class Meta:
+        ordering = ["-fecha"]

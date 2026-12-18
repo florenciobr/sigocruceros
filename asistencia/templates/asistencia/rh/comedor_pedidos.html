@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1>Comedor</h1>{% include "asistencia/rh/_comedor_nav.html" with sec='pedidos' %}
 <div class="acciones" style="justify-content:space-between"><div><h2 style="margin:0">{% if es_hoy %}Hoy, {% endif %}{{ fecha|dia }} {{ fecha|fecha_corta }}</h2>
-<p class="small muted" style="margin:.2rem 0 0">{% if not dia_comedor %}El comedor no funciona en fin de semana.{% elif abierto %}Los empleados pueden pedir hasta el {{ limite|date:"d/m" }} a las {{ limite|hm }}{% else %}Pedidos cerrados (límite {{ limite|date:"d/m" }} {{ limite|hm }}); solo un administrador puede modificarlos.{% endif %}</p></div>
+<p class="small muted" style="margin:.2rem 0 0">{% if not dia_comedor %}El comedor no funciona en fin de semana.{% elif abierto %}Los empleados pueden pedir hasta el {{ limite|date:"d/m" }} a las {{ limite|hm }}{% else %}Pedidos cerrados (límite {{ limite|date:"d/m" }} {{ limite|hm }}); solo el administrador, Contabilidad o Dirección pueden modificarlos.{% endif %}</p></div>
 <div class="acciones"><a class="btn sec chico" href="?fecha={{ ayer|date:'Y-m-d' }}">← Día anterior</a><a class="btn sec chico" href="?">Hoy</a><a class="btn sec chico" href="?fecha={{ manana|date:'Y-m-d' }}">Día siguiente →</a>
 {% if activos %}<a class="btn chico" href="{% url 'reporte_comedor' %}?tipo=dia&fecha={{ fecha|date:'Y-m-d' }}&pdf=1">PDF para el comedor</a>{% endif %}<a class="btn sec chico" href="{% url 'comidas_semana_excel' %}?semana={{ fecha|date:'Y-m-d' }}">Comidas de la semana (Excel)</a></div></div>
 <div class="kpis" style="margin-top:1rem">
@@ -15,7 +15,9 @@
 {% if minimo.alcanzado %}<b>Se junta el mínimo</b> ({{ minimo.pedidas }} de {{ minimo.minimo }}): este día sí se pide al comedor.
 {% elif minimo.cancelado %}<b>No se juntó el mínimo de {{ minimo.minimo }}.</b> Los pedidos de este día se cancelaron solos: no se pide al comedor y no se descuentan.
 {% elif abierto %}<b>Aún no se puede pedir al comedor:</b> van {{ minimo.pedidas }} de {{ minimo.minimo }} (faltan {{ minimo.faltan }}). Si a las {{ limite|hm }} del {{ limite|date:"d/m" }} no se juntan, se cancelan solos y no se descuentan.
-{% else %}<b>Faltan {{ minimo.faltan }} para el mínimo.</b>{% endif %}
+{% else %}<b>Faltan {{ minimo.faltan }} para el mínimo.</b> Ya pasó la hora límite: lo que registres ahora se queda.{% endif %}
+{% if cancelados_minimo %}<form method="post" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+<button class="btn chico" name="accion" value="reactivar" onclick="return confirm('¿Reactivar los {{ cancelados_minimo }} pedido(s) cancelados por no juntar el mínimo? Se pedirán al comedor y se descontarán.')">Reactivar {{ cancelados_minimo }} pedido(s) cancelado(s) por el mínimo</button></form>{% endif %}
 </div>{% endif %}
 <div class="tabla-wrap"><table>
 <thead><tr><th>#</th><th>Empleado</th><th>Plato</th><th>Guarnición 1</th><th>Guarnición 2</th><th>Tipo</th><th>Pedido por</th><th></th></tr></thead>

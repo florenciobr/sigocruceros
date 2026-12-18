@@ -103,10 +103,13 @@ def minimos(fechas, ahora=None, cfg: Configuracion | None = None) -> dict:
 
 
 def cerrar_sin_minimo(ahora=None, cfg: Configuracion | None = None) -> list[tuple[date, int]]:
-    """Días ya cerrados que no juntaron el mínimo: se cancelan sus pedidos (no se pide ni se descuenta).
+    """Al llegar la hora límite de cada día se revisa UNA vez el mínimo: si no se juntó, se cancelan sus pedidos
+    (no se pide ni se descuenta). Lo que el administrador, Contabilidad o Dirección registren después ya no se toca.
 
-    Es idempotente; lo llama el programador cada minuto y también las pantallas del comedor.
+    Lo llama el programador cada minuto y también las pantallas del comedor.
     """
+    from ..models import RevisionMinimoComida
+
     cfg = cfg or Configuracion.get()
     if not cfg.comida_minimo:
         return []
@@ -115,15 +118,36 @@ def cerrar_sin_minimo(ahora=None, cfg: Configuracion | None = None) -> list[tupl
     qs = PedidoComida.objects.filter(estado=PedidoComida.ACTIVO, fecha__lte=hoy + timedelta(days=21))
     if cfg.comida_minimo_desde:
         qs = qs.filter(fecha__gte=cfg.comida_minimo_desde)
+    revisados = set(RevisionMinimoComida.objects.values_list("fecha", flat=True))
     hechos = []
-    for f, n in conteos(set(qs.values_list("fecha", flat=True))).items():
-        if n >= cfg.comida_minimo or abierto(f, ahora, cfg):
+    for f, n in conteos(set(qs.values_list("fecha", flat=True)) - revisados).items():
+        if abierto(f, ahora, cfg):
+            continue
+        cancelar_dia = n < cfg.comida_minimo
+        _, nuevo = RevisionMinimoComida.objects.get_or_create(fecha=f, defaults={"pedidas": n, "cancelado": cancelar_dia})
+        if not nuevo or not cancelar_dia:
             continue
         nota = f"{NOTA_MINIMO} de {cfg.comida_minimo} comidas (solo {n}): no se pidió y no se descuenta"
         PedidoComida.objects.filter(fecha=f, estado=PedidoComida.ACTIVO).update(
             estado=PedidoComida.CANCELADO, cancelado_en=ahora, nota=nota)
         hechos.append((f, n))
     return hechos
+
+
+def reactivar_dia(fecha: date, usuario) -> int:
+    """Vuelve a activar los pedidos que se cancelaron solos por no juntar el mínimo (decisión del administrador)."""
+    from ..models import RevisionMinimoComida
+
+    n = 0
+    for p in PedidoComida.objects.filter(fecha=fecha, estado=PedidoComida.CANCELADO, nota__startswith=NOTA_MINIMO):
+        if not p.extra and PedidoComida.objects.filter(empleado=p.empleado, fecha=fecha, estado=PedidoComida.ACTIVO,
+                                                       extra=False).exists():
+            continue  # ya se le volvió a pedir
+        p.estado, p.cancelado_en, p.cancelado_por, p.nota = PedidoComida.ACTIVO, None, None, ""
+        p.save(update_fields=["estado", "cancelado_en", "cancelado_por", "nota"])
+        n += 1
+    RevisionMinimoComida.objects.update_or_create(fecha=fecha, defaults={"cancelado": False, "reactivado_por": usuario})
+    return n
 
 
 def pedido_activo(empleado, fecha):
@@ -158,11 +182,6 @@ def pedir(empleado: Empleado, fecha: date, usuario, platillo="", guarnicion1="",
         raise ErrorComedor(f"Ya cerró el pedido de ese día (límite {limite(fecha, cfg):%d/%m %H:%M}).")
     if extra and not por_rh:
         raise ErrorComedor("Una segunda comida solo la puede registrar un administrador.")
-    if extra and not abierto(fecha, ahora, cfg):
-        raise ErrorComedor(
-            f"Las comidas extra se anotan con anticipación: la del {fecha:%d/%m} se podía registrar hasta el "
-            f"{limite(fecha, cfg):%d/%m a las %H:%M}."
-        )
     platillo, guarnicion1, guarnicion2 = _validar_eleccion(menu, platillo, guarnicion1, guarnicion2)
     if not extra:
         actual = PedidoComida.objects.select_for_update().filter(

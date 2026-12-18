@@ -839,11 +839,8 @@ class ComedorSemanaTests(Base):
         self.assertEqual([(p.extra, p.precio) for p in nuevos], [(False, 45), (True, 95)])
         mas = c.agregar_comidas(self.ana, LUNES + timedelta(days=3), 1, self.rh, "Tostadas", "", "", ahora=aw(VIE, 9))
         self.assertEqual(mas[0].precio, 45)
-        # Extra fuera de tiempo: no
-        with self.assertRaisesMessage(c.ErrorComedor, "anticipación"):
-            c.agregar_comidas(self.ana, LUNES, 1, self.rh, "Pollo", "", "", ahora=aw(LUNES, 9))
-        with self.assertRaisesMessage(c.ErrorComedor, "anticipación"):
-            c.pedir(self.ana, LUNES, self.rh, "Pollo", por_rh=True, extra=True, ahora=aw(VIE, 13, 30))
+        # Fuera de horario: el administrador, Contabilidad o Dirección sí pueden anotar extra
+        self.assertTrue(c.pedir(self.ana, LUNES, self.rh, "Pollo", por_rh=True, extra=True, ahora=aw(VIE, 13, 30)).extra)
 
     def test_pantalla(self):
         self.client.force_login(self.rh)
@@ -3912,6 +3909,28 @@ class ComedorMinimoTests(Base):
         cfg.save()
         self.assertEqual(com.cerrar_sin_minimo(despues), [])
         self.assertFalse(com.minimos([self.dia], despues)[self.dia].aplica)
+
+    def test_admin_pide_despues_del_cierre_y_no_se_cancela(self):
+        from .models import PedidoComida
+        from .services import comedor as com
+
+        self._pedir(self.ana)
+        despues = aw(date(2026, 12, 17), 18, 0)
+        self.assertEqual(com.cerrar_sin_minimo(despues), [(self.dia, 1)])  # a la hora límite: solo 1 → se cancela
+        self._pedir(self.beto)  # el administrador la registra fuera de horario
+        com.pedir(self.beto, self.dia, self.beto.usuario, "Pollo", por_rh=True, extra=True)  # y una extra también
+        self.assertEqual(com.cerrar_sin_minimo(aw(date(2026, 12, 17), 19, 0)), [])  # ya no se vuelve a cancelar
+        self.assertEqual(PedidoComida.objects.filter(fecha=self.dia, estado=PedidoComida.ACTIVO).count(), 2)
+        # reactivar los que se cancelaron solos
+        self.assertEqual(com.reactivar_dia(self.dia, None), 1)
+        self.assertEqual(PedidoComida.objects.filter(fecha=self.dia, estado=PedidoComida.ACTIVO).count(), 3)
+        self.assertEqual(len(com.resumen_nomina(date(2026, 12, 16), date(2026, 12, 31))), 2)
+
+    def test_agente_no_pide_fuera_de_horario(self):
+        from .services import comedor as com
+
+        with self.assertRaises(com.ErrorComedor):
+            com.pedir(self.ana, self.dia, self.ana.usuario, "Pollo", ahora=aw(date(2026, 12, 17), 18, 0))
 
     def test_agente_ve_cuantos_van(self):
         from unittest import mock
