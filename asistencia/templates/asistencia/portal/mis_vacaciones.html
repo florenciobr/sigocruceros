@@ -1,23 +1,26 @@
-{% extends "asistencia/base.html" %}
+{% extends "asistencia/base.html" %}{% load static %}
 {% block titulo %}Vacaciones{% endblock %}
 {% block contenido %}
-<h1>Vacaciones</h1>{% include "asistencia/portal/_yo.html" %}<p class="sub">Solicita tus días; quedan en amarillo hasta que Recursos Humanos los apruebe.</p>
+<h1>Vacaciones</h1>{% include "asistencia/portal/_yo.html" %}<p class="sub">Elige tus días en el calendario; quedan en amarillo hasta que Recursos Humanos los apruebe.</p>
 {% include "asistencia/_vac_resumen.html" %}
 {% if saldo.puede_pedir > 0 %}<div class="card">
   <h2 style="margin-top:0">Solicitar días</h2>
-  <form method="post">{% csrf_token %}
-    <div class="grid2">{% include "asistencia/_form.html" %}</div>
-    <p id="conteo" class="small muted">Elige las fechas para ver cuántos días laborables usarás.</p>
-    <button class="btn">Enviar solicitud</button>
+  <p class="small muted" style="margin-top:0">Toca un día para elegirlo o arrastra para elegir varios seguidos. Vuelve a tocarlo para quitarlo. Puedes pedir hasta <b>{{ saldo.puede_pedir }}</b> día{{ saldo.puede_pedir|pluralize }}.</p>
+  {% if error %}<div class="alerta-error">{{ error }}</div>{% endif %}
+  {{ cal|json_script:"vac-datos" }}
+  <div class="vac-cal" data-vac-cal data-puede="{{ saldo.puede_pedir }}">
+    <div class="vac-cal-nav"><button type="button" class="btn sec chico" data-ant aria-label="Meses anteriores">←</button><span data-titulo></span><button type="button" class="btn sec chico" data-sig aria-label="Meses siguientes">→</button></div>
+    <div class="vac-meses" data-meses></div>
+    <div class="vac-ley small"><span><i class="vl-sel"></i>Elegido</span><span><i class="vl-pend"></i>En espera</span><span><i class="vl-apr"></i>Aprobado</span><span><i class="vl-no"></i>No laborable</span></div>
+  </div>
+  <form method="post" class="vac-enviar">{% csrf_token %}
+    <input type="hidden" name="fechas" data-fechas>
+    <div class="vac-elegidos" data-elegidos><span class="muted small">Aún no eliges días.</span></div>
+    <div class="campo"><label for="vac-com">Comentario (opcional)</label><input id="vac-com" type="text" name="comentario" maxlength="300" value="{{ comentario }}"></div>
+    <div class="acciones"><button class="btn" data-enviar disabled>Enviar solicitud</button><button type="button" class="btn sec" data-limpiar>Limpiar</button></div>
   </form>
 </div>{% else %}<div class="card muted">Por ahora no tienes días disponibles para solicitar.{% if saldo.proxima %} {% if saldo.proximo_adelanto %}Podrás adelantar hasta {{ saldo.proximo_adelanto.dias }} días a partir del <b>{{ saldo.proximo_adelanto.fecha|date:"d/m/Y" }}</b>.{% else %}Podrás pedir más a partir del <b>{{ saldo.proxima.fecha|date:"d/m/Y" }}</b>.{% endif %}{% endif %} Si necesitas días por algún acuerdo, habla con Recursos Humanos.</div>{% endif %}
 <h2>Mis solicitudes</h2>
 {% include "asistencia/_vac_lista.html" %}
 {% endblock %}
-{% block scripts %}<script>
-(function(){var d=document.getElementById('id_desde'),h=document.getElementById('id_hasta'),c=document.getElementById('conteo'),disp={{ saldo.puede_pedir }};if(!d)return;
-function upd(){if(!d.value)return; if(!h.value||h.value<d.value){h.value=d.value;}
-fetch('{% url "contar_dias" %}?desde='+d.value+'&hasta='+h.value).then(r=>r.json()).then(j=>{if(j.dias===null)return;
-c.innerHTML='Usarás <b>'+j.dias+'</b> día(s) laborable(s). Hoy tienes '+disp+' disponible(s).';c.className='small '+(j.dias>disp?'exceso':'muted');});}
-d.addEventListener('change',upd);h.addEventListener('change',upd);})();
-</script>{% endblock %}
+{% block scripts %}<script src="{% static 'asistencia/vac_calendario.js' %}"></script>{% endblock %}

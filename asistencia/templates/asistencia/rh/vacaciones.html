@@ -3,22 +3,28 @@
 {% block contenido %}
 <h1>Vacaciones</h1><p class="sub">Aprueba solicitudes, consulta saldos y registra vacaciones directamente.</p>
 
-<h2>Por aprobar {% if pendientes %}<span class="tag ambar">{{ pendientes|length }}</span>{% endif %}</h2>
-{% for p, s in pendientes %}
-<div class="card vac-solicitud">
+<h2>Por aprobar {% if n_pendientes %}<span class="tag ambar">{{ n_pendientes }} día{{ n_pendientes|pluralize }}</span>{% endif %}</h2>
+{% for g in grupos %}
+<div class="card vac-solicitud aparece">
+  <form method="post" action="{% url 'resolver_varias' %}">{% csrf_token %}
   <div class="acciones" style="justify-content:space-between;align-items:flex-start">
-    <div><b><a href="{% url 'vacaciones_empleado' p.empleado.pk %}">{{ p.empleado.nombre }}</a></b> <span class="muted small">{{ p.empleado.nombre_completo }}</span>
-      <div style="margin:.2rem 0"><span class="tag ambar">{{ p.dias }} días</span> {{ p.desde|dia_corto }} {{ p.desde|date:"d/m/Y" }} → {{ p.hasta|dia_corto }} {{ p.hasta|date:"d/m/Y" }}</div>
-      {% if p.comentario %}<div class="small">“{{ p.comentario }}”</div>{% endif %}
-      <div class="small muted">Para esa fecha, sin contar esta solicitud, le quedan <b>{{ s.disponibles }}</b>{% if s.limite_adelanto %} y puede adelantar {{ s.limite_adelanto }} (máximo {{ s.puede_pedir }}){% endif %}{% if p.dias > s.puede_pedir %} <span class="exceso">— no le alcanzan</span>{% endif %} · solicitada {{ p.creado|date:"d/m/Y H:i" }}</div>
+    <div><b><a href="{% url 'vacaciones_empleado' g.empleado.pk %}">{{ g.empleado.nombre }}</a></b> <span class="muted small">{{ g.empleado.nombre_completo }}</span>
+      <div style="margin:.2rem 0"><span class="tag ambar">{{ g.total }} día{{ g.total|pluralize }}</span></div>
+      {% if g.comentario %}<div class="small">“{{ g.comentario }}”</div>{% endif %}
+      <div class="small muted">Sin contar esta solicitud le quedan <b>{{ g.disponibles }}</b>{% if g.limite_adelanto %} y puede adelantar {{ g.limite_adelanto }} (máximo {{ g.puede }}){% endif %}{% if g.no_alcanza %} <span class="exceso">— no le alcanzan para todos</span>{% endif %} · solicitada {{ g.creado|date:"d/m/Y H:i" }}</div>
     </div>
-{% if user.is_staff %}    <form method="post" action="{% url 'resolver_solicitud' p.pk %}" class="acciones">{% csrf_token %}
-      <input type="text" name="respuesta" placeholder="Comentario (opcional)" style="width:220px">
-      {% if p.dias > s.puede_pedir %}<label class="small" style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0"><input type="checkbox" name="adelanto" value="1" style="width:auto"> autorizar por acuerdo</label>{% endif %}
-      <button class="btn" name="accion" value="aprobar">Aprobar</button>
-      <button class="btn sec" name="accion" value="rechazar">Rechazar</button>
-    </form>{% else %}<span class="tag ambar">Pendiente de aprobar</span>{% endif %}
   </div>
+  <div class="vac-dias" data-grupo>
+    {% for d in g.dias %}<label class="vac-dia"><input type="checkbox" name="ids" value="{{ d.pk }}" checked{% if not user.is_staff %} disabled{% endif %}><span><small>{{ d.desde|dia_corto }}</small><b>{{ d.desde|date:"j" }}</b><small>{{ d.desde|date:"M" }}</small></span></label>{% endfor %}
+  </div>
+{% if user.is_staff %}  <div class="acciones" style="margin-top:.6rem">
+    {% if g.dias|length > 1 %}<button type="button" class="btn sec chico" data-todos>Marcar / desmarcar todos</button>{% endif %}
+    <input type="text" name="respuesta" placeholder="Comentario (opcional)" style="width:220px">
+    {% if g.no_alcanza %}<label class="small" style="font-weight:400;display:flex;gap:.3rem;align-items:center;margin:0"><input type="checkbox" name="adelanto" value="1" style="width:auto"> autorizar por acuerdo</label>{% endif %}
+    <button class="btn" name="accion" value="aprobar" data-cuenta="Aprobar">Aprobar marcados</button>
+    <button class="btn sec" name="accion" value="rechazar" data-cuenta="Rechazar">Rechazar marcados</button>
+  </div>{% else %}<span class="tag ambar">Pendiente de aprobar</span>{% endif %}
+  </form>
 </div>
 {% empty %}<div class="card muted">No hay solicitudes pendientes.</div>{% endfor %}
 
@@ -54,3 +60,16 @@
 <td>{% if user.is_staff %}{% if s.estado == 'APROBADA' %}<form method="post" action="{% url 'cancelar_solicitud_rh' s.pk %}" onsubmit="return confirm('¿Cancelar estas vacaciones? Los días regresan al saldo.')">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form>{% endif %}{% endif %}</td></tr>
 {% empty %}<tr><td colspan="6" class="muted">Nada todavía.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('.vac-solicitud form').forEach(function (f) {
+  var cajas = f.querySelectorAll('input[name=ids]');
+  function contar() {
+    var n = [].filter.call(cajas, function (c) { return c.checked; }).length;
+    f.querySelectorAll('[data-cuenta]').forEach(function (b) { b.textContent = b.dataset.cuenta + ' ' + n + ' día' + (n === 1 ? '' : 's'); b.disabled = !n; });
+  }
+  cajas.forEach(function (c) { c.addEventListener('change', contar); });
+  var t = f.querySelector('[data-todos]');
+  if (t) t.addEventListener('click', function () { var todos = [].every.call(cajas, function (c) { return c.checked; }); cajas.forEach(function (c) { c.checked = !todos; }); contar(); });
+  contar();
+});
+</script>{% endblock %}

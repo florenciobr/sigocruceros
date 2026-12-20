@@ -311,6 +311,93 @@ def solicitar(empleado: Empleado, desde: date, hasta: date, comentario: str, usu
     return sol
 
 
+MAX_DIAS_SOLICITUD = 30
+
+
+@transaction.atomic
+def solicitar_dias(empleado: Empleado, fechas, comentario: str, usuario) -> list[SolicitudVacaciones]:
+    """Solicitud elegida en el calendario: se guarda UN registro por día (todos con el mismo «lote»), para que RH
+    pueda aprobar todos o solo algunos."""
+    import uuid
+
+    cfg = Configuracion.get()
+    hoy = timezone.localdate()
+    fechas = sorted(set(fechas))
+    if not fechas:
+        raise ErrorVacaciones("Elige al menos un día en el calendario.")
+    if len(fechas) > MAX_DIAS_SOLICITUD:
+        raise ErrorVacaciones(f"Puedes pedir hasta {MAX_DIAS_SOLICITUD} días en una sola solicitud.")
+    if fechas[0] < hoy:
+        raise ErrorVacaciones("Solo puedes solicitar días a partir de hoy.")
+    if fechas[0] < empleado.fecha_alta:
+        raise ErrorVacaciones("Hay días anteriores a tu ingreso.")
+    if fechas[-1] > hoy + timedelta(days=370):
+        raise ErrorVacaciones("Solo puedes pedir días dentro del próximo año.")
+    laborables = set(dias_laborables(fechas[0], fechas[-1], cfg, empleado))
+    no_lab = [f for f in fechas if f not in laborables]
+    if no_lab:
+        raise ErrorVacaciones("Estos días no son laborables: " + ", ".join(f"{f:%d/%m}" for f in no_lab) + ".")
+    ocupados = set()
+    for s in SolicitudVacaciones.objects.filter(
+        empleado=empleado, estado__in=[SolicitudVacaciones.PENDIENTE, SolicitudVacaciones.APROBADA],
+        desde__lte=fechas[-1], hasta__gte=fechas[0],
+    ):
+        d = s.desde
+        while d <= s.hasta:
+            ocupados.add(d)
+            d += timedelta(days=1)
+    choque = [f for f in fechas if f in ocupados]
+    if choque:
+        raise ErrorVacaciones("Ya pediste estos días: " + ", ".join(f"{f:%d/%m}" for f in choque) + ".")
+    # Saldo día por día: cada día cuenta contra lo que podrá pedir en esa fecha, sumando los anteriores de esta misma solicitud
+    for i, f in enumerate(fechas):
+        s = saldo(empleado, fecha=f, cfg=cfg)
+        if s.puede_pedir - i < 1:
+            msg = f"No te alcanzan los días: para el {f:%d/%m/%Y} podrás pedir {s.puede_pedir} en total y esta solicitud ya usa {i}."
+            if s.proximo_adelanto:
+                msg += f" A partir del {s.proximo_adelanto.fecha:%d/%m/%Y} podrás adelantar hasta {s.proximo_adelanto.dias}."
+            raise ErrorVacaciones(msg)
+    lote = uuid.uuid4().hex
+    sols = [SolicitudVacaciones.objects.create(empleado=empleado, desde=f, hasta=f, dias=1, comentario=comentario[:300],
+                                               creado_por=usuario, lote=lote) for f in fechas]
+    from django.contrib.auth import get_user_model
+
+    rh = list(get_user_model().objects.filter(is_staff=True, is_active=True).values_list("email", flat=True))
+    _avisar(f"Solicitud de vacaciones: {empleado.nombre} ({len(fechas)} días)",
+            f"{empleado.nombre} ({empleado.nombre_completo}) solicita {len(fechas)} día(s) de vacaciones: "
+            f"{lista_fechas(fechas)}.\nComentario: {comentario or '—'}\n\nAprueba todos o solo algunos en el sistema.", rh)
+    return sols
+
+
+def lista_fechas(fechas) -> str:
+    """«21, 22 y 23 dic; 6 ene»: agrupa por mes, en orden."""
+    meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+    grupos = []
+    for f in sorted(fechas):
+        if grupos and grupos[-1][0] == (f.year, f.month):
+            grupos[-1][1].append(f.day)
+        else:
+            grupos.append(((f.year, f.month), [f.day]))
+    partes = []
+    for (_a, m), dias in grupos:
+        txt = ", ".join(str(d) for d in dias[:-1]) + (" y " if len(dias) > 1 else "") + str(dias[-1])
+        partes.append(f"{txt} {meses[m - 1]}")
+    return "; ".join(partes)
+
+
+@transaction.atomic
+def resolver_varias(sols, aprobar: bool, respuesta: str, usuario, adelanto=False) -> list[SolicitudVacaciones]:
+    """Aprueba o rechaza varios días a la vez con un solo correo al empleado."""
+    hechas = [resolver(s, aprobar, respuesta, usuario, adelanto=adelanto, avisar=False) for s in sols]
+    if hechas:
+        emp = hechas[0].empleado
+        fechas = [d for s in hechas for d in dias_laborables(s.desde, s.hasta, empleado=emp)] or [s.desde for s in hechas]
+        _avisar(f"Tus vacaciones fueron {'aprobadas' if aprobar else 'rechazadas'}",
+                f"Hola {emp.nombre}:\n\nEstos días fueron {'APROBADOS' if aprobar else 'RECHAZADOS'}: {lista_fechas(fechas)}.\n"
+                + (f"Comentario: {respuesta}\n" if respuesta else ""), [emp.email])
+    return hechas
+
+
 def _crear_dias_libres(sol: SolicitudVacaciones, usuario):
     for d in dias_laborables(sol.desde, sol.hasta, empleado=sol.empleado):
         DiaLibre.objects.update_or_create(
@@ -338,7 +425,7 @@ def registrar_por_rh(empleado, desde, hasta, comentario, usuario, adelanto=False
 
 
 @transaction.atomic
-def resolver(sol: SolicitudVacaciones, aprobar: bool, respuesta: str, usuario, adelanto=False) -> SolicitudVacaciones:
+def resolver(sol: SolicitudVacaciones, aprobar: bool, respuesta: str, usuario, adelanto=False, avisar=True) -> SolicitudVacaciones:
     sol = SolicitudVacaciones.objects.select_for_update().get(pk=sol.pk)
     if sol.estado != SolicitudVacaciones.PENDIENTE:
         raise ErrorVacaciones("Esta solicitud ya fue resuelta.")
@@ -354,6 +441,8 @@ def resolver(sol: SolicitudVacaciones, aprobar: bool, respuesta: str, usuario, a
     sol.resuelto_por = usuario
     sol.resuelto_en = timezone.now()
     sol.save()
+    if not avisar:
+        return sol
     _avisar(
         f"Tus vacaciones fueron {'aprobadas' if aprobar else 'rechazadas'}",
         f"Hola {sol.empleado.nombre}:\n\nTu solicitud del {sol.desde:%d/%m/%Y} al {sol.hasta:%d/%m/%Y} ({sol.dias} días) "

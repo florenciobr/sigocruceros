@@ -39,19 +39,41 @@ def _resumen(s: vac.Saldo, hoy: date):
 
 @solo_empleado
 def mis_vacaciones(request):
+    """El agente elige los días en el calendario (clic o arrastrando); se guarda un registro por día."""
     emp = request.empleado
     hoy = timezone.localdate()
-    form = SolicitudForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        c = form.cleaned_data
+    cfg = Configuracion.get()
+    error, elegidas, comentario = None, [], ""
+    if request.method == "POST":
+        comentario = (request.POST.get("comentario") or "").strip()
         try:
-            sol = vac.solicitar(emp, c["desde"], c["hasta"], c["comentario"], request.user)
-            messages.success(request, f"Solicitud enviada ({sol.dias} días). Queda en amarillo hasta que RH la apruebe.")
+            for t in (request.POST.get("fechas") or "").split(","):
+                if t.strip():
+                    elegidas.append(date.fromisoformat(t.strip()))
+            sols = vac.solicitar_dias(emp, elegidas, comentario, request.user)
+            messages.success(request, f"Solicitud enviada: {len(sols)} día(s) ({vac.lista_fechas([s.desde for s in sols])}). "
+                                      "Quedan en amarillo hasta que RH los apruebe.")
             return redirect("mis_vacaciones")
+        except ValueError:
+            error = "No se entendieron las fechas elegidas. Vuelve a seleccionarlas."
         except vac.ErrorVacaciones as e:
-            form.add_error(None, str(e))
-    ctx = _resumen(vac.saldo(emp, hoy), hoy)
-    ctx.update(form=form, hoy=hoy, liberaciones=vac.calendario_liberaciones(emp.fecha_alta, hoy, Configuracion.get(), extra=2))
+            error = str(e)
+    ctx = _resumen(vac.saldo(emp, hoy, cfg), hoy)
+    # Datos del calendario: los próximos 6 meses
+    fin = vac.sumar_meses(hoy.replace(day=1), 6) - timedelta(days=1)
+    ocupados = {}
+    for s in emp.solicitudes_vacaciones.filter(
+        estado__in=[SolicitudVacaciones.PENDIENTE, SolicitudVacaciones.APROBADA], hasta__gte=hoy, desde__lte=fin
+    ):
+        d = s.desde
+        while d <= s.hasta:
+            ocupados[d.isoformat()] = "aprobada" if s.estado == SolicitudVacaciones.APROBADA else "pendiente"
+            d += timedelta(days=1)
+    cal = {"hoy": hoy.isoformat(), "inicio": max(hoy, emp.fecha_alta).isoformat(), "fin": fin.isoformat(),
+           "laborables": [d.isoformat() for d in vac.dias_laborables(hoy, fin, cfg, emp)], "ocupados": ocupados,
+           "maximo": vac.MAX_DIAS_SOLICITUD, "elegidas": [d.isoformat() for d in elegidas]}
+    ctx.update(hoy=hoy, cal=cal, error=error, comentario=comentario,
+               liberaciones=vac.calendario_liberaciones(emp.fecha_alta, hoy, cfg, extra=2))
     return render(request, "asistencia/portal/mis_vacaciones.html", ctx)
 
 
@@ -107,7 +129,20 @@ def vacaciones_rh(request):
     pendientes = SolicitudVacaciones.objects.filter(estado=SolicitudVacaciones.PENDIENTE).select_related("empleado").order_by("desde")
     cfg = Configuracion.get()
     saldos = vac.saldos(Empleado.objects.filter(activo=True, checa_asistencia=True), hoy, cfg)
-    pend_saldo = {p.pk: vac.saldo(p.empleado, p.desde, cfg, excluir_id=p.pk) for p in pendientes}
+    # Agrupa los días pedidos juntos (mismo lote) en una tarjeta, con casillas para aprobar todos o solo algunos
+    grupos = {}
+    for p in pendientes:
+        g = grupos.setdefault(p.lote or f"s{p.pk}", {"empleado": p.empleado, "dias": [], "comentario": p.comentario,
+                                                       "creado": p.creado, "total": 0})
+        g["dias"].append(p)
+        g["total"] += p.dias
+    for g in grupos.values():
+        s = vac.saldo(g["empleado"], g["dias"][0].desde, cfg, excluir_id=None)
+        # sin contar los días de este grupo, que ya están descontados como «en espera»
+        g["puede"] = max(0, s.disponibles + g["total"] + s.limite_adelanto)
+        g["no_alcanza"] = g["total"] > g["puede"]
+        g["disponibles"] = s.disponibles + g["total"]
+        g["limite_adelanto"] = s.limite_adelanto
 
     # Calendario del mes
     _, ndias = calendar.monthrange(mes.year, mes.month)
@@ -144,7 +179,7 @@ def vacaciones_rh(request):
     anterior = (mes - timedelta(days=1)).replace(day=1)
     siguiente = fin + timedelta(days=1)
     return render(request, "asistencia/rh/vacaciones.html", {
-        "form": form, "pendientes": [(p, pend_saldo[p.pk]) for p in pendientes], "saldos": saldos,
+        "form": form, "grupos": list(grupos.values()), "n_pendientes": len(pendientes), "saldos": saldos,
         "semanas": semanas, "mes": mes, "anterior": anterior, "siguiente": siguiente,
         "historial": SolicitudVacaciones.objects.exclude(estado=SolicitudVacaciones.PENDIENTE)
         .select_related("empleado", "resuelto_por")[:30],
@@ -161,6 +196,27 @@ def resolver_solicitud(request, pk):
         messages.success(request, f"Solicitud de {sol.empleado.nombre} {'aprobada' if aprobar else 'rechazada'}.")
     except vac.ErrorVacaciones as e:
         messages.error(request, f"No se pudo aprobar: {e}")
+    return redirect(request.POST.get("volver") or "vacaciones_rh")
+
+
+@require_POST
+@solo_rh
+def resolver_varias(request):
+    """Aprueba o rechaza solo los días marcados de una solicitud (los demás siguen en espera)."""
+    ids = [int(x) for x in request.POST.getlist("ids") if x.isdigit()]
+    sols = list(SolicitudVacaciones.objects.filter(pk__in=ids, estado=SolicitudVacaciones.PENDIENTE)
+                .select_related("empleado").order_by("desde"))
+    aprobar = request.POST.get("accion") == "aprobar"
+    if not sols:
+        messages.error(request, "Marca al menos un día.")
+        return redirect(request.POST.get("volver") or "vacaciones_rh")
+    try:
+        hechas = vac.resolver_varias(sols, aprobar, request.POST.get("respuesta", ""), request.user,
+                                     adelanto=bool(request.POST.get("adelanto")))
+        messages.success(request, f"{sols[0].empleado.nombre}: {len(hechas)} día(s) {'aprobado(s)' if aprobar else 'rechazado(s)'} "
+                                  f"({vac.lista_fechas([s.desde for s in hechas])}).")
+    except vac.ErrorVacaciones as e:
+        messages.error(request, f"No se pudo {'aprobar' if aprobar else 'rechazar'}: {e}")
     return redirect(request.POST.get("volver") or "vacaciones_rh")
 
 

@@ -652,6 +652,7 @@ class SolicitudVacaciones(models.Model):
     dias = models.PositiveIntegerField(help_text="Días laborables que abarca")
     estado = models.CharField(max_length=10, choices=ESTADOS, default=PENDIENTE, db_index=True)
     comentario = models.CharField("comentario del empleado", max_length=300, blank=True)
+    lote = models.CharField(max_length=32, blank=True, db_index=True)  # días pedidos juntos en el calendario (uno por registro)
     respuesta = models.CharField("comentario de RH", max_length=300, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
     creado_por = models.ForeignKey(

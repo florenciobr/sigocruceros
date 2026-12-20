@@ -4029,3 +4029,65 @@ class BuscadorTests(Base):
         urls = [p["url"] for p in d["paginas"]]
         self.assertNotIn(reverse("configuracion"), urls)
         self.assertTrue(all(not u.startswith("/rh/") for u in urls))
+
+
+class VacacionesPorDiaTests(Base):
+    def setUp(self):
+        super().setUp()
+        from .models import Configuracion
+
+        self.ana.fecha_alta = date(2023, 1, 9)
+        self.ana.save()
+        cfg = Configuracion.get()
+        cfg.trabaja_sabado = False
+        cfg.save()
+
+    def test_pedir_varios_dias_y_aprobar_solo_algunos(self):
+        from unittest import mock
+
+        from django.contrib.auth.models import User
+        from django.core import mail
+        from django.utils import timezone as tz
+
+        from .models import DiaLibre, SolicitudVacaciones
+
+        hoy = date(2026, 12, 14)
+        dias = ["2026-12-21", "2026-12-22", "2026-12-23", "2027-01-06"]
+        self.client.force_login(self.u)
+        with mock.patch.object(tz, "localdate", return_value=hoy):
+            r = self.client.get(reverse("mis_vacaciones"))
+            self.assertContains(r, "vac-datos")
+            r = self.client.post(reverse("mis_vacaciones"), {"fechas": ",".join(dias), "comentario": "Fin de año"})
+        self.assertEqual(r.status_code, 302)
+        sols = list(SolicitudVacaciones.objects.filter(empleado=self.ana).order_by("desde"))
+        self.assertEqual([s.desde.isoformat() for s in sols], dias)
+        self.assertEqual({s.lote for s in sols}.__len__(), 1)
+        self.assertTrue(all(s.desde == s.hasta and s.dias == 1 for s in sols))
+        # RH aprueba 3 y rechaza 1
+        rh = User.objects.create_user("rh-v@cruceros.com", "rh-v@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        r = self.client.get(reverse("vacaciones_rh"))
+        self.assertContains(r, "Aprobar marcados")
+        mail.outbox.clear()
+        self.client.post(reverse("resolver_varias"), {"ids": [s.pk for s in sols[:3]], "accion": "aprobar"})
+        self.assertEqual(len(mail.outbox), 1)  # un solo correo para los 3 días
+        self.client.post(reverse("resolver_varias"), {"ids": [sols[3].pk], "accion": "rechazar"})
+        estados = [s.estado for s in SolicitudVacaciones.objects.filter(empleado=self.ana).order_by("desde")]
+        self.assertEqual(estados, ["APROBADA"] * 3 + ["RECHAZADA"])
+        self.assertEqual(DiaLibre.objects.filter(empleado=self.ana, tipo=DiaLibre.VACACIONES).count(), 3)
+
+    def test_validaciones(self):
+        from .services import vacaciones as vac
+
+        with self.assertRaisesMessage(vac.ErrorVacaciones, "no son laborables"):
+            vac.solicitar_dias(self.ana, [date(2027, 1, 3)], "", self.u)  # domingo
+        vac.solicitar_dias(self.ana, [date(2027, 1, 4)], "", self.u)
+        with self.assertRaisesMessage(vac.ErrorVacaciones, "Ya pediste"):
+            vac.solicitar_dias(self.ana, [date(2027, 1, 4), date(2027, 1, 5)], "", self.u)
+        with self.assertRaisesMessage(vac.ErrorVacaciones, "a partir de hoy"):
+            vac.solicitar_dias(self.ana, [date(2020, 1, 6)], "", self.u)
+        self.beto.fecha_alta = date(2026, 11, 2)  # recién ingresado: aún no tiene días ni adelanto
+        self.beto.save()
+        with self.assertRaisesMessage(vac.ErrorVacaciones, "No te alcanzan"):
+            vac.solicitar_dias(self.beto, [date(2027, 1, 4), date(2027, 1, 5)], "", self.u)
+        self.assertEqual(vac.lista_fechas([date(2026, 12, 21), date(2026, 12, 22), date(2027, 1, 6)]), "21 y 22 dic; 6 ene")

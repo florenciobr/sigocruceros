@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.4.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.5.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -173,6 +173,14 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   entre las páginas del menú de cada quien y, para RH, atajos (reporte de bonos, importar, configuración…) y
   empleados por nombre, nombre completo o número (con accesos a su ficha, vacaciones e historial). Flechas y Enter.
   Código: `views_buscar.py`, `static/asistencia/buscar.js`.
+- **Vacaciones por día:** el agente elige los días en un calendario (clic para uno, arrastrar para varios seguidos;
+  solo laborables, desde hoy y no pedidos antes). Se guarda **un registro por día** (mismo `lote`), validando el
+  saldo día por día. En RH cada solicitud se ve como una tarjeta con sus días y casillas: «Aprobar marcados» o
+  «Rechazar marcados» (el resto sigue en espera); un solo correo por acción. Código: `vacaciones.solicitar_dias`,
+  `resolver_varias`, `static/asistencia/vac_calendario.js`.
+- **Animaciones:** entrada suave del contenido, botones y tarjetas con relieve al pasar el mouse, barras de la línea del
+  día que crecen, punto de «ahora» que late, calendario con «pop» al elegir. Se desactivan si el sistema pide menos
+  movimiento (`prefers-reduced-motion`).
 - **Foto del trabajador:** RH la toma con la cámara (webcam de la PC o cámara del celular) o la sube desde la ficha
   del empleado; el trabajador sube o se toma la suya en **Mi foto** (desde su Jornada). Se guarda recortada cuadrada a
   320 px en `FotoEmpleado` (tabla aparte; `Empleado.tiene_foto` y `foto_version`). Miniatura en Hoy y en su panel;
@@ -468,6 +476,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.5.0** | 20-dic-2026 | Vacaciones: se piden eligiendo días en el calendario (clic o arrastre), un registro por día; RH aprueba o rechaza solo los días marcados. Animaciones en todo el sistema. |
 | **1.4.1** | 18-dic-2026 | Comedor: el mínimo se revisa una sola vez a la hora límite; administrador, Contabilidad y Dirección pueden pedir (también extra) fuera de horario sin que se cancele; botón para reactivar pedidos cancelados por el mínimo. |
 | **1.4.0** | 17-dic-2026 | Buscador en el menú lateral: páginas, atajos y empleados (Ctrl/⌘+K). |
 | **1.3.3** | 16-dic-2026 | Cambio de turno: en su Jornada, quien llegó a tiempo ve «tienes un retardo por tu compañero X» y quien llegó tarde ve «tu retardo también aplica para tu compañero X». |

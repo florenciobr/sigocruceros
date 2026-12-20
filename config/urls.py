@@ -79,6 +79,7 @@ urlpatterns = [
     path("rh/gastos/informe/", gastos.gastos_informe, name="gastos_informe"),
     path("rh/vacaciones/", v.vacaciones_rh, name="vacaciones_rh"),
     path("rh/vacaciones/<int:pk>/resolver/", v.resolver_solicitud, name="resolver_solicitud"),
+    path("rh/vacaciones/resolver/", v.resolver_varias, name="resolver_varias"),
     path("rh/vacaciones/<int:pk>/cancelar/", v.cancelar_solicitud_rh, name="cancelar_solicitud_rh"),
     path("rh/vacaciones/empleado/<int:pk>/", v.vacaciones_empleado, name="vacaciones_empleado"),
     # RH
