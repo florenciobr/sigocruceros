@@ -4139,3 +4139,25 @@ class DescansoObligatorioTests(Base):
         self.assertContains(r, "Descanso obligatorio · Navidad")
         self.client.post(reverse("rondin_semana"), {"semana": "2026-12-21", "d20261225": str(self.ana.pk)})
         self.assertFalse(RondinComedor.objects.filter(fecha=date(2026, 12, 25)).exists())
+
+
+class HorarioAlternoTests(Base):
+    def test_entra_en_cualquiera_de_sus_dos_horarios_sin_retardo(self):
+        from datetime import time as t
+
+        from .models import Empleado, Horario, Marcaje
+        from .services.jornada import jornada_hoy
+
+        h830 = Horario.objects.create(nombre="8:30 a 13:30", entrada=t(8, 30), salida=t(13, 30), comida_inicio=t(13, 0))
+        h900 = Horario.objects.create(nombre="9:00 a 14:00", entrada=t(9, 0), salida=t(14, 0), comida_inicio=t(13, 30))
+        self.ana.tipo_horario, self.ana.horario_fijo, self.ana.horario_alterno = Empleado.FIJO, h830, h900
+        self.ana.save()
+        casos = [((8, 28), h830, False), ((8, 38), h830, False), ((8, 58), h900, False), ((9, 5), h900, False),
+                 ((9, 25), h900, True)]
+        for i, ((hh, mm), esperado, retardo) in enumerate(casos):
+            dia = LUNES + timedelta(days=7 * i)
+            Marcaje.objects.create(empleado=self.ana, fecha_hora=aw(dia, hh, mm), tipo=Marcaje.ENTRADA, origen=Marcaje.WEB)
+            j = jornada_hoy(self.ana, aw(dia, 12, 0))
+            self.assertEqual((j.horario, j.retardo), (esperado, retardo), f"llegada {hh}:{mm:02d}")
+        # sin checar todavía: su horario de siempre
+        self.assertEqual(jornada_hoy(self.ana, aw(LUNES + timedelta(days=1), 8, 0)).horario, h830)

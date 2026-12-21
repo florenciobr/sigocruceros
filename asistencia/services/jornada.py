@@ -278,6 +278,7 @@ def evaluar_jornada(
     laborable = resolutor.es_laborable(empleado, fecha) and not libre and empleado.checa_asistencia
 
     marcajes = sorted((m for m in marcajes if not m.anulado), key=lambda m: m.fecha_hora)
+    horario = _con_horario_alterno(empleado, fecha, horario, marcajes, resolutor)
     j = Jornada(empleado=empleado, fecha=fecha, horario=horario, laborable=laborable, dia_libre=libre, marcajes=marcajes)
     # De vacaciones: no registra entrada, descansos, comida ni salida, y no se le piden
     j.de_vacaciones = bool(
@@ -478,6 +479,25 @@ def rango_fechas(desde: date, hasta: date):
     while d <= hasta:
         yield d
         d += timedelta(days=1)
+
+
+def _con_horario_alterno(empleado, fecha, horario, marcajes, resolutor):
+    """Si tiene horario alterno (p. ej. 8:30 o 9:00), el día se evalúa con el que corresponde a su llegada: el que le
+    deja menos minutos tarde (si empata, el de siempre). No aplica en días con cambio de turno."""
+    alt = getattr(empleado, "horario_alterno", None)
+    if not alt or not horario or alt.pk == horario.pk or resolutor.cambio(empleado, fecha):
+        return horario
+    llegada = next((m.fecha_hora for m in marcajes if m.tipo in (Marcaje.ENTRADA, Marcaje.CHECADA)), None)
+    if not llegada:
+        return horario
+    hora = timezone.localtime(llegada)
+
+    tolerancia = resolutor.cfg.tolerancia_min * 60
+
+    def tarde(h):  # segundos tarde contando la tolerancia: dentro de ella se queda con su horario de siempre
+        return max(0, (hora - _aware(fecha, h.entrada)).total_seconds() - tolerancia)
+
+    return alt if tarde(alt) < tarde(horario) else horario
 
 
 def jornadas(empleados, desde: date, hasta: date, ahora=None):

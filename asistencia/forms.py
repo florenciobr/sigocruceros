@@ -44,7 +44,7 @@ CAMPOS_NOMINA = [
 ]
 CAMPOS_SISTEMA = [
     "numero", "numero_nomina", "nombre", "nombre_completo", "fecha_alta", "email", "puesto", "tipo_horario",
-    "grupo_rotacion", "horario_fijo", "marca_web", "marca_jornada_pc", "marca_celular", "vista_direccion", "solo_entrada_salida", "checa_asistencia", "comida_pago_aparte", "orden", "alias_planeacion", "captura_puntos", "es_supervisora", "gestiona_puntos",
+    "grupo_rotacion", "horario_fijo", "horario_alterno", "marca_web", "marca_jornada_pc", "marca_celular", "vista_direccion", "solo_entrada_salida", "checa_asistencia", "comida_pago_aparte", "orden", "alias_planeacion", "captura_puntos", "es_supervisora", "gestiona_puntos",
     "supervisora", "color_equipo", "ajuste_vacaciones",
 ]
 # Sugerencias (se puede escribir otra cosa)
@@ -101,6 +101,8 @@ class EmpleadoForm(forms.ModelForm):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields["horario_fijo"].queryset = Horario.objects.filter(activo=True)
+        if "horario_alterno" in self.fields:
+            self.fields["horario_alterno"].queryset = Horario.objects.filter(activo=True)
         self.fields["nombre_completo"].required = False
         self.fields["nombre_completo"].help_text = "Se llena solo con apellido paterno, materno y nombre(s) si los capturas abajo."
         self.fields["numero_nomina"].label = "No. de empleado (Nomilínea)"

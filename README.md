@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.5.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.5.2** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -173,6 +173,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   entre las páginas del menú de cada quien y, para RH, atajos (reporte de bonos, importar, configuración…) y
   empleados por nombre, nombre completo o número (con accesos a su ficha, vacaciones e historial). Flechas y Enter.
   Código: `views_buscar.py`, `static/asistencia/buscar.js`.
+- **Horario alterno** (ficha del empleado): una segunda hora de entrada válida (p. ej. Florencio 8:30–13:30 o
+  9:00–14:00). Cada día se evalúa con el que le deja menos minutos tarde contando la tolerancia (si empata, el de
+  siempre); sin checada aún, el de siempre; no aplica en días con cambio de turno. `jornada._con_horario_alterno`.
 - **Días de descanso obligatorio** (art. 74 LFT: 1 ene, 1er lunes de feb, 3er lunes de mar, 1 may, 16 sep, 3er lunes
   de nov, 25 dic y 1 oct cada 6 años desde 2030) más los que se agreguen en Configuración («otros días sin comedor ni
   rondín», uno por línea: «24/12/2026 Nochebuena»). Esos días no hay comedor (no se puede pedir, el menú y Mi comida
@@ -481,6 +484,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.5.2** | 21-dic-2026 | Horario alterno por empleado (Florencio: 8:30–13:30 o 9:00–14:00) sin retardo en ninguno de los dos. |
 | **1.5.1** | 21-dic-2026 | Días de descanso obligatorio (ley + los que agregue la empresa): sin comedor ni rondín ni avisos para asignar. |
 | **1.5.0** | 20-dic-2026 | Vacaciones: se piden eligiendo días en el calendario (clic o arrastre), un registro por día; RH aprueba o rechaza solo los días marcados. Animaciones en todo el sistema. |
 | **1.4.1** | 18-dic-2026 | Comedor: el mínimo se revisa una sola vez a la hora límite; administrador, Contabilidad y Dirección pueden pedir (también extra) fuera de horario sin que se cancele; botón para reactivar pedidos cancelados por el mínimo. |

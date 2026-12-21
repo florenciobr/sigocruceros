@@ -352,6 +352,12 @@ class Empleado(models.Model):
         Horario, on_delete=models.PROTECT, null=True, blank=True, related_name="empleados_fijos",
         help_text="Para empleados fijos. En remotos se usa si no eligieron horario esa semana.",
     )
+    horario_alterno = models.ForeignKey(
+        Horario, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+        verbose_name="horario alterno",
+        help_text="Otra hora de entrada que también es válida (p. ej. 8:30–13:30 o 9:00–14:00). Cada día se toma la "
+                  "que corresponde a su hora de llegada, así no se le marca retardo si entra en la otra.",
+    )
     marca_web = models.BooleanField("puede marcar desde su computadora", default=True)
     vista_direccion = models.BooleanField(
         "vista de Dirección", default=False,
