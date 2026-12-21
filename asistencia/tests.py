@@ -4091,3 +4091,51 @@ class VacacionesPorDiaTests(Base):
         with self.assertRaisesMessage(vac.ErrorVacaciones, "No te alcanzan"):
             vac.solicitar_dias(self.beto, [date(2027, 1, 4), date(2027, 1, 5)], "", self.u)
         self.assertEqual(vac.lista_fechas([date(2026, 12, 21), date(2026, 12, 22), date(2027, 1, 6)]), "21 y 22 dic; 6 ene")
+
+
+class DescansoObligatorioTests(Base):
+    def test_dias_de_ley(self):
+        from .services import festivos
+
+        l26 = festivos.ley(2026)
+        self.assertIn(date(2026, 12, 25), l26)
+        self.assertIn(date(2026, 2, 2), l26)    # 1er lunes de febrero
+        self.assertIn(date(2026, 3, 16), l26)   # 3er lunes de marzo
+        self.assertIn(date(2026, 11, 16), l26)  # 3er lunes de noviembre
+        self.assertEqual(festivos.nombre(date(2027, 1, 1)), "Año Nuevo")
+        self.assertIn(date(2030, 10, 1), festivos.ley(2030))
+        self.assertNotIn(date(2026, 10, 1), l26)
+
+    def test_comedor_y_rondin(self):
+        from .models import Configuracion, RondinComedor
+        from .services import comedor as com
+        from .services import festivos, rondin
+
+        self.assertFalse(com.es_dia_comedor(date(2026, 12, 25)))
+        with self.assertRaisesMessage(com.ErrorComedor, "descanso obligatorio"):
+            com.pedir(self.ana, date(2026, 12, 25), self.ana.usuario, "Pollo", por_rh=True)
+        from .models import MenuDia, PedidoComida
+
+        MenuDia.objects.create(fecha=date(2026, 12, 25), platillo_1="Pollo")
+        PedidoComida.objects.create(empleado=self.ana, fecha=date(2026, 12, 25), platillo="Pollo", precio=45)
+        com.cerrar_sin_minimo(aw(date(2026, 12, 21), 9, 0))
+        self.assertFalse(PedidoComida.objects.filter(fecha=date(2026, 12, 25), estado=PedidoComida.ACTIVO).exists())
+        # El límite del lunes 28 cuenta hacia atrás saltando el viernes 25: jueves 24
+        self.assertEqual(com.limite(date(2026, 12, 28)).date(), date(2026, 12, 24))
+        # Rondín: el 25 no cuenta como faltante
+        falta = [d for d, _ in rondin.faltantes(date(2026, 12, 21))]
+        self.assertNotIn(date(2026, 12, 25), falta)
+        self.assertIn(date(2026, 12, 24), falta)
+        # Días extra de la empresa
+        cfg = Configuracion.get()
+        cfg.dias_descanso_extra = "24/12/2026 Nochebuena\nbasura"
+        cfg.save()
+        self.assertEqual(festivos.nombre(date(2026, 12, 24)), "Nochebuena")
+        self.assertNotIn(date(2026, 12, 24), [d for d, _ in rondin.faltantes(date(2026, 12, 21))])
+        # La pantalla del rondín no deja asignar ese día
+        rh = User.objects.create_user("rh-f@cruceros.com", "rh-f@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        r = self.client.get(reverse("rondin_semana") + "?semana=2026-12-21")
+        self.assertContains(r, "Descanso obligatorio · Navidad")
+        self.client.post(reverse("rondin_semana"), {"semana": "2026-12-21", "d20261225": str(self.ana.pk)})
+        self.assertFalse(RondinComedor.objects.filter(fecha=date(2026, 12, 25)).exists())

@@ -71,7 +71,12 @@ def rondin_semana(request):
         personas = {e.pk: e for e in Empleado.objects.filter(pk__in=[v for v in elegidos.values() if v])}
         bloqueos = no_disponibles(personas.values(), dias[0], dias[-1])
         rechazados = []
+        from .services.festivos import nombre as festivo
+
         for d, eid in elegidos.items():
+            if festivo(d):
+                RondinComedor.objects.filter(fecha=d).delete()  # descanso obligatorio: no hay rondín
+                continue
             if eid and eid in personas:
                 motivo = bloqueos.get((eid, d))
                 if motivo:
@@ -92,11 +97,13 @@ def rondin_semana(request):
     rondines = {r.fecha: r for r in RondinComedor.objects.filter(fecha__range=(dias[0], dias[-1])).select_related("empleado")}
     empleados = list(Empleado.objects.filter(activo=True, checa_asistencia=True))
     bloqueos = no_disponibles(empleados, dias[0], dias[-1])
+    from .services.festivos import nombre as festivo
+
     filas = []
     for d in dias:
         r = rondines.get(d)
         opciones = [(e, bloqueos.get((e.pk, d))) for e in empleados]
-        filas.append((d, r, opciones, bloqueos.get((r.empleado_id, d)) if r else None))
+        filas.append((d, r, opciones, bloqueos.get((r.empleado_id, d)) if r else None, festivo(d)))
     return render(request, "asistencia/rh/rondin.html", {
         "sec": "rondin", "lunes": lunes, "hoy": hoy,
         "filas": filas,

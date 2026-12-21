@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
+from .festivos import es_obligatorio
 from ..models import Configuracion, EnvioProgramado, RondinComedor, SolicitudVacaciones, lunes_de
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -95,7 +96,7 @@ def faltantes(hoy: date) -> list[tuple[date, str]]:
     rondines = {r.fecha: r for r in RondinComedor.objects.filter(fecha__range=(hoy, fin)).select_related("empleado")}
     res, d = [], hoy
     while d <= fin:
-        if d.weekday() != 6:
+        if d.weekday() != 6 and not es_obligatorio(d):
             r = rondines.get(d)
             if not r:
                 res.append((d, "sin asignar"))
@@ -128,7 +129,7 @@ def _enviar(reg, msg, resultado):
 
 def recordatorio(hoy: date) -> str | None:
     r = RondinComedor.objects.filter(fecha=hoy).select_related("empleado").first()
-    if not r or not r.empleado.activo or not r.empleado.email or _de_vacaciones(r.empleado, hoy):
+    if not r or es_obligatorio(hoy) or not r.empleado.activo or not r.empleado.email or _de_vacaciones(r.empleado, hoy):
         return None
     reg = _reservar("rondin", hoy)
     if not reg:

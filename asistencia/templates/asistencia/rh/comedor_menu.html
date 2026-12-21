@@ -10,7 +10,8 @@
 <thead><tr><th>Día</th><th>Platillos (opciones)</th><th>Guarniciones (opciones)</th><th class="num">Pedidos</th></tr></thead>
 <tbody>{% for f in filas %}{% with k=f.fecha|date:'Y-m-d' %}<tr>
 <td class="t"><b>{{ f.fecha|dia }}</b><div class="muted small">{{ f.fecha|date:"d/m/Y" }}</div>
-  {% if forloop.counter > 1 %}<button type="button" class="btn sec chico copiar" data-k="{{ k }}" style="margin-top:.4rem">Copiar día anterior</button>{% endif %}</td>
+  {% if forloop.counter > 1 and not f.festivo %}<button type="button" class="btn sec chico copiar" data-k="{{ k }}" style="margin-top:.4rem">Copiar día anterior</button>{% endif %}</td>
+{% if f.festivo %}<td colspan="3"><span class="tag gris">Descanso obligatorio · {{ f.festivo }}</span> <span class="small muted">No hay comedor ese día.</span></td>{% else %}
 <td class="opciones">
   <input type="text" name="platillo_1_{{ k }}" value="{{ f.menu.platillo_1|default:'' }}" placeholder="Platillo 1 (ej. Pollo)">
   <input type="text" name="platillo_2_{{ k }}" value="{{ f.menu.platillo_2|default:'' }}" placeholder="Platillo 2 (ej. Tostadas)">
@@ -20,7 +21,7 @@
   <input type="text" name="guarnicion_2_{{ k }}" value="{{ f.menu.guarnicion_2|default:'' }}" placeholder="Guarnición 2 (ej. Arroz)">
   <input type="text" name="guarnicion_3_{{ k }}" value="{{ f.menu.guarnicion_3|default:'' }}" placeholder="Guarnición 3 (ej. Ensalada)"></td>
 <td class="num">{% if f.pedidos %}<a href="{% url 'pedidos_dia' %}?fecha={{ k }}">{{ f.pedidos }}</a>{% else %}0{% endif %}</td>
-</tr>{% endwith %}{% endfor %}</tbody></table></div>
+{% endif %}</tr>{% endwith %}{% endfor %}</tbody></table></div>
 <p><button class="btn">Guardar menú</button></p></form>
 {% endblock %}
 {% block scripts %}<script>

@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .models import Configuracion, Empleado, MenuDia, PedidoComida, lunes_de
 from .services import comedor as com
+from .services.festivos import nombre as festivo_de
 from .utils import entero, objeto_o_404, rh_o_contabilidad, solo_empleado
 
 
@@ -36,7 +37,7 @@ def mi_comida(request):
     ahora = timezone.now()
     com.cerrar_sin_minimo(ahora, cfg)
     fin = lunes_de(hoy) + timedelta(days=13)
-    menus = list(MenuDia.objects.filter(fecha__gte=hoy, fecha__lte=fin))
+    menus = [m for m in MenuDia.objects.filter(fecha__gte=hoy, fecha__lte=fin) if com.es_dia_comedor(m.fecha)]
     minimos = com.minimos([m.fecha for m in menus], ahora, cfg)
     sin_minimo = {p.fecha: p for p in PedidoComida.objects.filter(
         empleado=emp, estado=PedidoComida.CANCELADO, nota__startswith=com.NOTA_MINIMO, fecha__gte=hoy, fecha__lte=fin)}
@@ -124,7 +125,11 @@ def menu_semanal(request):
     existentes = {m.fecha: m for m in MenuDia.objects.filter(fecha__in=dias)}
     if request.method == "POST":
         guardados = borrados = 0
+        from .services.festivos import nombre as festivo
+
         for d in dias:
+            if festivo(d):
+                continue  # descanso obligatorio: no hay comedor
             k = d.isoformat()
             vals = {c: request.POST.get(f"{c}_{k}", "").strip()[:150] for c in CAMPOS_MENU}
             platillos = [v for v in (vals["platillo_1"], vals["platillo_2"], vals["platillo_3"]) if v]
@@ -146,7 +151,9 @@ def menu_semanal(request):
                     borrados += 1
         messages.success(request, f"Menú guardado: {guardados} día(s)." + (f" Se quitaron {borrados}." if borrados else ""))
         return redirect(f"{reverse('menu_semanal')}?semana={lunes.isoformat()}")
-    filas = [{"fecha": d, "menu": existentes.get(d)} for d in dias]
+    from .services.festivos import nombre as festivo
+
+    filas = [{"fecha": d, "menu": existentes.get(d), "festivo": festivo(d)} for d in dias]
     conteos = {}
     for p in PedidoComida.objects.filter(fecha__in=dias, estado=PedidoComida.ACTIVO):
         conteos[p.fecha] = conteos.get(p.fecha, 0) + 1
@@ -190,6 +197,7 @@ def pedidos_dia(request):
         "empleados": Empleado.objects.filter(activo=True), "con_pedido": con_pedido,
         "abierto": com.abierto(f), "limite": com.limite(f), "ayer": f - timedelta(days=1), "manana": f + timedelta(days=1),
         "es_hoy": f == hoy, "cfg": Configuracion.get(), "dia_comedor": com.es_dia_comedor(f),
+        "festivo": festivo_de(f),
         "minimo": com.minimos([f])[f],
         "cancelados_minimo": sum(1 for p in pedidos if p.estado != PedidoComida.ACTIVO and p.nota.startswith(com.NOTA_MINIMO)),
     })

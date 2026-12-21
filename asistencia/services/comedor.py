@@ -19,8 +19,10 @@ class ErrorComedor(Exception):
 
 
 def es_dia_comedor(fecha: date) -> bool:
-    """El comedor funciona de lunes a viernes."""
-    return fecha.weekday() < 5
+    """El comedor funciona de lunes a viernes, salvo los días de descanso obligatorio."""
+    from .festivos import es_obligatorio
+
+    return fecha.weekday() < 5 and not es_obligatorio(fecha)
 
 
 def limite(fecha: date, cfg: Configuracion | None = None) -> datetime:
@@ -32,7 +34,7 @@ def limite(fecha: date, cfg: Configuracion | None = None) -> datetime:
     dia, n = fecha, cfg.comida_dias_anticipacion
     while n > 0:
         dia -= timedelta(days=1)
-        if dia.weekday() < 5:
+        if es_dia_comedor(dia):  # cuenta días hábiles: sin fines de semana ni descansos obligatorios
             n -= 1
     return timezone.make_aware(datetime.combine(dia, cfg.comida_hora_limite))
 
@@ -109,12 +111,21 @@ def cerrar_sin_minimo(ahora=None, cfg: Configuracion | None = None) -> list[tupl
     Lo llama el programador cada minuto y también las pantallas del comedor.
     """
     from ..models import RevisionMinimoComida
+    from .festivos import nombre as festivo
 
     cfg = cfg or Configuracion.get()
-    if not cfg.comida_minimo:
-        return []
     ahora = ahora or timezone.now()
     hoy = timezone.localdate(ahora)
+    # Pedidos que quedaron en un día de descanso obligatorio: no hay comedor, se cancelan sin descontar
+    for f in set(PedidoComida.objects.filter(estado=PedidoComida.ACTIVO, fecha__gte=hoy,
+                                             fecha__lte=hoy + timedelta(days=60)).values_list("fecha", flat=True)):
+        motivo = festivo(f, cfg)
+        if motivo:
+            PedidoComida.objects.filter(fecha=f, estado=PedidoComida.ACTIVO).update(
+                estado=PedidoComida.CANCELADO, cancelado_en=ahora,
+                nota=f"Descanso obligatorio ({motivo}): no hay comedor y no se descuenta")
+    if not cfg.comida_minimo:
+        return []
     qs = PedidoComida.objects.filter(estado=PedidoComida.ACTIVO, fecha__lte=hoy + timedelta(days=21))
     if cfg.comida_minimo_desde:
         qs = qs.filter(fecha__gte=cfg.comida_minimo_desde)
@@ -174,7 +185,11 @@ def pedir(empleado: Empleado, fecha: date, usuario, platillo="", guarnicion1="",
     if not empleado.activo:
         raise ErrorComedor("El empleado está dado de baja.")
     if not es_dia_comedor(fecha):
-        raise ErrorComedor("El comedor solo funciona de lunes a viernes.")
+        from .festivos import nombre
+
+        f = nombre(fecha)
+        raise ErrorComedor(f"El {fecha:%d/%m} es día de descanso obligatorio ({f}): no hay comedor." if f
+                           else "El comedor solo funciona de lunes a viernes.")
     menu = MenuDia.objects.filter(fecha=fecha).first()
     if not menu:
         raise ErrorComedor("Todavía no hay menú para ese día.")

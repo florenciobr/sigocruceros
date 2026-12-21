@@ -243,6 +243,11 @@ class Configuracion(models.Model):
         "hora límite para pedir o cancelar comida", default=time(13, 0),
         help_text="Después de esta hora ya no se puede pedir ni cancelar.",
     )
+    dias_descanso_extra = models.TextField(
+        "otros días sin comedor ni rondín", blank=True,
+        help_text="Además de los de descanso obligatorio por ley (1 ene, 1er lunes de feb, 3er lunes de mar, 1 may, "
+                  "16 sep, 3er lunes de nov, 25 dic). Uno por línea: «24/12/2026 Nochebuena».",
+    )
     comida_minimo = models.PositiveSmallIntegerField(
         "mínimo de comidas para hacer el pedido", default=10,
         help_text="El comedor pide un mínimo por día. Si a la hora límite no se junta, ese día no se pide y a nadie "
