@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.5.2** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.6.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -231,7 +231,7 @@ Panel con ventas, **cumplimiento de jornada vs. tope legal** (48 h en 2026 → 4
 
 Datos fiscales (razón social, RFC, domicilios, responsable de RH), logotipo de la empresa, paleta (SIGO Laboral por
 defecto, Azul institucional de cruceros.com o personalizada), familia de íconos (Clásicos, Geométricos de Tabler,
-Refinados de Lucide y Distinguidos de Solar) y su estilo, mensaje de entrada y frase del día.
+Refinados de Lucide, Distinguidos de Solar y **Animados** de PulsoIcon, en uso) y su estilo, mensaje de entrada y frase del día.
 
 ### 2.11 Seguridad
 
@@ -290,7 +290,7 @@ asistencia/
   cifrado.py       Fernet (llave derivada de SECRET_KEY o CIFRADO_LLAVE)
   bitacora.py      registro de cambios
   correo_graph.py  envío por Microsoft 365 (Graph); si no, SMTP
-  frases.py        frase del día · iconos_familias.py  familias de íconos
+  frases.py        frase del día · iconos_familias.py  familias de íconos · iconos_pulso.py  íconos animados (movimientos en app.css)
   utils.py         IP del cliente, detección de celular, decoradores (solo_empleado…)
   views_portal.py      agente: inicio, Más, Jornada (marcar/confirmar), Mi horario, Registros, Bonos, aceptar documentos
   views_descansos.py   Pausas y ventanas de descanso
@@ -484,6 +484,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.6.0** | 24-dic-2026 | Íconos animados en todo el menú (familia «Animados», PulsoIcon 7.0.0, licencia ISC en `asistencia/licencias/`): uno propio por módulo, se mueven al pasar el mouse, sin JavaScript ni librerías. Migración 0088 la activa; se cambia en Mi negocio. |
 | **1.5.2** | 21-dic-2026 | Horario alterno por empleado (Florencio: 8:30–13:30 o 9:00–14:00) sin retardo en ninguno de los dos. |
 | **1.5.1** | 21-dic-2026 | Días de descanso obligatorio (ley + los que agregue la empresa): sin comedor ni rondín ni avisos para asignar. |
 | **1.5.0** | 20-dic-2026 | Vacaciones: se piden eligiendo días en el calendario (clic o arrastre), un registro por día; RH aprueba o rechaza solo los días marcados. Animaciones en todo el sistema. |

@@ -1072,6 +1072,46 @@ main > :nth-child(5) { animation-delay: .12s; } main > :nth-child(6) { animation
 tbody tr { transition: background-color .12s; }
 .tag { transition: transform .12s; }
 .lat-resultados:not([hidden]) { animation: aparecer .16s ease-out both; }
+/* ---------- Íconos animados (familia «Animados», PulsoIcon) ----------
+   Se mueven al pasar el mouse o llegar con el teclado; en pantallas táctiles, la opción activa se anima al abrir la página.
+   Las medidas son unidades del dibujo (24×24); --a, --x y --y vienen en cada trazo (iconos_pulso.py). */
+.pi { transform-box: view-box; animation: 0s ease-in-out backwards; }
+:is(a, label, .fila-enlace):is(:hover, :focus-visible, :focus-within) .pi { animation-duration: var(--pi-t, .6s); animation-name: var(--pi-n); }
+@media (hover: none) { .abajo a.on .pi { animation-duration: var(--pi-t, .6s); animation-name: var(--pi-n); } }
+.pi-press { --pi-n: pi-press; --pi-t: .4s; } .pi-pop { --pi-n: pi-pop; --pi-t: .45s; } .pi-pulse { --pi-n: pi-pulse; }
+.pi-spin { --pi-n: pi-spin; --pi-t: .8s; } .pi-turn { --pi-n: pi-turn; --pi-t: .7s; } .pi-sway { --pi-n: pi-sway; --pi-t: 1s; }
+.pi-draw { --pi-n: pi-draw; --pi-t: .55s; } .pi-drawBack { --pi-n: pi-drawBack; --pi-t: .55s; } .pi-redraw { --pi-n: pi-redraw; --pi-t: .7s; }
+.pi-slide { --pi-n: pi-slide; --pi-t: .5s; } .pi-shoot { --pi-n: pi-shoot; } .pi-bounce { --pi-n: pi-bounce; } .pi-lift { --pi-n: pi-lift; --pi-t: .55s; }
+.pi-shake { --pi-n: pi-shake; --pi-t: .5s; } .pi-float { --pi-n: pi-float; } .pi-blink { --pi-n: pi-blink; --pi-t: .35s; } .pi-fade { --pi-n: pi-fade; --pi-t: .5s; }
+.pi-flip { --pi-n: pi-flip; } .pi-jelly { --pi-n: pi-jelly; --pi-t: .7s; }
+.pi-grow { --pi-n: pi-grow; --pi-t: .45s; } .pi-growX { --pi-n: pi-growX; --pi-t: .45s; } .pi-rise { --pi-n: pi-rise; --pi-t: .5s; }
+@keyframes pi-press { 33% { transform: scale(calc(1 - var(--a))); } 67% { transform: scale(1.05); } }
+@keyframes pi-pop { 0% { transform: scale(0); opacity: 0; } 50% { transform: scale(calc(1 + var(--a))); opacity: 1; } }
+@keyframes pi-pulse { 50% { transform: scale(calc(1 + var(--a))); } }
+@keyframes pi-spin { from { transform: rotate(0deg); } to { transform: rotate(calc(var(--a) * 1deg)); } }
+@keyframes pi-turn { 50% { transform: rotate(calc(var(--a) * 1deg)); } }
+@keyframes pi-sway { 25% { transform: rotate(calc(var(--a) * 1deg)); } 50% { transform: rotate(calc(var(--a) * -1deg)); } 75% { transform: rotate(calc(var(--a) * .5deg)); } }
+@keyframes pi-draw { 0% { stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } 100% { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+@keyframes pi-drawBack { 0% { stroke-dasharray: 1 2; stroke-dashoffset: -1; opacity: 0; } 18% { opacity: 1; } 100% { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+@keyframes pi-redraw { 0%, 100% { stroke-dasharray: 1 2; stroke-dashoffset: 0; } 50% { stroke-dasharray: 1 2; stroke-dashoffset: -1; } }
+@keyframes pi-slide { 50% { transform: translate(calc(var(--x) * var(--a) * 1px), calc(var(--y) * var(--a) * 1px)); } }
+@keyframes pi-shoot { 40% { transform: translate(calc(var(--x) * var(--a) * 1px), calc(var(--y) * var(--a) * 1px)); opacity: 0; }
+  41% { transform: translate(calc(var(--x) * var(--a) * -1px), calc(var(--y) * var(--a) * -1px)); opacity: 0; } }
+@keyframes pi-bounce { 25% { transform: translate(calc(var(--x) * var(--a) * 1px), calc(var(--y) * var(--a) * 1px)); } 50% { transform: none; }
+  75% { transform: translate(calc(var(--x) * var(--a) * .4px), calc(var(--y) * var(--a) * .4px)); } }
+@keyframes pi-lift { 50% { transform: translate(calc(var(--x) * 2.5px), calc(var(--y) * 2.5px)) rotate(calc(var(--a) * 1deg)); } }
+@keyframes pi-shake { 20% { transform: translateX(calc(var(--a) * -1px)); } 40% { transform: translateX(calc(var(--a) * 1px)); }
+  60% { transform: translateX(calc(var(--a) * -.6px)); } 80% { transform: translateX(calc(var(--a) * .6px)); } }
+@keyframes pi-float { 50% { transform: translateY(calc(var(--a) * -1px)); } }
+@keyframes pi-blink { 50% { transform: scaleY(.1); } }
+@keyframes pi-fade { 50% { opacity: .15; } }
+@keyframes pi-flip { 50% { transform: scaleX(-1); } }
+@keyframes pi-jelly { 25% { transform: scale(calc(1 + var(--a)), calc(1 - var(--a))); } 50% { transform: scale(calc(1 - var(--a) * .6), calc(1 + var(--a) * .6)); }
+  75% { transform: scale(calc(1 + var(--a) * .3), calc(1 - var(--a) * .3)); } }
+@keyframes pi-grow { 0% { transform: scaleY(0); } }
+@keyframes pi-growX { 0% { transform: scaleX(0); } }
+@keyframes pi-rise { 0% { transform: translateY(calc(var(--a) * 1px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .pi { animation: none !important; }
 }

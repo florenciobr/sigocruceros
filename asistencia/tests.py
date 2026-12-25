@@ -3297,7 +3297,7 @@ class FamiliaIconosTests(Base):
 
         for fam in (TABLER, LUCIDE, SOLAR):
             self.assertEqual(set(ICONOS) - set(fam), {"bano"})  # pausas: usa el clásico
-        self.assertEqual([f["clave"] for f in tema.FAMILIAS_ICONOS], ["cruceros", "tabler", "lucide", "solar"])
+        self.assertEqual([f["clave"] for f in tema.FAMILIAS_ICONOS], ["cruceros", "tabler", "lucide", "solar", "pulso"])
         self.assertEqual([p["clave"] for p in tema.PALETAS], ["sigo", "cruceros"])
         admin = User.objects.create_superuser("adm-ic@cruceros.com", "adm-ic@cruceros.com", "x")
         self.client.force_login(admin)
@@ -3312,6 +3312,27 @@ class FamiliaIconosTests(Base):
         self.assertEqual(r.context["nav_menu"]["iconos"]["jornada"], SOLAR["jornada"])
         self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "familia_iconos": "iconoir"})
         self.assertEqual(Configuracion.get().familia_iconos, "solar")
+
+    def test_familia_animada(self):
+        import re
+        from pathlib import Path
+
+        from .iconos_pulso import PULSO
+        from .navegacion import ICONOS
+
+        self.assertEqual(set(PULSO), set(ICONOS))
+        self.assertEqual(len(set(PULSO.values())), len(PULSO))  # un dibujo distinto por módulo
+        css = (Path(__file__).parent / "static/asistencia/app.css").read_text(encoding="utf-8")
+        for mov in set(re.findall(r"pi-\w+", "".join(PULSO.values()))):
+            self.assertIn(f"@keyframes {mov} ", css)
+            self.assertIn(f".{mov} {{", css)
+        cfg = Configuracion.get()
+        cfg.familia_iconos = "pulso"
+        cfg.save()
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("mas"))
+        self.assertContains(r, PULSO["jornada"])
+        self.assertContains(r, PULSO["vacaciones"])
 
     def test_direccion_ve_gastos(self):
         jorge = User.objects.create_user("jorge-g@cruceros.com", "jorge-g@cruceros.com", "x", is_staff=True)
