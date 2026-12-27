@@ -358,7 +358,7 @@ repositorio de producto sin esas siembras (ver pendientes).
 | Arranque (`entrypoint.sh`) | `manage.py preparar` (espera la base → `migrate` → `createcachetable` → `crear_admin` si hay ADMIN_*) → gunicorn. |
 | Capacidad | `WEB_CONCURRENCY` (procesos web, 1 por defecto). Subir a 2 solo si las páginas tardan con mucha gente a la vez. |
 | Pruebas en GitHub | Acción «Pruebas»: tests, migraciones completas y `pip-audit`. |
-| Sistema anterior | `asistencia.iconectando.com` (repo `florenciobr/asistencia-cruceromx`) **detenido el 11-dic-2026**; sus volúmenes se conservan en Dokploy por si hiciera falta consultarlo. No se debe volver a usar. |
+| Sistema anterior | `asistencia.iconectando.com` (repo `florenciobr/asistencia-cruceromx`) detenido el 11-dic-2026 y **ya eliminado de Dokploy** (revisado el 26-dic-2026: sin proyecto, contenedores ni volúmenes). |
 
 ---
 
@@ -529,7 +529,6 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 - **Repositorio de producto** genérico (sin migraciones de datos de cruceros) y **asistente de alta** para nuevos
   clientes: una instancia por cliente en `cliente.sigolaboral.com` (registro DNS comodín `*`).
 - Borrar `ADMIN_PASSWORD` de las variables de Dokploy.
-- Eliminar del panel de Dokploy el proyecto anterior cuando ya no se necesite consultarlo (hoy solo está detenido).
 
 ---
 
