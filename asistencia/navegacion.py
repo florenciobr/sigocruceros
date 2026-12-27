@@ -119,11 +119,13 @@ def construir(request, emp, es_contabilidad, pendientes):
             ]},
         ]
         # Sin «Pedir comida»: si llega a pedir, RH o el contador le registran el pedido en Comedor → Pedidos del día.
+        # En el celular: Dirección · Reportes · Personal · Gastos · Más
+        por_titulo = {g["titulo"]: g for g in grupos}
         abajo = [
             _item("Dirección", "direccion", "direccion"),
-            _item("Ventas", "puntos_equipo", "puntos", PUNTOS),
-            _item("Personal", "empleados", "personal", PERSONAL),
-            _item("Reportes", "asistencia_mensual", "reportes", REPORTES),
+            _seccion(por_titulo["Reportes"], "reportes"),
+            _seccion(por_titulo["Personal"], "personal"),
+            _item("Gastos", "gastos", "gastos", GASTOS),
         ]
     elif user.is_staff:
         grupos = [
