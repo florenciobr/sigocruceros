@@ -31,8 +31,20 @@ def inicio(request):
 
 @login_required
 def mas(request):
-    """Todo el menú en una página: lo que no cabe en el menú inferior del celular, más la cuenta."""
+    """Lo que no cabe en el menú inferior del celular."""
     return render(request, "asistencia/mas.html")
+
+
+@login_required
+def seccion(request, clave):
+    """Las páginas de una sección del menú inferior (Operación, Mi día, Personal)."""
+    return render(request, "asistencia/seccion.html")
+
+
+@login_required
+def cuenta(request):
+    """Mi cuenta (se abre desde el círculo de arriba en el celular): foto, contraseña, instalar la app y salir."""
+    return render(request, "asistencia/cuenta.html")
 
 
 @solo_empleado

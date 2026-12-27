@@ -4,6 +4,7 @@ Cada rol ve lo mismo que antes del rediseño; solo cambia cómo se agrupa.
 """
 
 from django.urls import reverse
+from django.utils.text import slugify
 
 from .iconos import ICONOS
 
@@ -21,6 +22,14 @@ PERSONAL = EMPLEADOS | HORARIOS | {"planeacion", "cambio_horario"}
 def _item(txt, nombre, icono, activos=(), badge=0, sub=""):
     activos = set(activos) | {nombre}
     return {"txt": txt, "url": reverse(nombre), "icono": icono, "badge": badge, "sub": sub, "activos": activos}
+
+
+def _seccion(grupo, icono):
+    """Botón del menú inferior que abre la lista de páginas de un grupo; se marca en cualquiera de ellas."""
+    clave = slugify(grupo["titulo"])
+    return {"txt": grupo["titulo"], "url": reverse("seccion", args=[clave]), "icono": icono, "clave": clave,
+            "badge": sum(i["badge"] for i in grupo["items"]), "sub": "",
+            "activos": set().union(*(i["activos"] for i in grupo["items"]))}
 
 
 def _mi_dia(emp):
@@ -147,11 +156,13 @@ def construir(request, emp, es_contabilidad, pendientes):
         ]
         if mi_dia:
             grupos.insert(1, {"titulo": "Mi día", "items": mi_dia})
+        # En el celular: Hoy · Operación · Mi día · Personal · Más. Cada sección abre la lista de sus páginas.
+        por_titulo = {g["titulo"]: g for g in grupos}
         abajo = [
             _item("Hoy", "tablero", "hoy"),
-            _item("Reportes", "asistencia_mensual", "reportes", REPORTES),
-            _item("Personal", "empleados", "personal", PERSONAL),
-            _item("Permisos", "vacaciones_rh", "permisos", {"vacaciones_empleado", "dias_libres"}, badge=pendientes),
+            _seccion(por_titulo["Operación"], "direccion"),
+            _seccion(por_titulo["Mi día"], "jornada") if mi_dia else _seccion(por_titulo["Reportes"], "reportes"),
+            _seccion(por_titulo["Personal"], "personal"),
         ]
     elif es_contabilidad:
         grupos = [
@@ -181,13 +192,23 @@ def construir(request, emp, es_contabilidad, pendientes):
         if not abajo:
             abajo = todos[:4]
 
+    clave = request.resolver_match.kwargs.get("clave") if u == "seccion" else None
+    seccion = None
     for g in grupos:
+        g["clave"] = slugify(g["titulo"])
+        if clave and g["clave"] == clave:
+            seccion = g
         for i in g["items"]:
             i["on"] = u in i["activos"]
     en_abajo = False
     for i in abajo:
-        i["on"] = u in i["activos"]
+        i["on"] = u in i["activos"] or bool(clave and i.get("clave") == clave)
         en_abajo = en_abajo or i["on"]
     # «Más» siempre al final; queda marcado cuando la página no está en el menú inferior
-    abajo.append({"txt": "Más", "url": reverse("mas"), "icono": "mas", "badge": 0, "on": not en_abajo})
-    return {"grupos": grupos, "abajo": abajo, "iconos": ICONOS}
+    # (la página «Mi cuenta» se abre desde arriba y no marca ninguno). Si hay secciones abajo, «Más» muestra el resto.
+    con_seccion = {i["clave"] for i in abajo if i.get("clave")}
+    resto = [g for g in grupos if g["clave"] and g["clave"] not in con_seccion] if con_seccion else grupos
+    avisos = sum(i["badge"] for g in resto for i in g["items"]) if con_seccion else 0
+    abajo.append({"txt": "Más", "url": reverse("mas"), "icono": "mas", "badge": avisos,
+                  "on": not en_abajo and u != "cuenta"})
+    return {"grupos": grupos, "abajo": abajo, "iconos": ICONOS, "resto": resto, "seccion": seccion}

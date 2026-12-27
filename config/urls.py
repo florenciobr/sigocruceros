@@ -42,6 +42,8 @@ urlpatterns = [
     path("contrasena/nueva/<str:uidb64>/<str:token>/", p.contrasena_confirmar, name="contrasena_confirmar"),
     path("", p.inicio, name="inicio"),
     path("mas/", p.mas, name="mas"),
+    path("seccion/<slug:clave>/", p.seccion, name="seccion"),
+    path("cuenta/", p.cuenta, name="cuenta"),
     # Empleado
     path("mi-jornada/", p.mi_jornada, name="mi_jornada"),
     path("mi-jornada/marcar/", p.marcar, name="marcar"),

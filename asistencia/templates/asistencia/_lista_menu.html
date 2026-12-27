@@ -1,0 +1,7 @@
+{% load asis %}<div class="lista-tarjeta">
+    {% for i in g.items %}<a class="fila-enlace" href="{{ i.url }}">
+      <span class="fila-ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:i.icono|safe }}</svg></span>
+      <span class="fila-txt"><b>{{ i.txt }}</b>{% if i.sub %}<span>{{ i.sub }}</span>{% endif %}</span>
+      {% if i.badge %}<span class="badge">{{ i.badge }}</span>{% endif %}<span class="fila-flecha" aria-hidden="true">›</span>
+    </a>{% endfor %}
+  </div>

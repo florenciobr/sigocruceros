@@ -2481,7 +2481,7 @@ class NuevoDisenoTests(Base):
         r = self.client.get(reverse("tablero"))
         self.assertEqual(r.status_code, 200)
         abajo = [i["txt"] for i in r.context["nav_menu"]["abajo"]]
-        self.assertEqual(abajo, ["Hoy", "Reportes", "Personal", "Permisos", "Más"])
+        self.assertEqual(abajo, ["Hoy", "Operación", "Reportes", "Personal", "Más"])
         for txt in ("Horarios y planning", "Cambios de horario", "Días libres", "Puntos de venta", "Rondín del comedor",
                     "Importar Dahua", "Configuración", "Respaldos", "Bitácora"):
             self.assertContains(r, txt)
@@ -2501,7 +2501,28 @@ class NuevoDisenoTests(Base):
         r = self.client.get(reverse("mas"))
         self.assertContains(r, "Vacaciones")
         self.assertContains(r, "Registros")
+        r = self.client.get(reverse("cuenta"))
         self.assertContains(r, "Salir del sistema")
+        self.assertContains(r, reverse("mi_foto"))
+        self.assertFalse(any(i["on"] for i in r.context["nav_menu"]["abajo"]))
+        self.assertContains(self.client.get(reverse("seccion", args=["operacion"])), "no está en tu menú")
+
+    def test_menu_movil_del_admin_que_tambien_checa(self):
+        self.u.is_staff = True
+        self.u.save()
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("gastos"))
+        abajo = r.context["nav_menu"]["abajo"]
+        self.assertEqual([i["txt"] for i in abajo], ["Hoy", "Operación", "Mi día", "Personal", "Más"])
+        self.assertEqual([i["txt"] for i in abajo if i["on"]], ["Operación"])
+        for clave, pagina in (("operacion", "Puntos de venta"), ("mi-dia", "Jornada"), ("personal", "Horarios y planning")):
+            r = self.client.get(reverse("seccion", args=[clave]))
+            self.assertContains(r, f"<b>{pagina}</b>")
+            self.assertEqual([i.get("clave") for i in r.context["nav_menu"]["abajo"] if i["on"]], [clave])
+        r = self.client.get(reverse("mas"))
+        for g in ("Reportes", "Permisos", "Ajustes"):
+            self.assertContains(r, f'<h2 class="titulo-seccion">{g}</h2>')
+        self.assertNotContains(r, '<h2 class="titulo-seccion">Operación</h2>')
 
     def test_avisos_de_hoy(self):
 

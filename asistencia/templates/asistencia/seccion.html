@@ -1,0 +1,11 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}{{ nav_menu.seccion.titulo|default:"Sección" }}{% endblock %}
+{% block contenido %}
+{% if nav_menu.seccion %}{% with g=nav_menu.seccion %}
+<h1>{{ g.titulo }}</h1>
+{% include "asistencia/_lista_menu.html" %}
+{% endwith %}{% else %}
+<h1>Sección no disponible</h1>
+<p class="sub">Esta sección no está en tu menú. <a href="{% url 'mas' %}">Ver todas las secciones</a></p>
+{% endif %}
+{% endblock %}

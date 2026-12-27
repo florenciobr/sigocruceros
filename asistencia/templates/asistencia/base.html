@@ -46,7 +46,7 @@
 </aside>
 <header class="top-movil">
   <a class="movil-marcas" href="{% url 'inicio' %}" aria-label="Inicio"><img class="movil-sigo" src="{% static 'asistencia/sigo-logo.png' %}" width="800" height="335" alt="{{ sistema.marca }}"><span class="movil-sep" aria-hidden="true"></span><img class="movil-empresa" src="{% if logo_url %}{{ logo_url }}{% else %}{% static 'asistencia/logo-horizontal-chico.png' %}{% endif %}" alt="{{ nombre_empresa }}"></a>
-  <a class="cuenta" href="{% url 'mas' %}" aria-label="Mi cuenta y más opciones">{% if empleado_actual %}{{ empleado_actual.nombre|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</a>
+  <a class="cuenta" href="{% url 'cuenta' %}" aria-label="Mi cuenta" title="Mi cuenta">{% if empleado_actual.tiene_foto %}{% avatar empleado_actual 38 %}{% elif empleado_actual %}{{ empleado_actual.nombre|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</a>
 </header>
 <nav class="abajo" aria-label="Menú inferior" style="--n:{{ nav_menu.abajo|length }}">
   {% for i in nav_menu.abajo %}<a href="{{ i.url }}" class="{% if i.on %}on{% endif %}"{% if i.on %} aria-current="page"{% endif %}><span class="ico"><svg aria-hidden="true" viewBox="0 0 24 24">{{ nav_menu.iconos|get:i.icono|safe }}</svg>{% if i.badge %}<span class="badge">{{ i.badge }}</span>{% endif %}</span><span class="txt">{{ i.txt }}</span></a>{% endfor %}
