@@ -110,7 +110,6 @@ class Configuracion(models.Model):
         (ICONOS_LINEAL, "Contorno"), (ICONOS_MARCADO, "Línea marcada"), (ICONOS_RECUADRO, "Fondo suave"),
         ("solido", "Activo sólido"),
     ])
-    familia_iconos = models.CharField("familia de íconos", max_length=12, default="cruceros")
     # --- Mi negocio: inicio de sesión
     mensaje_login = models.CharField(
         "mensaje de ayuda al entrar", max_length=160, blank=True,

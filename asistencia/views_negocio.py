@@ -9,6 +9,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 
 from .forms import EntradaForm, NegocioForm
+from .iconos import ICONOS
 from .models import Configuracion, Empleado
 from .services import tema
 from .utils import solo_rh
@@ -57,9 +58,7 @@ def negocio(request):
     return render(request, "asistencia/rh/negocio.html", {
         "cfg": cfg, "form_datos": form_datos, "form_entrada": form_entrada,
         "paletas": tema.PALETAS, "paleta_actual": tema.paleta_actual(cfg), "estilos_iconos": tema.ESTILOS_ICONOS,
-        "iconos_muestra": [tema.iconos(cfg.familia_iconos)[k] for k in ("hoy", "personal", "reportes")],
-        "familias_iconos": [{**f, "muestra": [tema.iconos(f["clave"])[k] for k in ("hoy", "personal", "reportes", "bonos")]}
-                            for f in tema.FAMILIAS_ICONOS],
+        "iconos_muestra": [ICONOS[k] for k in ("hoy", "personal", "reportes")],
         "admins": admins, "contadores": contadores,
         "direccion": Empleado.objects.filter(vista_direccion=True, activo=True),
         "celular": Empleado.objects.filter(marca_celular=True, activo=True),
@@ -94,10 +93,6 @@ def _guardar_imagen(request, cfg):
             raise ValueError("El texto no se leería bien sobre ese fondo. Elige un texto más oscuro.")
     cfg.color_principal, cfg.color_acento, cfg.color_fondo, cfg.color_texto = principal, acento, fondo, texto
     campos += ["color_principal", "color_acento", "color_fondo", "color_texto"]
-    familia = request.POST.get("familia_iconos")
-    if familia in {f["clave"] for f in tema.FAMILIAS_ICONOS}:
-        cfg.familia_iconos = familia
-        campos.append("familia_iconos")
     estilo = request.POST.get("estilo_iconos")
     if estilo in {e["clave"] for e in tema.ESTILOS_ICONOS}:
         cfg.estilo_iconos = estilo

@@ -250,7 +250,7 @@ class ConfiguracionForm(forms.ModelForm):
     class Meta:
         model = Configuracion
         exclude = CAMPOS_NEGOCIO + CAMPOS_ENTRADA + ["color_principal", "color_acento", "color_fondo", "color_texto",
-                                                     "estilo_iconos", "familia_iconos"]
+                                                     "estilo_iconos"]
         widgets = {"semana_referencia": FechaInput(), "ips_permitidas": forms.Textarea(attrs={"rows": 3})}
 
     def clean(self):

@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.7.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.7.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -186,8 +186,7 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   saldo día por día. En RH cada solicitud se ve como una tarjeta con sus días y casillas: «Aprobar marcados» o
   «Rechazar marcados» (el resto sigue en espera); un solo correo por acción. Código: `vacaciones.solicitar_dias`,
   `resolver_varias`, `static/asistencia/vac_calendario.js`.
-- **Animaciones:** solo las útiles: indicador de carga en los botones y movimiento de los íconos del menú (familia
-  «Animados»). Las decorativas se retiraron en 1.7.0 para que las páginas consuman menos.
+- **Animaciones:** solo las útiles: el indicador de carga de los botones. Las demás se retiraron en 1.7.0 y 1.7.1 para que las páginas consuman menos.
 - **Foto del trabajador:** RH la toma con la cámara (webcam de la PC o cámara del celular) o la sube desde la ficha
   del empleado; el trabajador sube o se toma la suya en **Mi foto** (desde su Jornada). Se guarda recortada cuadrada a
   320 px en `FotoEmpleado` (tabla aparte; `Empleado.tiene_foto` y `foto_version`). Miniatura en Hoy y en su panel;
@@ -229,8 +228,8 @@ Panel con ventas, **cumplimiento de jornada vs. tope legal** (48 h en 2026 → 4
 ### 2.10 Mi negocio (por empresa)
 
 Datos fiscales (razón social, RFC, domicilios, responsable de RH), logotipo de la empresa, paleta (SIGO Laboral por
-defecto, Azul institucional de cruceros.com o personalizada), familia de íconos (Clásicos, Geométricos de Tabler,
-Refinados de Lucide, Distinguidos de Solar y **Animados** de PulsoIcon, en uso) y su estilo, mensaje de entrada y frase del día.
+defecto, Azul institucional de cruceros.com o personalizada), estilo de los íconos (un solo
+juego: Lucide), mensaje de entrada y frase del día.
 
 ### 2.11 Seguridad
 
@@ -289,7 +288,7 @@ asistencia/
   cifrado.py       Fernet (llave derivada de SECRET_KEY o CIFRADO_LLAVE)
   bitacora.py      registro de cambios
   correo_graph.py  envío por Microsoft 365 (Graph); si no, SMTP
-  frases.py        frase del día · iconos_familias.py  familias de íconos · iconos_pulso.py  íconos animados (movimientos en app.css)
+  frases.py        frase del día · iconos.py  íconos del menú (Lucide, guardados en el código; licencia en licencias/)
   utils.py         IP del cliente, detección de celular, decoradores (solo_empleado…)
   views_portal.py      agente: inicio, Más, Jornada (marcar/confirmar), Mi horario, Registros, Bonos, aceptar documentos
   views_descansos.py   Pausas y ventanas de descanso
@@ -316,8 +315,8 @@ asistencia/
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
-  migrations/      0001–0088 (varias son de datos: ver nota)
-  tests.py         251 pruebas
+  migrations/      0001–0089 (varias son de datos: ver nota)
+  tests.py         250 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -484,6 +483,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.7.1** | 26-dic-2026 | Un solo juego de íconos (Refinados, de Lucide). Se retiraron Clásicos, Geométricos, Distinguidos y Animados (PulsoIcon) con sus movimientos y licencia, y la opción en Mi negocio (migración 0089 quita `familia_iconos`). |
 | **1.7.0** | 26-dic-2026 | Más ligero, mismas funciones: un solo proceso web (antes 3 + programador), la mitad de memoria; la configuración se lee una vez por página y los horarios en una sola consulta; páginas comprimidas; sin animaciones decorativas (quedan los íconos del menú y el indicador de carga); limpieza diaria de sesiones vencidas; fuera imágenes, letra y estilos sin uso. Sin cambios en tablas ni datos. |
 | **1.6.1** | 26-dic-2026 | Descanso obligatorio por ley sin turno en el planning: sale OH (OHW si vino) y ya no cuenta como falta. |
 | **1.6.0** | 24-dic-2026 | Íconos animados en todo el menú (familia «Animados», PulsoIcon 7.0.0, licencia ISC en `asistencia/licencias/`): uno propio por módulo, se mueven al pasar el mouse, sin JavaScript ni librerías. Migración 0088 la activa; se cambia en Mi negocio. |

@@ -24,31 +24,7 @@ ESTILOS_ICONOS = [
     {"clave": "recuadro", "nombre": "Fondo suave", "nota": "Cada ícono sobre una pastilla tenue"},
     {"clave": "solido", "nombre": "Activo sólido", "nota": "La opción activa: ícono blanco sobre el color principal"},
 ]
-FAMILIAS_ICONOS = [
-    {"clave": "cruceros", "nombre": "Clásicos", "nota": "Los de siempre: sencillos y conocidos"},
-    {"clave": "tabler", "nombre": "Geométricos", "nota": "Formas redondeadas y amables, con más detalle"},
-    {"clave": "lucide", "nombre": "Refinados", "nota": "Líneas limpias y precisas, de proporciones finas"},
-    {"clave": "solar", "nombre": "Distinguidos", "nota": "Trazo delgado y esquinas suaves, aire de diseño editorial"},
-    {"clave": "pulso", "nombre": "Animados", "nota": "Cada ícono se mueve a su manera al pasar el mouse"},
-]
 POR_DEFECTO = PALETAS[0]
-
-
-def iconos(familia: str) -> dict:
-    """Los íconos del menú de la familia elegida (si a alguna le falta uno, se usa el clásico)."""
-    from ..navegacion import ICONOS
-
-    if familia == "tabler":
-        from ..iconos_familias import TABLER as fam
-    elif familia == "lucide":
-        from ..iconos_familias import LUCIDE as fam
-    elif familia == "solar":
-        from ..iconos_familias import SOLAR as fam
-    elif familia == "pulso":
-        from ..iconos_pulso import PULSO as fam
-    else:
-        return ICONOS
-    return {**ICONOS, **fam}
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 LOGO_MAX_BYTES = 2 * 1024 * 1024
 

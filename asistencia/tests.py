@@ -3291,50 +3291,21 @@ class BajasOcultasTests(Base):
         self.assertIn(self.beto, [f.empleado for f in inc.calcular(date(2026, 11, 10), "mes", date(2026, 12, 8))["filas"]])
 
 
-class FamiliaIconosTests(Base):
-    def test_elegir_familia_cambia_iconos_del_menu(self):
-        from .iconos_familias import LUCIDE, SOLAR, TABLER
-        from .navegacion import ICONOS
-        from .services import tema
+class IconosTests(Base):
+    def test_un_solo_juego_de_iconos(self):
+        from .iconos import ICONOS
 
-        for fam in (TABLER, LUCIDE, SOLAR):
-            self.assertEqual(set(ICONOS) - set(fam), {"bano"})  # pausas: usa el clásico
-        self.assertEqual([f["clave"] for f in tema.FAMILIAS_ICONOS], ["cruceros", "tabler", "lucide", "solar", "pulso"])
-        self.assertEqual([p["clave"] for p in tema.PALETAS], ["sigo", "cruceros"])
         admin = User.objects.create_superuser("adm-ic@cruceros.com", "adm-ic@cruceros.com", "x")
         self.client.force_login(admin)
-        r = self.client.get(reverse("negocio"))
-        self.assertContains(r, "Geométricos")
-        self.assertContains(r, "Distinguidos")
+        r = self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "estilo_iconos": "marcado"}, follow=True)
+        self.assertEqual(Configuracion.get().estilo_iconos, "marcado")
+        self.assertContains(r, "Contorno")
+        self.assertNotContains(r, "familia_iconos")
         self.assertNotContains(r, "Representante legal")
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "estilo_iconos": "lineal",
-                                              "familia_iconos": "solar"})
-        self.assertEqual(Configuracion.get().familia_iconos, "solar")
-        r = self.client.get(reverse("negocio"))
-        self.assertEqual(r.context["nav_menu"]["iconos"]["jornada"], SOLAR["jornada"])
-        self.client.post(reverse("negocio"), {"seccion": "imagen", "paleta": "cruceros", "familia_iconos": "iconoir"})
-        self.assertEqual(Configuracion.get().familia_iconos, "solar")
-
-    def test_familia_animada(self):
-        import re
-        from pathlib import Path
-
-        from .iconos_pulso import PULSO
-        from .navegacion import ICONOS
-
-        self.assertEqual(set(PULSO), set(ICONOS))
-        self.assertEqual(len(set(PULSO.values())), len(PULSO))  # un dibujo distinto por módulo
-        css = (Path(__file__).parent / "static/asistencia/app.css").read_text(encoding="utf-8")
-        for mov in set(re.findall(r"pi-\w+", "".join(PULSO.values()))):
-            self.assertIn(f"@keyframes {mov} ", css)
-            self.assertIn(f".{mov} {{", css)
-        cfg = Configuracion.get()
-        cfg.familia_iconos = "pulso"
-        cfg.save()
-        self.client.force_login(self.u)
-        r = self.client.get(reverse("mas"))
-        self.assertContains(r, PULSO["jornada"])
-        self.assertContains(r, PULSO["vacaciones"])
+        menu = r.context["nav_menu"]
+        for i in [x for g in menu["grupos"] for x in g["items"]] + menu["abajo"]:
+            self.assertIn(i["icono"], ICONOS)  # ninguna opción del menú se queda sin ícono
+        self.assertContains(r, ICONOS["hoy"])
 
     def test_direccion_ve_gastos(self):
         jorge = User.objects.create_user("jorge-g@cruceros.com", "jorge-g@cruceros.com", "x", is_staff=True)

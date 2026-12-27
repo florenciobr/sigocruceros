@@ -39,13 +39,6 @@
         </div>
         <p class="small muted" id="aviso-contraste" hidden style="color:var(--rojo)">Ese color es muy claro: el texto blanco encima no se leería.</p>
         <h3>Íconos del menú</h3>
-        <p class="small muted" style="margin-top:0">Elige la familia de íconos y después cómo se dibujan.</p>
-        <div class="neg-paletas neg-estilos">
-          {% for f in familias_iconos %}<label class="neg-paleta"><input type="radio" name="familia_iconos" value="{{ f.clave }}"{% if cfg.familia_iconos == f.clave %} checked{% endif %}>
-            <span class="neg-iconos-muestra iconos-lineal">{% for ic in f.muestra %}<span class="neg-ic"><svg aria-hidden="true" viewBox="0 0 24 24">{{ ic|safe }}</svg></span>{% endfor %}</span>
-            <span class="neg-op-txt"><b>{{ f.nombre }}</b><small>{{ f.nota }}</small></span></label>{% endfor %}
-        </div>
-        <h3 style="font-size:.95rem">Estilo del trazo</h3>
         <div class="neg-paletas neg-estilos">
           {% for e in estilos_iconos %}<label class="neg-paleta"><input type="radio" name="estilo_iconos" value="{{ e.clave }}"{% if cfg.estilo_iconos == e.clave %} checked{% endif %}>
             <span class="neg-iconos-muestra iconos-{{ e.clave }}">{% for ic in iconos_muestra %}<span class="neg-ic{% if forloop.first %} on{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24">{{ ic|safe }}</svg></span>{% endfor %}</span>
@@ -131,13 +124,6 @@
     aviso.hidden = legible(p);
     var est = form.querySelector('input[name=estilo_iconos]:checked');
     if (est) { pv.className = pv.className.replace(/iconos-\w+/, 'iconos-' + est.value); }
-    var fam = form.querySelector('input[name=familia_iconos]:checked');
-    if (fam) {
-      var src = fam.closest('label').querySelectorAll('.neg-ic svg');
-      var destinos = [pv.querySelectorAll('.neg-pv-item svg')].concat(Array.prototype.map.call(
-        form.querySelectorAll('input[name=estilo_iconos]'), function (r) { return r.closest('label').querySelectorAll('.neg-ic svg'); }));
-      destinos.forEach(function (lista) { lista.forEach(function (s, i) { if (src[i]) { s.innerHTML = src[i].innerHTML; } }); });
-    }
   }
   form.addEventListener('change', aplicar);
   [c1, c2, c3, c4].forEach(function (c) { c.addEventListener('input', function () { form.querySelector('input[value=personalizado]').checked = true; aplicar(); }); });

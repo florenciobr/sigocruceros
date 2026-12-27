@@ -6,7 +6,6 @@ def global_context(request):
     if request.user.is_authenticated:
         emp = getattr(request.user, "empleado", None)
     tema_css, logo_url, mensaje_login, mostrar_frase, estilo_iconos = "", None, "", True, "lineal"
-    familia_iconos = "cruceros"
     try:
         cfg = Configuracion.get()
         empresa, dominio = cfg.nombre_empresa, cfg.dominio_correo
@@ -18,7 +17,6 @@ def global_context(request):
         if cfg.logo:
             logo_url = f"{reverse('logo_negocio')}?v={cfg.logo_version}"
         mensaje_login, mostrar_frase, estilo_iconos = cfg.mensaje_login, cfg.mostrar_frase, cfg.estilo_iconos
-        familia_iconos = cfg.familia_iconos
     except Exception:  # noqa: BLE001 (p. ej. antes de migrar)
         empresa, dominio = "", ""
     from django.conf import settings
@@ -44,10 +42,6 @@ def global_context(request):
 
         try:
             menu = construir(request, emp, es_contabilidad(request.user), pendientes)
-            if familia_iconos != "cruceros":
-                from .services.tema import iconos
-
-                menu["iconos"] = iconos(familia_iconos)
         except Exception:  # noqa: BLE001 — el menú nunca debe tumbar una página
             menu = None
 
