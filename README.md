@@ -186,9 +186,8 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   saldo día por día. En RH cada solicitud se ve como una tarjeta con sus días y casillas: «Aprobar marcados» o
   «Rechazar marcados» (el resto sigue en espera); un solo correo por acción. Código: `vacaciones.solicitar_dias`,
   `resolver_varias`, `static/asistencia/vac_calendario.js`.
-- **Animaciones:** entrada suave del contenido, botones y tarjetas con relieve al pasar el mouse, barras de la línea del
-  día que crecen, punto de «ahora» que late, calendario con «pop» al elegir. Se desactivan si el sistema pide menos
-  movimiento (`prefers-reduced-motion`).
+- **Animaciones:** solo las útiles: indicador de carga en los botones y movimiento de los íconos del menú (familia
+  «Animados»). Las decorativas se retiraron en 1.7.0 para que las páginas consuman menos.
 - **Foto del trabajador:** RH la toma con la cámara (webcam de la PC o cámara del celular) o la sube desde la ficha
   del empleado; el trabajador sube o se toma la suya en **Mi foto** (desde su Jornada). Se guarda recortada cuadrada a
   320 px en `FotoEmpleado` (tabla aparte; `Empleado.tiene_foto` y `foto_version`). Miniatura en Hoy y en su panel;
@@ -317,8 +316,8 @@ asistencia/
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
-  migrations/      0001–0075 (varias son de datos: ver nota)
-  tests.py         200 pruebas
+  migrations/      0001–0088 (varias son de datos: ver nota)
+  tests.py         251 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
