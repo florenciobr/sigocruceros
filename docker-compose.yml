@@ -43,6 +43,8 @@ services:
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-SIGO Laboral <no-responder@sigolaboral.com>}
       # 1 = permite restaurar un respaldo aunque la instancia ya tenga datos (quitar al terminar)
       PERMITIR_RESTAURAR: ${PERMITIR_RESTAURAR:-}
+      # Procesos del servidor web (1 basta para 40 personas)
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
 
   db:
     image: postgres:16-alpine

@@ -12,6 +12,11 @@ def usuario_actual():
     return getattr(_local, "usuario", None)
 
 
+def memoria():
+    """Datos que se leen una sola vez por petición; None fuera de una petición (tareas automáticas, comandos)."""
+    return getattr(_local, "memoria", None)
+
+
 def ip_actual():
     return getattr(_local, "ip", None)
 
@@ -44,11 +49,13 @@ class UsuarioActual:
         u = getattr(request, "user", None)
         _local.usuario = u if (u is not None and u.is_authenticated) else None
         _local.ip = ip_cliente(request)
+        _local.memoria = {}
         try:
             return self.get_response(request)
         finally:
             _local.usuario = None
             _local.ip = None
+            _local.memoria = None
 
 
 class AceptacionDocumentos:
@@ -90,13 +97,12 @@ class SesionInactiva:
 
     @staticmethod
     def aplica(user) -> bool:
-        from .models import Empleado
         from .utils import es_contabilidad
 
         if user.is_staff or user.is_superuser or es_contabilidad(user):
             return True
-        return Empleado.objects.filter(usuario=user, activo=True).filter(
-            models_q(es_supervisora=True) | models_q(vista_direccion=True)).exists()
+        emp = getattr(user, "empleado", None)
+        return bool(emp and emp.activo and (emp.es_supervisora or emp.vista_direccion))
 
     def __call__(self, request):
         import time
@@ -130,9 +136,3 @@ class SesionInactiva:
         if automatica:
             r.delete_cookie("sigo_auto")
         return r
-
-
-def models_q(**kw):
-    from django.db.models import Q
-
-    return Q(**kw)

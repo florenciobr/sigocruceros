@@ -281,6 +281,9 @@ class Configuracion(models.Model):
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
+        from .middleware import memoria
+
+        (memoria() or {}).pop("configuracion", None)  # lo que siga en esta petición ya lee lo nuevo
 
     def clean(self):
         if self.semana_referencia and self.semana_referencia.weekday() != 0:
@@ -288,8 +291,21 @@ class Configuracion(models.Model):
 
     @classmethod
     def get(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
-        return obj
+        """La configuración. Dentro de una página se lee de la base una sola vez (ver middleware.UsuarioActual);
+        cada llamada recibe su propia copia, para que un formulario con errores no altere lo que ven los demás."""
+        import copy
+
+        from .middleware import memoria
+
+        m = memoria()
+        obj = m.get("configuracion") if m is not None else None
+        if obj is None:
+            obj = cls.objects.select_related("turno_rotacion_a", "turno_rotacion_b").filter(pk=1).first()
+            if obj is None:
+                obj, _ = cls.objects.get_or_create(pk=1)
+            if m is not None:
+                m["configuracion"] = obj
+        return copy.copy(obj) if m is not None else obj
 
 
 class Empleado(models.Model):

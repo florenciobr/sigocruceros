@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.6.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.7.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -64,7 +64,7 @@
 ## 2. Qué hace el sistema
 
 Registra la jornada de cada trabajador conforme al **art. 132, fracción XXXIV, LFT** (registro electrónico
-obligatorio desde el 1-ene-2027) y, con esos registros, calcula retardos, faltas, bonos, vacaciones e
+obligatorio por etapas según el tamaño de la empresa: de 11 a 50 personas, desde el 1-ene-2030) y, con esos registros, calcula retardos, faltas, bonos, vacaciones e
 incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómina e inspección de la STPS.
 
 ### 2.1 Registro de jornada
@@ -127,7 +127,7 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 | **Comedor** | Descuentos por quincena para nómina. |
 | **Pausas** | Quién está en pausa (motivo), descanso 1/2, comida y **fin de jornada** (según horario; ej. sale 18:00 → aparece a las 18:01). Supervisoras: solo quién y por qué. Admin y Jorge: además minutos/horas fuera y acumulado. |
 
-**Automatismos** (comando `programador`, cada minuto dentro del contenedor web):
+**Automatismos** (`services/tareas.py`, cada minuto en un hilo del servidor web; a mano: `manage.py programador`):
 - **Ausencias automáticas:** al final del día, quien debía trabajar y no checó → **AUS** en el planning (no toca
   descansos, vacaciones, festivos ni días editados a mano; si después llega la checada, se quita).
 - **Cierre diario de puntos** por correo (manual o a hora fija, 9 PM por defecto).
@@ -311,14 +311,15 @@ asistencia/
     planeacion.py · cambios.py · vacaciones.py · comedor.py · rondin.py · puntos.py · puntos_excel.py
     cierre.py · direccion.py · empleados_excel.py · historial_personal.py · expediente.py · tema.py (paletas)
     restaurar.py (restauración de respaldos)
-  management/commands/  programador (tareas cada minuto) · crear_admin · restaurar_respaldo ·
+    tareas.py (tareas automáticas de cada minuto)
+  management/commands/  preparar (arranque) · programador (tareas a mano) · crear_admin · restaurar_respaldo ·
                         llave_cifrado · anonimizar_exempleados
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
-  static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/ · fuentes/
+  static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0075 (varias son de datos: ver nota)
   tests.py         200 pruebas
-Dockerfile · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
+Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
 **Nota sobre migraciones de datos:** varias migraciones antiguas siembran datos de cruceros (p. ej. 0023 crea a
@@ -354,9 +355,10 @@ repositorio de producto sin esas siembras (ver pendientes).
 | Origen del código | Proveedor **Git** (SSH): `git@github.com:florenciobr/sigocruceros.git`, rama `main`, `./docker-compose.yml`, llave SSH de Dokploy **github-sigocruceros** registrada en GitHub como *deploy key* **de solo lectura**. (La GitHub App «ICONECTANDOCRM» daba error 500 al agregar el repo.) |
 | Despliegue automático | Webhook de GitHub (push) → `https://panel.iconectando.com/api/deploy/compose/…` (URL en Dokploy → Deployments). |
 | Dominio | `cruceros.sigolaboral.com` → servicio `web`, puerto 8000, HTTPS. DNS: registro A `cruceros` → IP del servidor. |
-| Contenedores | `web` (Django + gunicorn 3×8 hilos + programador), `db` (PostgreSQL 16), `respaldos` (pg_dump diario). |
+| Contenedores | `web` (Django + gunicorn: 1 proceso × 12 hilos, con las tareas automáticas), `db` (PostgreSQL 16), `respaldos` (pg_dump diario). |
 | Volúmenes | `sigo-db` (datos) · `sigo-respaldos` (respaldos). |
-| Arranque (`entrypoint.sh`) | espera la base → `migrate` → `createcachetable` → `crear_admin` (si hay ADMIN_*) → programador en segundo plano → gunicorn. |
+| Arranque (`entrypoint.sh`) | `manage.py preparar` (espera la base → `migrate` → `createcachetable` → `crear_admin` si hay ADMIN_*) → gunicorn. |
+| Capacidad | `WEB_CONCURRENCY` (procesos web, 1 por defecto). Subir a 2 solo si las páginas tardan con mucha gente a la vez. |
 | Pruebas en GitHub | Acción «Pruebas»: tests, migraciones completas y `pip-audit`. |
 | Sistema anterior | `asistencia.iconectando.com` (repo `florenciobr/asistencia-cruceromx`) **detenido el 11-dic-2026**; sus volúmenes se conservan en Dokploy por si hiciera falta consultarlo. No se debe volver a usar. |
 
@@ -406,10 +408,10 @@ Se capturan en Dokploy → cruceros → **Environment** (plantilla en `.env.exam
 |---|---|
 | `sigo-logo-lema.png` (1000×521) | Entrada, contraseña nueva, README |
 | `sigo-logo.png` (800×335, sin lema) | Menú lateral, encabezado del celular, instalar |
-| `sigo-isotipo.svg` / `.png` | Isotipo (la «O» con el reloj) en vector; pie de página |
-| `favicon.svg`, `favicon.png`, `sigo-icono.*` | Pestaña del navegador |
+| `sigo-isotipo.svg` | Isotipo (la «O» con el reloj) en vector; pie de página |
+| `favicon.svg`, `favicon.png`, `sigo-icono.png` | Pestaña del navegador |
 | `apple-touch-icon.png`, `pwa/icon-*.png`, `pwa/maskable-*.png` | App en iPhone y Android (fondo blanco) |
-| `logo-horizontal*.png`, `logo*.png` | Logotipos de **cruceros.com** (predeterminados de la empresa) |
+| `logo-horizontal*.png` | Logotipos de **cruceros.com** (predeterminados de la empresa) |
 
 **Paleta SIGO (predeterminada, solo modo claro)** — variables en `:root` de `app.css`; en Mi negocio es la paleta
 «SIGO Laboral».
@@ -434,8 +436,7 @@ Estados (no cambian con la paleta): verde `#1E7D4F`, rojo `#B3261E`, ámbar `#8A
 **Diseño:** barra lateral con el logotipo de SIGO y debajo, **centrados y del mismo ancho (172 px)**, el de la
 empresa en una tarjeta. En celular: logotipo SIGO | línea |
 logotipo de la empresa. Entrada: logotipo SIGO con lema y abajo el nombre de la empresa en texto. Pie: isotipo +
-«SIGO Laboral · Gestión de personal y jornada · empresa» y «© año iconectando». Tipografía del sistema; Roboto
-Condensed solo para la clase `.sici`.
+«SIGO Laboral · Gestión de personal y jornada · empresa» y «© año iconectando». Tipografía del sistema.
 
 Textos de marca en `config/settings.py`: `SISTEMA_MARCA`, `SISTEMA_DESCRIPTOR` («Gestión de personal y
 jornada»), `SISTEMA_LEMA` («Gestión que fortalece tu empresa»), `SISTEMA_AUTOR` («iconectando»),
@@ -484,6 +485,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.7.0** | 26-dic-2026 | Más ligero, mismas funciones: un solo proceso web (antes 3 + programador), la mitad de memoria; la configuración se lee una vez por página y los horarios en una sola consulta; páginas comprimidas; sin animaciones decorativas (quedan los íconos del menú y el indicador de carga); limpieza diaria de sesiones vencidas; fuera imágenes, letra y estilos sin uso. Sin cambios en tablas ni datos. |
 | **1.6.1** | 26-dic-2026 | Descanso obligatorio por ley sin turno en el planning: sale OH (OHW si vino) y ya no cuenta como falta. |
 | **1.6.0** | 24-dic-2026 | Íconos animados en todo el menú (familia «Animados», PulsoIcon 7.0.0, licencia ISC en `asistencia/licencias/`): uno propio por módulo, se mueven al pasar el mouse, sin JavaScript ni librerías. Migración 0088 la activa; se cambia en Mi negocio. |
 | **1.5.2** | 21-dic-2026 | Horario alterno por empleado (Florencio: 8:30–13:30 o 9:00–14:00) sin retardo en ninguno de los dos. |
@@ -546,7 +548,7 @@ consentimientos y convenios de jornada); Florencio = **persona encargada** (solo
 3. Aviso de privacidad integral para empleados (de cruceros.com).
 4. Términos y condiciones de uso del sistema (de cruceros.com).
 5. Consentimiento expreso para datos sensibles, biométricos y financieros (cada trabajador).
-6. Convenio de registro electrónico de jornada (art. 132 fr. XXXIV LFT; prueba plena si se acuerda; multa 250–5,000 UMA; exigible desde 1-ene-2027).
+6. Convenio de registro electrónico de jornada (art. 132 fr. XXXIV LFT; prueba plena si se acuerda; multa 250–5,000 UMA; exigible por etapas; empresas de 11 a 50 personas desde 1-ene-2030, reglas DOF 16-dic-2026).
 
 **En el sistema:** el aviso y los términos se capturan en Ajustes → Mi negocio → Privacidad y seguridad
 (`Configuracion.aviso_privacidad`, `terminos_uso`, `documentos_version`); al subir la versión todos los vuelven a
@@ -559,7 +561,7 @@ Marca «SIGO Laboral» en IMPI clases 9 y 42 (~$2,814 por clase en línea). Sin 
 igual; mientras tanto: convenio firmado, historial de GitHub y copia fechada del código.
 
 **Pendientes legales:** firmar convenio y contrato; que cruceros.com apruebe aviso, términos, consentimiento y
-convenio, y cargarlos en el sistema; recabar firmas del personal antes del 1-ene-2027; registrar en INDAUTOR e IMPI.
+convenio, y cargarlos en el sistema; recabar firmas del personal; registrar en INDAUTOR e IMPI.
 
 ---
 

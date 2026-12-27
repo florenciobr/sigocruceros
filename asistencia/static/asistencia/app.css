@@ -317,9 +317,7 @@ table.resumen-pausas td:first-child { font-weight: 700; }
 .pie-sistema-login { font-size: .72rem; color: var(--gris); }
 .yo-linea { margin: -.2rem 0 .6rem; color: var(--gris); font-size: .9rem; }
 .yo-linea b { color: var(--titulo); }
-.usuario .nombre-real { font-weight: 700; color: var(--titulo); }
 .login-sistema-largo { text-align: center; margin: -.7rem 0 1.1rem; font-size: .78rem; color: var(--gris); }
-.nav-sep { width: 1px; align-self: stretch; background: var(--linea); margin: .3rem .4rem; }
 .seccion-form { margin: 1.2rem 0 .3rem; padding-top: .8rem; border-top: 1px solid var(--linea); font-size: 1rem; color: var(--titulo); }
 .seccion-form:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
 .grid2 .campo.ancho { grid-column: 1 / -1; }
@@ -370,21 +368,10 @@ a:hover { color: var(--titulo); }
 /* ===== Logotipo integrado al diseño (sin cambiar sus colores) ===== */
 .top::after { background: linear-gradient(90deg, var(--logo) 0 18%, var(--navy) 18% 68%, var(--electric) 68% 92%, var(--chartreuse) 92% 100%); }
 .top .marca { gap: .65rem; }
-.marca-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: var(--ice); box-shadow: 0 0 0 1px #C9D9DD, 0 2px 6px rgba(32, 29, 72, .10); }
-.top .marca .marca-icono img { width: 34px; height: 34px; display: block; }
-.marca-texto { display: flex; flex-direction: column; line-height: 1; }
-.top .marca .marca-texto b { font-size: 1.18rem; font-weight: 800; letter-spacing: -.01em; color: var(--titulo); }
-.top .marca .marca-texto b em { font-style: normal; color: var(--electric); }
-.top .marca .marca-texto small { margin-top: .22rem; font-size: .62rem; font-weight: 800; letter-spacing: .28em; color: var(--gris); text-transform: uppercase; }
-.top .marca:hover .marca-icono { box-shadow: 0 0 0 2px var(--electric), 0 2px 8px rgba(32, 29, 72, .16); }
 /* Entrada */
 .login { border-top: 0; position: relative; overflow: hidden; }
 .login::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
   background: linear-gradient(90deg, var(--logo) 0 22%, var(--navy) 22% 62%, var(--electric) 62% 90%, var(--chartreuse) 90% 100%); }
-.logo-halo { width: 190px; height: 190px; margin: .4rem auto 1rem; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle, #fff 58%, var(--ice) 59%, var(--ice) 100%); box-shadow: 0 0 0 1px #D3E2E6; }
-.login .logo-halo .logo { height: 140px; margin: 0; }
 /* Pie */
 .pie-marca { display: inline-flex; align-items: center; gap: .45rem; }
 .pie-marca img { width: 20px; height: 20px; border-radius: 50%; background: var(--ice); padding: 2px; }
@@ -542,11 +529,8 @@ table.plan td.nick .fijo-tag { font-size: .55em; font-weight: 500; color: var(--
 
 /* Logotipo 2026-12 */
 .lateral .marca, .top-movil .marca { flex-direction: column; align-items: flex-start; gap: .25rem; }
-.lateral .marca .marca-logo { height: auto; width: 100%; max-width: 210px; }
-.top-movil .marca .marca-logo { height: 28px; width: auto; }
 .lateral .marca small, .top-movil .marca small { padding-left: 2px; }
 .top-movil .marca { gap: .1rem; }
-.login .logo-login { display: block; width: 100%; max-width: 300px; height: auto; margin: .6rem auto 1.2rem; }
 
 /* ===== Estilo «Blanco ejecutivo» (2026-12) ===== */
 .lateral { background: var(--sup); border-right: 1px solid var(--linea); }
@@ -576,12 +560,6 @@ table.plan td.nick .fijo-tag { font-size: .55em; font-weight: 500; color: var(--
 .login-pie { color: var(--gris); }
 .login-pie a { color: var(--electric); }
 
-/* Siglas «SIGO» en Roboto Condensed Bold (licencia libre, servida desde el propio sistema) */
-@font-face { font-family: "Roboto Condensed"; src: url("fuentes/roboto-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-.sici { font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif !important; font-weight: 700 !important; letter-spacing: .06em !important; }
-.lateral .marca small.sici { font-size: 1.05rem; color: var(--titulo); }
-.top-movil .marca small.sici { font-size: .85rem; color: var(--titulo); }
-.login-sistema.sici { font-size: 2rem; color: var(--titulo); letter-spacing: .08em !important; }
 /* Frase del día en la entrada */
 .frase-dia { max-width: 390px; margin: 1.2rem auto .4rem; text-align: center; color: var(--tinta); }
 .frase-dia blockquote { margin: 0; font-size: .95rem; font-style: italic; line-height: 1.45; }
@@ -892,7 +870,6 @@ tr.sel td { background: var(--acento-f); }
 .login input:focus { border-color: var(--sigo-verde); box-shadow: 0 0 0 3px rgba(26, 74, 145, .18); outline: none; }
 .login-pie a { color: var(--sigo-verde); }
 .login-wrap .frase-dia figcaption { color: var(--sigo-verde); }
-.instalar .login-sistema.sici { color: var(--sigo-navy); }
 .instalar .login-sistema::after { background: var(--sigo-verde); }
 .instalar-sigo { max-width: 170px; margin: .9rem auto .6rem; }
 
@@ -1026,16 +1003,15 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .vac-d { aspect-ratio: 1; border: 1px solid transparent; border-radius: 10px; background: #F4F6FB; font: 600 .9rem/1 inherit; color: var(--tinta); cursor: pointer; transition: background .15s, transform .12s, box-shadow .15s, color .15s; }
 .vac-d:hover:not(:disabled) { background: var(--acento-f); transform: translateY(-1px); }
 .vac-d.hoy { box-shadow: inset 0 0 0 1.5px var(--electric); }
-.vac-d.sel { background: var(--electric); color: #fff; box-shadow: 0 4px 10px rgba(26, 74, 145, .28); animation: vac-pop .22s ease-out; }
+.vac-d.sel { background: var(--electric); color: #fff; box-shadow: 0 4px 10px rgba(26, 74, 145, .28); }
 .vac-d.pend { background: #FEF0C7; color: #93370D; cursor: not-allowed; }
 .vac-d.apr { background: #D1FADF; color: #05603A; cursor: not-allowed; }
 .vac-d.no { background: transparent; color: #C3C7D4; cursor: default; }
-@keyframes vac-pop { 0% { transform: scale(.82); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
 .vac-ley { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: .6rem; color: var(--gris); }
 .vac-ley i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: .3rem; vertical-align: -1px; }
 .vl-sel { background: var(--electric); } .vl-pend { background: #FEF0C7; } .vl-apr { background: #D1FADF; } .vl-no { background: #fff; border: 1px solid #DDE1EC; }
 .vac-elegidos { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0; min-height: 1.8rem; align-items: center; }
-.vac-chip { border: 1px solid #B9CBEA; background: var(--acento-f); color: var(--electric); border-radius: 999px; padding: .2rem .6rem; font: 600 .8rem/1.2 inherit; cursor: pointer; animation: aparecer .2s ease-out; }
+.vac-chip { border: 1px solid #B9CBEA; background: var(--acento-f); color: var(--electric); border-radius: 999px; padding: .2rem .6rem; font: 600 .8rem/1.2 inherit; cursor: pointer; }
 .vac-chip:hover { background: #fff; }
 .alerta-error { background: #FEF3F2; border: 1px solid #FECDCA; color: #912018; border-radius: 10px; padding: .6rem .75rem; margin-bottom: .7rem; }
 /* RH: días de una solicitud con casillas */
@@ -1049,29 +1025,6 @@ a:hover { color: color-mix(in srgb, var(--electric) 80%, #000); }
 .vac-dia input:checked + span b { color: var(--electric); }
 .vac-dia input:focus-visible + span { outline: 2px solid var(--electric); outline-offset: 2px; }
 
-/* ---------- Animaciones del sistema ---------- */
-@keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes entrar-lado { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
-@keyframes crecer-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes brillo { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .45); } 70% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
-main > h1, main > .sub, main > .kpis, main > .card, main > .tabla-wrap, main > h2, main > .acciones, main > section, main > div { animation: aparecer .38s cubic-bezier(.2, .7, .2, 1) both; }
-main > :nth-child(2) { animation-delay: .03s; } main > :nth-child(3) { animation-delay: .06s; } main > :nth-child(4) { animation-delay: .09s; }
-main > :nth-child(5) { animation-delay: .12s; } main > :nth-child(6) { animation-delay: .15s; } main > :nth-child(n+7) { animation-delay: .18s; }
-.kpi { transition: transform .18s ease, box-shadow .18s ease; }
-.kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20, 24, 60, .08); }
-.btn { transition: background-color .15s, transform .12s, box-shadow .15s; }
-.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26, 74, 145, .18); }
-.btn:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
-.lateral nav a { transition: background-color .15s, color .15s, padding-left .15s; }
-.lateral nav a:hover:not(.on) { padding-left: 1.55rem; }
-.msgs li { animation: entrar-lado .35s ease-out both; }
-.linea-barra .seg, .linea-barra .turno { transform-origin: left center; animation: crecer-x .55s cubic-bezier(.2, .7, .2, 1) both; }
-.linea-barra .seg { animation-delay: .12s; }
-.linea-barra .ahora b { animation: brillo 2s ease-out infinite; }
-.aparece { animation: aparecer .35s ease-out both; }
-tbody tr { transition: background-color .12s; }
-.tag { transition: transform .12s; }
-.lat-resultados:not([hidden]) { animation: aparecer .16s ease-out both; }
 /* ---------- Íconos animados (familia «Animados», PulsoIcon) ----------
    Se mueven al pasar el mouse o llegar con el teclado; en pantallas táctiles, la opción activa se anima al abrir la página.
    Las medidas son unidades del dibujo (24×24); --a, --x y --y vienen en cada trazo (iconos_pulso.py). */

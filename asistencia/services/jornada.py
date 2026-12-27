@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
+from django.db.models import prefetch_related_objects
 from django.utils import timezone
 
 from ..models import AsignacionSemanal, Configuracion, DiaLibre, Empleado, Horario, Marcaje, lunes_de
@@ -50,6 +51,8 @@ class ResolutorHorarios:
 
     def __init__(self, empleados, desde: date, hasta: date, cfg: Configuracion | None = None):
         self.cfg = cfg or Configuracion.get()
+        empleados = list(empleados)
+        prefetch_related_objects(empleados, "horario_fijo")  # una consulta para todos, no una por persona
         ids = [e.id for e in empleados]
         self.asignaciones = {
             (a.empleado_id, a.semana): a

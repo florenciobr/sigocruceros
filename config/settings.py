@@ -83,6 +83,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.gzip.GZipMiddleware",  # páginas y reportes: ~6 veces menos datos
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -202,7 +203,7 @@ SISTEMA_MARCA = "SIGO Laboral"
 SISTEMA_DESCRIPTOR = "Gestión de personal y jornada"
 SISTEMA_NOMBRE_LARGO = f"{SISTEMA_MARCA} · {SISTEMA_DESCRIPTOR}"
 SISTEMA_LEMA = "Gestión que fortalece tu empresa"
-SISTEMA_VERSION = "1.6.1"
+SISTEMA_VERSION = "1.7.0"
 SISTEMA_MONEDA = "MXN"
 SISTEMA_SITIO = "sigolaboral.com"
 SISTEMA_AUTOR = "iconectando"

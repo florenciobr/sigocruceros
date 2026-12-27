@@ -4228,3 +4228,72 @@ class FestivoSinPlaneacionTests(Base):
         self.assertEqual(self._codigo(self.NAVIDAD).celdas[0].codigo, "OH")
         self.assertEqual(ausencias.revisar(self.NAVIDAD, self.NAVIDAD), 1)
         self.assertFalse(PlanDia.objects.filter(empleado=self.ana, fecha=self.NAVIDAD).exists())
+
+
+class RecursosTests(Base):
+    """1.7.0: menos procesos y consultas, con el mismo resultado."""
+
+    def test_configuracion_una_vez_por_pagina(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        admin = User.objects.create_superuser("adm-rec@cruceros.com", "adm-rec@cruceros.com", "x")
+        self.client.force_login(admin)
+        with CaptureQueriesContext(connection) as q:
+            self.assertEqual(self.client.get(reverse("tablero")).status_code, 200)
+        self.assertEqual(sum('FROM "asistencia_configuracion"' in c["sql"] for c in q.captured_queries), 1)
+
+    def test_configuracion_en_memoria_se_renueva_y_no_se_contagia(self):
+        from . import middleware
+
+        middleware._local.memoria = {}
+        try:
+            a = Configuracion.get()
+            a.nombre_empresa = "Sin guardar"
+            self.assertNotEqual(Configuracion.get().nombre_empresa, "Sin guardar")
+            a.nombre_empresa = "Guardada"
+            a.save()
+            self.assertEqual(Configuracion.get().nombre_empresa, "Guardada")
+        finally:
+            middleware._local.memoria = None
+
+    def test_consultas_no_crecen_con_los_empleados(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        hoy = date(2026, 12, 15)
+        h = Horario.objects.first()
+
+        def consultas():
+            with CaptureQueriesContext(connection) as q:
+                jornadas(Empleado.objects.filter(activo=True), hoy, hoy)
+            return len(q)
+
+        Empleado.objects.create(numero="R0", nombre="Rec0", email="rec0@cruceros.com", tipo_horario=Empleado.FIJO, horario_fijo=h)
+        antes = consultas()
+        for i in range(1, 6):
+            Empleado.objects.create(numero=f"R{i}", nombre=f"Rec{i}", email=f"rec{i}@cruceros.com",
+                                    tipo_horario=Empleado.FIJO, horario_fijo=h)
+        self.assertEqual(consultas(), antes)
+
+    def test_paginas_comprimidas(self):
+        r = self.client.get(reverse("login"), headers={"accept-encoding": "gzip"})
+        self.assertEqual(r["Content-Encoding"], "gzip")
+
+    def test_una_tarea_que_falla_no_detiene_a_las_demas(self):
+        from .services import tareas
+
+        with mock.patch.object(tareas, "_tareas", return_value=(("mala", mock.Mock(side_effect=ValueError)),
+                                                               ("buena", lambda: "hecha"))), self.assertLogs(tareas.log):
+            self.assertEqual(tareas.revisar(), ["buena: hecha"])
+
+    def test_limpia_solo_sesiones_vencidas_una_vez_al_dia(self):
+        from django.contrib.sessions.models import Session
+
+        from .services.tareas import limpiar_sesiones
+
+        Session.objects.create(session_key="vieja", session_data="x", expire_date=timezone.now() - timedelta(days=1))
+        Session.objects.create(session_key="viva", session_data="x", expire_date=timezone.now() + timedelta(hours=1))
+        self.assertIn("1", limpiar_sesiones())
+        self.assertEqual(list(Session.objects.values_list("session_key", flat=True)), ["viva"])
+        self.assertIsNone(limpiar_sesiones())

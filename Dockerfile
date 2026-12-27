@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    MALLOC_ARENA_MAX=2 \
     TZ=America/Cancun
 
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/* \
@@ -17,5 +18,5 @@ RUN SECRET_KEY=build python manage.py collectstatic --noinput && chmod +x entryp
 USER app
 EXPOSE 8000
 ENTRYPOINT ["./entrypoint.sh"]
-# 3 procesos x 8 hilos: el envío del código por correo (espera de red) ya no bloquea a los demás a la hora de entrada
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--worker-class", "gthread", "--threads", "8", "--timeout", "60", "--keep-alive", "5", "--access-logfile", "-"]
+# Ajustes en gunicorn.conf.py (un proceso, 12 hilos y las tareas automáticas)
+CMD ["gunicorn", "config.wsgi:application"]

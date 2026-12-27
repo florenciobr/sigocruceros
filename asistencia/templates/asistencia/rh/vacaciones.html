@@ -5,7 +5,7 @@
 
 <h2>Por aprobar {% if n_pendientes %}<span class="tag ambar">{{ n_pendientes }} día{{ n_pendientes|pluralize }}</span>{% endif %}</h2>
 {% for g in grupos %}
-<div class="card vac-solicitud aparece">
+<div class="card vac-solicitud">
   <form method="post" action="{% url 'resolver_varias' %}">{% csrf_token %}
   <div class="acciones" style="justify-content:space-between;align-items:flex-start">
     <div><b><a href="{% url 'vacaciones_empleado' g.empleado.pk %}">{{ g.empleado.nombre }}</a></b> <span class="muted small">{{ g.empleado.nombre_completo }}</span>
