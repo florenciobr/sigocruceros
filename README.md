@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.6.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.6.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -484,6 +484,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.6.1** | 26-dic-2026 | Descanso obligatorio por ley sin turno en el planning: sale OH (OHW si vino) y ya no cuenta como falta. |
 | **1.6.0** | 24-dic-2026 | Íconos animados en todo el menú (familia «Animados», PulsoIcon 7.0.0, licencia ISC en `asistencia/licencias/`): uno propio por módulo, se mueven al pasar el mouse, sin JavaScript ni librerías. Migración 0088 la activa; se cambia en Mi negocio. |
 | **1.5.2** | 21-dic-2026 | Horario alterno por empleado (Florencio: 8:30–13:30 o 9:00–14:00) sin retardo en ninguno de los dos. |
 | **1.5.1** | 21-dic-2026 | Días de descanso obligatorio (ley + los que agregue la empresa): sin comedor ni rondín ni avisos para asignar. |

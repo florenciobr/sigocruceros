@@ -114,6 +114,19 @@ class ResolutorHorarios:
     def dia_libre(self, empleado, fecha):
         return self.libres.get((empleado.id, fecha))
 
+    def festivo_ley(self, empleado, fecha) -> str | None:
+        """Nombre del descanso obligatorio (art. 74 LFT) si nadie le asignó otra cosa ese día. Sirve sobre todo para
+        quien no aparece en la planeación. Los «otros días sin comedor ni rondín» no cuentan: esos sí se trabajan."""
+        from .festivos import ley
+
+        nombre = ley(fecha.year).get(fecha)
+        if not nombre or self.manual(empleado, fecha) or self.cambio(empleado, fecha):
+            return None
+        p = self.plan(empleado, fecha)
+        if p and not (p.aus_automatico and p.creado_por_aus):
+            return None  # la planeación decide (turno, OH, R…); un AUS creado por el sistema no es planeación
+        return nombre
+
     def es_laborable(self, empleado, fecha) -> bool:
         if not empleado.activo_en(fecha):
             return False
@@ -125,6 +138,8 @@ class ResolutorHorarios:
                 return False
         if self.cambio(empleado, fecha):
             return True  # intercambió horario con alguien: ese día trabaja
+        if self.festivo_ley(empleado, fecha):
+            return False
         p = self.plan(empleado, fecha)
         if p:
             # La planeación del mes decide: con turno (o AUS) trabaja; descanso, VAC, SUSP, festivo… no
@@ -193,6 +208,7 @@ class Jornada:
     retardo_comparte_con: object = None  # a quién le pasó su retardo (su compañero del cambio de turno)
     de_vacaciones: bool = False
     tarde_justificado_min: int = 0  # minutos tarde registrados pero cubiertos por una «A» del administrador
+    festivo_ley: str | None = None  # descanso obligatorio por ley sin turno asignado ese día
     dia_especial: bool = False  # sábado, domingo o festivo (entrada a hora fija)
     pausas: dict = field(default_factory=dict)
     minutos_pausa: int = 0
@@ -291,7 +307,8 @@ def evaluar_jornada(
 
     # Sábado, domingo y festivos oficiales: la entrada es a una hora fija (10:00) para todos
     festivo = (libre is not None and libre.tipo == DiaLibre.FESTIVO) or (manual is not None and manual.codigo in ("OH", "OHW"))
-    j.dia_especial = fecha.weekday() >= 5 or festivo
+    j.festivo_ley = resolutor.festivo_ley(empleado, fecha)
+    j.dia_especial = fecha.weekday() >= 5 or festivo or bool(j.festivo_ley)
     if horario:
         j.entrada_programada = _aware(fecha, horario.entrada)
         j.salida_programada = _aware(fecha, horario.salida)

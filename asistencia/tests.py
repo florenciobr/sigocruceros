@@ -2836,8 +2836,10 @@ class MiNegocioTests(Base):
 
 class AusenciasFinDelDiaTests(Base):
     def _dia_laborable(self):
+        from .services.festivos import ley
+
         d = timezone.localdate() - timedelta(days=1)
-        while d.weekday() >= 5:
+        while d.weekday() >= 5 or d in ley(d.year):
             d -= timedelta(days=1)
         return d
 
@@ -4182,3 +4184,47 @@ class HorarioAlternoTests(Base):
             self.assertEqual((j.horario, j.retardo), (esperado, retardo), f"llegada {hh}:{mm:02d}")
         # sin checar todavía: su horario de siempre
         self.assertEqual(jornada_hoy(self.ana, aw(LUNES + timedelta(days=1), 8, 0)).horario, h830)
+
+
+class FestivoSinPlaneacionTests(Base):
+    NAVIDAD = date(2026, 12, 25)
+
+    def _codigo(self, fecha):
+        from .services.asistencia_mensual import matriz
+
+        return matriz(fecha, fecha, [self.ana], aw(date(2026, 12, 28), 9))[0]
+
+    def test_festivo_sin_planeacion_no_es_falta(self):
+        f = self._codigo(self.NAVIDAD)
+        self.assertEqual((f.celdas[0].codigo, f.resumen.faltas), ("OH", 0))
+        self.assertEqual(self._codigo(date(2026, 12, 23)).celdas[0].codigo, "AUS")  # un día normal sí es falta
+
+    def test_si_vino_es_festivo_trabajado(self):
+        self.marca(self.ana, aw(self.NAVIDAD, 9, 55), Marcaje.ENTRADA, Marcaje.WEB)
+        self.assertEqual(self._codigo(self.NAVIDAD).celdas[0].codigo, "OHW")
+
+    def test_con_turno_planeado_si_falta(self):
+        from datetime import time as t
+
+        from .models import Horario, PlanDia
+
+        h = Horario.objects.create(nombre="Nav", entrada=t(10), salida=t(19), comida_inicio=t(14))
+        PlanDia.objects.create(empleado=self.ana, fecha=self.NAVIDAD, horario=h, valor="3")
+        self.assertEqual(self._codigo(self.NAVIDAD).celdas[0].codigo, "AUS")
+
+    def test_dia_extra_de_empresa_no_cambia_la_asistencia(self):
+        cfg = Configuracion.get()
+        cfg.dias_descanso_extra = "24/12/2026 Nochebuena"
+        cfg.save()
+        self.assertEqual(self._codigo(date(2026, 12, 24)).celdas[0].codigo, "AUS")
+
+    def test_ausencia_automatica(self):
+        from .models import PlanDia
+        from .services import ausencias
+
+        self.assertEqual(ausencias.marcar(self.NAVIDAD), [])
+        PlanDia.objects.create(empleado=self.ana, fecha=self.NAVIDAD, codigo="AUS", valor="AUS", origen="AUTO",
+                               aus_automatico=True, creado_por_aus=True)
+        self.assertEqual(self._codigo(self.NAVIDAD).celdas[0].codigo, "OH")
+        self.assertEqual(ausencias.revisar(self.NAVIDAD, self.NAVIDAD), 1)
+        self.assertFalse(PlanDia.objects.filter(empleado=self.ana, fecha=self.NAVIDAD).exists())

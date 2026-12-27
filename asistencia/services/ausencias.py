@@ -44,7 +44,8 @@ def marcar(fecha: date) -> list[Empleado]:
 
 
 def revisar(desde, hasta) -> int:
-    """Quita los AUS automáticos de quien ya tiene checada (o asistencia puesta por el administrador)."""
+    """Quita los AUS automáticos de quien ya tiene checada o asistencia puesta por el administrador, y los que
+    cayeron en un descanso obligatorio sin turno planeado."""
     if isinstance(desde, datetime):
         desde = timezone.localtime(desde).date()
     if isinstance(hasta, datetime):
@@ -54,7 +55,7 @@ def revisar(desde, hasta) -> int:
     quitados = 0
     for p in auts:
         j = jornadas([p.empleado], p.fecha, p.fecha)[0]
-        if j.entrada or j.asistencia_por_admin:
+        if j.entrada or j.asistencia_por_admin or j.festivo_ley:
             if p.creado_por_aus:
                 p.delete()
             else:

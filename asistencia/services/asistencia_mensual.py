@@ -126,6 +126,8 @@ def codigo_automatico(j, hoy: date) -> str:
         if j.entrada and c in ("OH", "R"):
             return _retardo_o(j, {"OH": "OHW", "R": "RW"}[c])
         return c
+    if j.festivo_ley:
+        return _retardo_o(j, "OHW") if j.entrada else "OH"
     if not j.laborable:
         return _retardo_o(j, "RW") if j.entrada else "R"
     if j.entrada:
