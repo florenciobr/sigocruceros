@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.7.2** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.7.3** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -274,7 +274,7 @@ Resumen de las decisiones que el código ya aplica (útil antes de tocar cálcul
 
 Menús: `asistencia/navegacion.py` (lateral en computadora; inferior de 4 + «Más» en celular).
 En el celular, RH/Admin tiene **Hoy · Operación · Mi día · Personal · Más** (sin ficha que cheque: Reportes en vez de
-Mi día); cada sección abre la lista de sus páginas (`/seccion/<clave>/`) y «Más» muestra el resto. El círculo de arriba
+Mi día) y las supervisoras **Jornada · Mi equipo · Planning · Comida · Más**; cada sección abre la lista de sus páginas (`/seccion/<clave>/`) y «Más» muestra el resto. El círculo de arriba
 abre **Mi cuenta** (`/cuenta/`): foto, contraseña, instalar la app y salir.
 
 ---
@@ -319,7 +319,7 @@ asistencia/
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0089 (varias son de datos: ver nota)
-  tests.py         251 pruebas
+  tests.py         252 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -486,6 +486,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.7.3** | 27-dic-2026 | Celular: menú inferior de supervisoras con Jornada, Mi equipo, Planning, Comida y Más. |
 | **1.7.2** | 27-dic-2026 | Celular: menú inferior de RH/Admin con Hoy, Operación, Mi día, Personal y Más; el círculo de arriba abre Mi cuenta, donde se sale del sistema. |
 | **1.7.1** | 26-dic-2026 | Un solo juego de íconos (Refinados, de Lucide). Se retiraron Clásicos, Geométricos, Distinguidos y Animados (PulsoIcon) con sus movimientos y licencia, y la opción en Mi negocio (migración 0089 quita `familia_iconos`). |
 | **1.7.0** | 26-dic-2026 | Más ligero, mismas funciones: un solo proceso web (antes 3 + programador), la mitad de memoria; la configuración se lee una vez por página y los horarios en una sola consulta; páginas comprimidas; sin animaciones decorativas (quedan los íconos del menú y el indicador de carga); limpieza diaria de sesiones vencidas; fuera imágenes, letra y estilos sin uso. Sin cambios en tablas ni datos. |

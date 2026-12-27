@@ -2507,6 +2507,22 @@ class NuevoDisenoTests(Base):
         self.assertFalse(any(i["on"] for i in r.context["nav_menu"]["abajo"]))
         self.assertContains(self.client.get(reverse("seccion", args=["operacion"])), "no está en tu menú")
 
+    def test_menu_movil_de_supervisora(self):
+        self.ana.es_supervisora = True
+        self.ana.save()
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("puntos_equipo"))
+        abajo = r.context["nav_menu"]["abajo"]
+        self.assertEqual([i["txt"] for i in abajo], ["Jornada", "Mi equipo", "Planning", "Comida", "Más"])
+        self.assertEqual([i["txt"] for i in abajo if i["on"]], ["Mi equipo"])
+        r = self.client.get(reverse("seccion", args=["mi-equipo"]))
+        self.assertContains(r, "<b>Puntos de venta</b>")
+        self.assertContains(r, "<b>Pausas</b>")
+        r = self.client.get(reverse("mas"))
+        for t in ("Bonos", "Registros", "Vacaciones"):
+            self.assertContains(r, f"<b>{t}</b>")
+        self.assertNotContains(r, "<b>Planning</b>")  # ya tiene botón abajo
+
     def test_menu_movil_del_admin_que_tambien_checa(self):
         self.u.is_staff = True
         self.u.save()

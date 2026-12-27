@@ -191,6 +191,10 @@ def construir(request, emp, es_contabilidad, pendientes):
         abajo = [por_nombre[n] for n in prefer if n in por_nombre][:4]
         if not abajo:
             abajo = todos[:4]
+        if emp and emp.activo and emp.es_supervisora:
+            # Supervisoras: Jornada · Mi equipo · Planning · Comida · Más
+            abajo = [por_nombre[n] for n in ("mi_jornada", "planning", "mi_comida") if n in por_nombre]
+            abajo.insert(1 if "mi_jornada" in por_nombre else 0, _seccion(grupos[-1], "empleados"))
 
     clave = request.resolver_match.kwargs.get("clave") if u == "seccion" else None
     seccion = None
@@ -207,7 +211,11 @@ def construir(request, emp, es_contabilidad, pendientes):
     # «Más» siempre al final; queda marcado cuando la página no está en el menú inferior
     # (la página «Mi cuenta» se abre desde arriba y no marca ninguno). Si hay secciones abajo, «Más» muestra el resto.
     con_seccion = {i["clave"] for i in abajo if i.get("clave")}
-    resto = [g for g in grupos if g["clave"] and g["clave"] not in con_seccion] if con_seccion else grupos
+    resto = grupos
+    if con_seccion:
+        urls = {i["url"] for i in abajo}
+        resto = [{**g, "items": [i for i in g["items"] if i["url"] not in urls]} for g in grupos if g["clave"] not in con_seccion]
+        resto = [g for g in resto if g["items"]]
     avisos = sum(i["badge"] for g in resto for i in g["items"]) if con_seccion else 0
     abajo.append({"txt": "Más", "url": reverse("mas"), "icono": "mas", "badge": avisos,
                   "on": not en_abajo and u != "cuenta"})
