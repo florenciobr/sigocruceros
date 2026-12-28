@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.7.4** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.8.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -206,6 +206,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
   La revisión del mínimo se hace **una sola vez** por día, a su hora límite (`RevisionMinimoComida`): lo que el
   administrador, Contabilidad o Dirección (Jorge) registren después ya no se cancela, incluidas comidas extra. En
   Pedidos del día, «Reactivar pedidos cancelados por el mínimo» los vuelve a activar si se decide pedir de todos modos.
+- **Editar un pedido de comida** (Pedidos del día o Anotar por semana → «Editar»; administrador, Contabilidad y Dirección,
+  también fuera de horario): cambia platillo, guarniciones y nota de una comida normal o extra sin cambiar el precio, o
+  «Ya no quiere comida» para cancelarla. Queda en la bitácora. Código: `services/comedor.editar`.
 - **Comedor:** menú semanal, pedidos con hora límite y anticipación, precio normal/extra, pedidos por otra
   persona, descuento por quincena. **Excel semanal «COMIDAS»** (Menú semanal o Pedidos del día → «Descargar comidas
   de la semana»): mismo formato que la hoja del comedor — franja con el menú de cada día, mes, LUNES–VIERNES, fecha,
@@ -320,7 +323,7 @@ asistencia/
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0089 (varias son de datos: ver nota)
-  tests.py         253 pruebas
+  tests.py         257 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -487,6 +490,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.8.0** | 28-dic-2026 | Comedor: botón «Editar» en cada pedido (platillo, guarniciones, nota) o cancelarlo si ya no lo quiere. Las imágenes TIFF ya no se aceptan (CVE-2026-137940 de Pillow). |
 | **1.7.4** | 27-dic-2026 | Celular: menú inferior de Dirección con Dirección, Reportes, Personal, Gastos y Más. |
 | **1.7.3** | 27-dic-2026 | Celular: menú inferior de supervisoras con Jornada, Mi equipo, Planning, Comida y Más. |
 | **1.7.2** | 27-dic-2026 | Celular: menú inferior de RH/Admin con Hoy, Operación, Mi día, Personal y Más; el círculo de arriba abre Mi cuenta, donde se sale del sistema. |
@@ -535,6 +539,8 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 - **Landing page** en `sigolaboral.com` (producto, módulos, contacto).
 - **Repositorio de producto** genérico (sin migraciones de datos de cruceros) y **asistente de alta** para nuevos
   clientes: una instancia por cliente en `cliente.sigolaboral.com` (registro DNS comodín `*`).
+- Actualizar Pillow a 13.1.0 cuando se publique (la revisión `pip-audit` de GitHub avisa por CVE-2026-137940; SIGO no usa
+  ImageMath y ya no acepta TIFF).
 - Borrar `ADMIN_PASSWORD` de las variables de Dokploy.
 
 ---

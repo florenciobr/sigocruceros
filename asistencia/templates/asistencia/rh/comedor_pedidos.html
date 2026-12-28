@@ -19,14 +19,28 @@
 {% if cancelados_minimo %}<form method="post" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
 <button class="btn chico" name="accion" value="reactivar" onclick="return confirm('¿Reactivar los {{ cancelados_minimo }} pedido(s) cancelados por no juntar el mínimo? Se pedirán al comedor y se descontarán.')">Reactivar {{ cancelados_minimo }} pedido(s) cancelado(s) por el mínimo</button></form>{% endif %}
 </div>{% endif %}
+{% if editar %}
+<section class="card" id="editar" style="scroll-margin-top:76px">
+  <h2 style="margin-top:0">Editar pedido de {{ editar.empleado.nombre }}{% if editar.extra %} <span class="tag azul">Extra</span>{% endif %}</h2>
+  <form method="post" action="{% url 'editar_comida_rh' editar.pk %}" id="f-editar">{% csrf_token %}
+    <div class="filtros">
+      <div class="campo"><label for="ed-p">Platillo</label><select id="ed-p" name="platillo" required>{% for o in ed_platillos %}<option{% if o == editar.platillo %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="ed-1">Guarnición 1</label><select id="ed-1" name="guarnicion1"><option value="">Ninguna</option>{% for o in ed_guarniciones %}<option{% if o == editar.guarnicion1 %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="ed-2">Guarnición 2</label><select id="ed-2" name="guarnicion2"><option value="">Ninguna</option>{% for o in ed_guarniciones %}<option{% if o == editar.guarnicion2 %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="ed-n">Nota (opcional)</label><input id="ed-n" type="text" name="nota" maxlength="200" value="{{ editar.nota }}"></div>
+    </div>
+  </form>
+  <div class="acciones" style="margin-top:.8rem"><button class="btn" form="f-editar">Guardar cambios</button><a class="btn sec" href="?fecha={{ fecha|date:'Y-m-d' }}">Cerrar sin cambios</a>
+  <form method="post" action="{% url 'cancelar_comida_rh' editar.pk %}" onsubmit="return confirm('¿Cancelar la comida? No se pedirá ni se descontará.')">{% csrf_token %}<button class="btn sec">Ya no quiere comida</button></form></div>
+</section>{% endif %}
 <div class="tabla-wrap"><table>
 <thead><tr><th>#</th><th>Empleado</th><th>Plato</th><th>Guarnición 1</th><th>Guarnición 2</th><th>Tipo</th><th>Pedido por</th><th></th></tr></thead>
 <tbody>{% for p in activos %}<tr>
-<td>{{ forloop.counter }}</td><td>{{ p.empleado.nombre }}<div class="muted small">{{ p.empleado.nombre_completo }}</div></td>
+<td>{{ forloop.counter }}</td><td><a href="?fecha={{ fecha|date:'Y-m-d' }}&editar={{ p.pk }}#editar" title="Editar pedido">{{ p.empleado.nombre }}</a><div class="muted small">{{ p.empleado.nombre_completo }}</div></td>
 <td><b>{{ p.platillo }}</b></td><td>{{ p.guarnicion1 }}</td><td>{{ p.guarnicion2 }}</td>
 <td>{% if p.extra %}<span class="tag azul">Extra</span>{% else %}Normal{% endif %}</td>
 <td class="small">{% if p.creado_por_id == p.empleado.usuario_id %}El empleado{% else %}{{ p.creado_por|usuario }}{% endif %} · {{ p.creado|date:"d/m H:i" }}{% if p.nota %}<div>{{ p.nota }}</div>{% endif %}</td>
-<td><form method="post" action="{% url 'cancelar_comida_rh' p.pk %}" onsubmit="return confirm('¿Cancelar este pedido?')">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form></td>
+<td><div class="acciones" style="flex-wrap:nowrap"><a class="btn sec chico" href="?fecha={{ fecha|date:'Y-m-d' }}&editar={{ p.pk }}#editar" aria-label="Editar pedido de {{ p.empleado.nombre }}">Editar</a><form method="post" action="{% url 'cancelar_comida_rh' p.pk %}" onsubmit="return confirm('¿Cancelar este pedido?')">{% csrf_token %}<button class="btn sec chico">Cancelar</button></form></div></td>
 </tr>{% empty %}<tr><td colspan="8" class="muted">Nadie ha pedido comida este día.</td></tr>{% endfor %}</tbody></table></div>
 
 {% if menu %}

@@ -849,6 +849,57 @@ class ComedorSemanaTests(Base):
         self.assertContains(r, "Pollo")
 
 
+class EditarComidaTests(ComedorSemanaTests):
+    def test_editar_platillo_guarnicion_y_extra(self):
+        from .models import MenuDia, PedidoComida
+
+        VIE = LUNES - timedelta(days=3)
+        normal, extra = self.com.agregar_comidas(self.ana, LUNES, 2, self.rh, "Pollo", "", "", ahora=aw(VIE, 9))
+        url = reverse("editar_comida_rh", args=[normal.pk])
+        self.client.force_login(self.u)
+        self.client.post(url, {"platillo": "Tostadas"})  # el agente no puede
+        normal.refresh_from_db()
+        self.assertEqual(normal.platillo, "Pollo")
+        self.client.force_login(self.rh)
+        r = self.client.get(reverse("pedidos_dia") + f"?fecha={LUNES.isoformat()}&editar={normal.pk}")
+        self.assertContains(r, "Editar pedido de")
+        r = self.client.post(url, {"platillo": "Pollo", "guarnicion1": "Papa", "guarnicion2": "Arroz"}, follow=True)
+        self.assertContains(r, "actualizado: Pollo, Papa, Arroz")
+        self.client.post(reverse("editar_comida_rh", args=[extra.pk]), {"platillo": "Tostadas", "guarnicion1": "Arroz"})
+        normal.refresh_from_db()
+        extra.refresh_from_db()
+        self.assertEqual((normal.guarnicion1, normal.guarnicion2, normal.precio), ("Papa", "Arroz", 45))
+        self.assertEqual((extra.platillo, extra.guarnicion1, extra.extra, extra.precio), ("Tostadas", "Arroz", True, 95))
+        self.assertEqual(PedidoComida.objects.count(), 2)
+        self.client.post(url, {"platillo": "Pizza"})  # no está en el menú
+        MenuDia.objects.filter(fecha=LUNES).update(platillo_1="Sopa")
+        self.client.post(url, {"platillo": "Pollo", "guarnicion1": "Arroz"})  # conserva lo que ya tenía
+        normal.refresh_from_db()
+        self.assertEqual((normal.platillo, normal.guarnicion1, normal.guarnicion2), ("Pollo", "Arroz", ""))
+        self.com.cancelar(normal, self.rh, por_rh=True)
+        self.assertContains(self.client.post(url, {"platillo": "Pollo"}, follow=True), "está cancelado")
+
+
+class ImagenesTiffTests(Base):
+    def test_tiff_no_se_acepta(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from .services import fotos, gastos
+
+        def archivo(formato):
+            b = io.BytesIO()
+            Image.new("RGB", (40, 40), "red").save(b, formato)
+            return SimpleUploadedFile("a.jpg", b.getvalue())
+
+        fotos.preparar(archivo("PNG"))
+        gastos.preparar_comprobante(archivo("JPEG"))
+        with self.assertRaises(fotos.ErrorFoto):
+            fotos.preparar(archivo("TIFF"))
+        with self.assertRaises(gastos.ErrorGasto):
+            gastos.preparar_comprobante(archivo("TIFF"))
+
+
 class MensualTests(Base):
     def setUp(self):
         super().setUp()

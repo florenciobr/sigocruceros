@@ -26,7 +26,7 @@ def _tipo_archivo(datos: bytes) -> tuple[str, str]:
     try:
         from PIL import Image
 
-        img = Image.open(io.BytesIO(datos))
+        img = Image.open(io.BytesIO(datos), formats=("JPEG", "PNG", "WEBP", "GIF", "BMP"))
         img.verify()
         fmt = img.format
     except Exception:  # noqa: BLE001

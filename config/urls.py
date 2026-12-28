@@ -68,6 +68,7 @@ urlpatterns = [
     path("rh/comedor/semana/", c.pedidos_semana, name="pedidos_semana"),
     path("rh/comedor/semana/excel/", c.comidas_semana_excel, name="comidas_semana_excel"),
     path("rh/comedor/semana/<int:pk>/cancelar/", c.cancelar_comida_semana, name="cancelar_comida_semana"),
+    path("rh/comedor/<int:pk>/editar/", c.editar_comida_rh, name="editar_comida_rh"),
     path("rh/comedor/<int:pk>/cancelar/", c.cancelar_comida_rh, name="cancelar_comida_rh"),
     path("buscar/", buscar.buscar, name="buscar"),
     path("foto/<int:pk>/", fotos.foto_empleado, name="foto_empleado"),

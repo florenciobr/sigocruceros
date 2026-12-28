@@ -81,7 +81,7 @@ def preparar_comprobante(archivo) -> tuple[bytes, str]:
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     try:
-        img = Image.open(archivo)
+        img = Image.open(archivo, formats=("JPEG", "PNG", "WEBP", "GIF", "BMP"))
         img.load()
     except (UnidentifiedImageError, OSError, SyntaxError):
         raise ErrorGasto("No se reconoce el comprobante. Sube una foto (JPG o PNG) o un PDF.") from None

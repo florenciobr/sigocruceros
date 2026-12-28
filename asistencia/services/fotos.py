@@ -19,7 +19,7 @@ def preparar(archivo) -> bytes:
     if archivo.size > MAX_BYTES:
         raise ErrorFoto("La foto pesa más de 10 MB.")
     try:
-        img = Image.open(archivo)
+        img = Image.open(archivo, formats=("JPEG", "PNG", "WEBP", "GIF", "BMP"))
         img.load()
     except (UnidentifiedImageError, OSError, SyntaxError):
         raise ErrorFoto("No se reconoce la imagen. Usa una foto JPG o PNG.") from None

@@ -127,10 +127,10 @@ def preparar_logo(archivo) -> bytes:
     if archivo.size > LOGO_MAX_BYTES:
         raise ValueError("El logotipo pesa más de 2 MB.")
     try:
-        img = Image.open(archivo)
+        img = Image.open(archivo, formats=("JPEG", "PNG", "WEBP", "GIF", "BMP"))
         img.verify()
         archivo.seek(0)
-        img = Image.open(archivo)
+        img = Image.open(archivo, formats=("JPEG", "PNG", "WEBP", "GIF", "BMP"))
     except (UnidentifiedImageError, OSError, SyntaxError):
         raise ValueError("No se reconoce la imagen. Usa PNG, JPG o WebP.") from None
     if img.format not in ("PNG", "JPEG", "WEBP"):

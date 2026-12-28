@@ -192,15 +192,35 @@ def pedidos_dia(request):
     if request.GET.get("excel"):
         return redirect(f"{reverse('reporte_comedor')}?tipo=dia&fecha={f.isoformat()}&excel=1")
     con_pedido = {p.empleado_id for p in activos if not p.extra}
+    editar = next((p for p in activos if p.pk == entero(request.GET.get("editar"))), None)
+    platillos, guarniciones = com.opciones(editar, menu) if editar else ([], [])
     return render(request, "asistencia/rh/comedor_pedidos.html", {
         "fecha": f, "menu": menu, "activos": activos, "cancelados": [p for p in pedidos if p.estado != PedidoComida.ACTIVO],
         "empleados": Empleado.objects.filter(activo=True), "con_pedido": con_pedido,
         "abierto": com.abierto(f), "limite": com.limite(f), "ayer": f - timedelta(days=1), "manana": f + timedelta(days=1),
         "es_hoy": f == hoy, "cfg": Configuracion.get(), "dia_comedor": com.es_dia_comedor(f),
         "festivo": festivo_de(f),
+        "editar": editar, "ed_platillos": platillos, "ed_guarniciones": guarniciones,
         "minimo": com.minimos([f])[f],
         "cancelados_minimo": sum(1 for p in pedidos if p.estado != PedidoComida.ACTIVO and p.nota.startswith(com.NOTA_MINIMO)),
     })
+
+
+@require_POST
+@rh_o_contabilidad
+def editar_comida_rh(request, pk):
+    """Corrige un pedido ya hecho: otro platillo, agregar, cambiar o quitar guarniciones, o la nota."""
+    p = get_object_or_404(PedidoComida, pk=pk)
+    url = f"{reverse('pedidos_dia')}?fecha={p.fecha.isoformat()}"
+    try:
+        p = com.editar(p, request.POST.get("platillo", ""), request.POST.get("guarnicion1", ""),
+                       request.POST.get("guarnicion2", ""), request.POST.get("nota", ""))
+        detalle = ", ".join(x for x in (p.platillo, p.guarnicion1, p.guarnicion2) if x)
+        messages.success(request, f"Pedido de {p.empleado.nombre} actualizado: {detalle}." + (
+            "" if com.abierto(p.fecha) else " Si ya enviaste el PDF al comedor, descárgalo y envíalo de nuevo."))
+    except com.ErrorComedor as e:
+        messages.error(request, str(e))
+    return redirect(url)
 
 
 @require_POST

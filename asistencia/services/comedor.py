@@ -220,6 +220,39 @@ def pedir(empleado: Empleado, fecha: date, usuario, platillo="", guarnicion1="",
 
 
 @transaction.atomic
+def editar(pedido: PedidoComida, platillo="", guarnicion1="", guarnicion2="", nota="") -> PedidoComida:
+    """Un administrador corrige un pedido activo (normal o extra), también fuera de horario. No cambia el precio.
+
+    Lo que ya tenía el pedido se acepta aunque después se haya cambiado el menú.
+    """
+    pedido = PedidoComida.objects.select_for_update().get(pk=pedido.pk)
+    if pedido.estado != PedidoComida.ACTIVO:
+        raise ErrorComedor("Ese pedido está cancelado; regístralo de nuevo.")
+    platillos, guarniciones = opciones(pedido, MenuDia.objects.filter(fecha=pedido.fecha).first())
+    platillo, g1, g2 = (platillo or "").strip(), (guarnicion1 or "").strip(), (guarnicion2 or "").strip()
+    if platillo not in platillos:
+        raise ErrorComedor("Elige uno de los platillos del menú.")
+    if any(g and g not in guarniciones for g in (g1, g2)):
+        raise ErrorComedor("Elige guarniciones del menú.")
+    pedido.platillo, pedido.guarnicion1, pedido.guarnicion2 = platillo, g1, g2
+    pedido.nota = (nota or "").strip()[:200]
+    pedido.save(update_fields=["platillo", "guarnicion1", "guarnicion2", "nota"])
+    return pedido
+
+
+def opciones(pedido: PedidoComida, menu: MenuDia | None) -> tuple[list, list]:
+    """Platillos y guarniciones que se pueden elegir al editar: los del menú más lo que ya tenía el pedido."""
+    platillos = list(menu.platillos) if menu else []
+    guarniciones = list(menu.guarniciones) if menu else []
+    if pedido.platillo and pedido.platillo not in platillos:
+        platillos.append(pedido.platillo)
+    for g in (pedido.guarnicion1, pedido.guarnicion2):
+        if g and g not in guarniciones:
+            guarniciones.append(g)
+    return platillos, guarniciones
+
+
+@transaction.atomic
 def agregar_comidas(empleado: Empleado, fecha: date, cantidad: int, usuario, platillo="", guarnicion1="",
                     guarnicion2="", ahora=None, nota="") -> list[PedidoComida]:
     """Registro de un administrador: anota `cantidad` comidas. Si el empleado aún no tiene su comida del día,

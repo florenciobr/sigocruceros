@@ -23,6 +23,7 @@
   {% for p in d.pedidos %}
   <div class="pedido-linea"><div><b>{{ p.platillo }}</b>{% if p.guarnicion1 or p.guarnicion2 %}<span class="muted"> · {{ p.guarnicion1 }}{% if p.guarnicion1 and p.guarnicion2 %}, {% endif %}{{ p.guarnicion2 }}</span>{% endif %}
     <div class="small">{% if p.extra %}<span class="tag azul">Extra</span>{% else %}<span class="tag verde">Subsidiada</span>{% endif %} ${{ p.precio }}</div></div>
+    <a class="btn sec chico" href="{% url 'pedidos_dia' %}?fecha={{ d.fecha|date:'Y-m-d' }}&editar={{ p.pk }}#editar">Editar</a>
     <form method="post" action="{% url 'cancelar_comida_semana' p.pk %}" onsubmit="return confirm('¿Cancelar esta comida?')">{% csrf_token %}<button class="btn sec chico" title="Cancelar">✕</button></form></div>
   {% endfor %}
   {% if d.abierto %}
