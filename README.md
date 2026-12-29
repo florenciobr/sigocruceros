@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.8.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.9.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -128,6 +128,10 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 | **Pausas** | Quién está en pausa (motivo), descanso 1/2, comida y **fin de jornada** (según horario; ej. sale 18:00 → aparece a las 18:01). Supervisoras: solo quién y por qué. Admin y Jorge: además minutos/horas fuera y acumulado. |
 
 **Automatismos** (`services/tareas.py`, cada minuto en un hilo del servidor web; a mano: `manage.py programador`):
+- **Planning predeterminado:** el día 20 se carga el mes siguiente (una vez) continuando la secuencia real de cada quien:
+  alterna turno 1 y 2 por semana o conserva el suyo; sábados todos los agentes en turno 3 (los demás siguen su secuencia de
+  sábados), domingo descanso, festivos de ley OH y vacaciones autorizadas respetadas. Nunca cambia celdas con datos; lo
+  editado a mano queda. Botón «Llenar días vacíos con la secuencia» en el planning. Código: `services/planning_auto.py`.
 - **Ausencias automáticas:** al final del día, quien debía trabajar y no checó → **AUS** en el planning (no toca
   descansos, vacaciones, festivos ni días editados a mano; si después llega la checada, se quita).
 - **Cierre diario de puntos** por correo (manual o a hora fija, 9 PM por defecto).
@@ -323,7 +327,7 @@ asistencia/
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0089 (varias son de datos: ver nota)
-  tests.py         257 pruebas
+  tests.py         260 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -490,6 +494,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.9.0** | 29-dic-2026 | Planning: carga predeterminada del mes siguiente cada día 20 con la secuencia de turnos; enero 2027 cargado al publicar. |
 | **1.8.0** | 28-dic-2026 | Comedor: botón «Editar» en cada pedido (platillo, guarniciones, nota) o cancelarlo si ya no lo quiere. Las imágenes TIFF ya no se aceptan (CVE-2026-137940 de Pillow). |
 | **1.7.4** | 27-dic-2026 | Celular: menú inferior de Dirección con Dirección, Reportes, Personal, Gastos y Más. |
 | **1.7.3** | 27-dic-2026 | Celular: menú inferior de supervisoras con Jornada, Mi equipo, Planning, Comida y Más. |

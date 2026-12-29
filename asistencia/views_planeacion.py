@@ -130,6 +130,13 @@ def planeacion(request):
                 tipo=Importacion.PLANEACION, nombre_archivo=f.name, contenido=f.read(), subido_por=request.user
             )
             return redirect("planeacion_revisar", imp.pk)
+        if accion == "secuencia":
+            from .services.planning_auto import cargar_mes
+
+            n_emp, n_dias = cargar_mes(ini)
+            messages.success(request, f"Se llenaron {n_dias} días vacíos de {n_emp} empleados con su secuencia. Lo que ya estaba no cambió."
+                             if n_dias else "No había días vacíos que llenar.")
+            return redirect(volver)
         if accion == "celda":
             emp = get_object_or_404(Empleado, pk=request.POST.get("empleado"))
             f = date.fromisoformat(request.POST.get("fecha"))
@@ -165,7 +172,7 @@ def planeacion(request):
     return render(request, "asistencia/rh/planeacion.html", {
         "ini": ini, "titulo": f"{MESES[ini.month - 1].capitalize()} {ini.year}", "dias": dias, "dsem": DIAS, "total_dia": total_dia,
         "filas": filas, "turnos": turnos, "totales": totales, "anterior": anterior, "siguiente": siguiente,
-        "hay_plan": bool(planes), "opciones": [c for c in PlanDia.CODIGOS if c[0]],
+        "hay_plan": bool(planes), "secuencia": any(p.origen == "SECUENCIA" for p in planes.values()), "opciones": [c for c in PlanDia.CODIGOS if c[0]],
         "importaciones": Importacion.objects.filter(tipo=Importacion.PLANEACION)[:5],
     })
 

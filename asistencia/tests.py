@@ -4373,3 +4373,87 @@ class RecursosTests(Base):
         self.assertIn("1", limpiar_sesiones())
         self.assertEqual(list(Session.objects.values_list("session_key", flat=True)), ["viva"])
         self.assertIsNone(limpiar_sesiones())
+
+
+class PlanningSecuenciaTests(Base):
+    """1.9.0: enero se carga siguiendo la secuencia de diciembre."""
+
+    ENERO = date(2027, 1, 1)
+
+    def setUp(self):
+        super().setUp()
+        from .models import PlanDia
+
+        self.P = PlanDia
+        self.h3 = Horario.objects.get(clave_plan="3")
+        self.lun = date(2026, 12, 7)
+        self.ana.captura_puntos = True
+        self.ana.save()
+
+    def semanas(self, emp, turnos, sabados):
+        for i, (h, s) in enumerate(zip(turnos, sabados)):
+            for d in range(6):
+                f = self.lun + timedelta(weeks=i, days=d)
+                if d == 5:
+                    self.P.objects.create(empleado=emp, fecha=f, horario=self.h3 if s else None, codigo="" if s else "R")
+                else:
+                    self.P.objects.create(empleado=emp, fecha=f, horario=h)
+
+    def test_secuencia_sabados_festivos_y_cambios(self):
+        from .services.planning_auto import cargar_mes
+
+        self.semanas(self.ana, [self.h9, self.h11, self.h9, self.h11], [1, 0, 1, 0])  # última semana: 28-dic, turno 2
+        self.beto.es_supervisora = True
+        self.beto.save()
+        self.semanas(self.beto, [self.h9] * 4, [1, 0, 1, 0])
+        self.P.objects.update_or_create(empleado=self.ana, fecha=date(2027, 1, 12), defaults={"horario": self.h3, "codigo": "", "origen": "MANUAL"})
+        cargar_mes(self.ENERO)
+        de = lambda e, d: self.P.objects.get(empleado=e, fecha=date(2027, 1, d))
+        self.assertEqual([de(self.ana, d).horario for d in (4, 8, 11, 15, 18, 25)],
+                         [self.h9, self.h9, self.h11, self.h11, self.h9, self.h11])
+        self.assertEqual(de(self.ana, 12).horario, self.h3)  # el cambio a mano queda y no altera la secuencia
+        self.assertEqual([de(self.ana, d).horario for d in (9, 16, 23, 30)], [self.h3] * 4)  # agentes: todos los sábados
+        self.assertEqual([de(self.beto, d).codigo for d in (9, 16, 23, 30)], ["", "R", "", "R"])  # supervisora: alterna
+        self.assertEqual([de(self.beto, d).horario for d in (4, 11, 18)], [self.h9] * 3)  # siempre el mismo turno
+        self.assertEqual(de(self.ana, 10).codigo, "R")
+        self.assertEqual(de(self.ana, 2).codigo, "R")  # 2-ene ya venía de diciembre: no se toca
+        n = self.P.objects.count()
+        self.assertEqual(cargar_mes(self.ENERO), (0, 0))
+        self.assertEqual(self.P.objects.count(), n)
+        # Febrero sigue a enero y respeta el descanso obligatorio
+        cargar_mes(date(2027, 2, 1))
+        f = lambda d: self.P.objects.get(empleado=self.ana, fecha=date(2027, 2, d))
+        self.assertEqual((f(1).codigo, f(2).horario, f(8).horario), ("OH", self.h9, self.h11))
+
+    def test_vacaciones_autorizadas(self):
+        from .services.planning_auto import cargar_mes
+
+        self.semanas(self.ana, [self.h9, self.h11, self.h9, self.h11], [1, 0, 1, 0])
+        for d in (11, 12, 13, 14, 15, 20):
+            DiaLibre.objects.create(empleado=self.ana, fecha=date(2027, 1, d), tipo=DiaLibre.VACACIONES)
+        cargar_mes(self.ENERO)
+        d = lambda n: self.P.objects.get(empleado=self.ana, fecha=date(2027, 1, n))
+        self.assertTrue(self.jornada(self.ana, date(2027, 1, 13)).de_vacaciones)
+        self.assertFalse(self.jornada(self.ana, date(2027, 1, 13)).falta)
+        self.assertEqual(d(16).codigo, "R")  # sábado de la semana que estuvo fuera
+        self.assertEqual(d(23).horario, self.h3)
+        rh = User.objects.create_superuser("adm-pl@cruceros.com", "adm-pl@cruceros.com", "x")
+        self.client.force_login(rh)
+        r = self.client.get(reverse("planeacion") + "?mes=2027-01")
+        self.assertContains(r, "VAC")
+        self.assertContains(r, "Este mes se llenó solo")
+        self.client.post(reverse("planeacion"), {"mes": "2027-01", "accion": "celda", "empleado": self.ana.pk,
+                                                 "fecha": "2027-01-04", "valor": "R"})
+        self.client.post(reverse("planeacion"), {"mes": "2027-01", "accion": "secuencia"})
+        self.assertEqual((d(4).codigo, d(4).origen), ("R", "MANUAL"))
+
+    def test_el_20_y_una_sola_vez(self):
+        from .services.planning_auto import automatico
+
+        self.assertIsNone(automatico(aw(date(2026, 12, 19), 23)))
+        self.assertIn("01/2027", automatico(aw(date(2026, 12, 20), 0, 1)))
+        p = self.P.objects.get(empleado=self.ana, fecha=date(2027, 1, 5))
+        self.assertEqual(p.horario, horario_de(self.ana, date(2027, 1, 5)))  # sin historia: rotación de siempre
+        p.delete()
+        self.assertIsNone(automatico(aw(date(2026, 12, 29), 12)))
+        self.assertFalse(self.P.objects.filter(empleado=self.ana, fecha=date(2027, 1, 5)).exists())

@@ -8,8 +8,9 @@
 <a class="btn sec chico" href="{% url 'horarios_descanso' %}">Horarios de descanso</a>
 <a class="btn chico" href="{% url 'planeacion_plantilla' %}?mes={{ ini|date:'Y-m' }}">Descargar plantilla de Excel</a></div></div>
 
-{% if not hay_plan %}<ul class="msgs"><li class="info">Este mes no tiene planeación cargada: se usa la rotación semanal y los horarios fijos. Sube el Excel abajo.</li></ul>{% endif %}
-<p class="small muted">Haz clic en una celda para cambiar el turno de ese día. Las celdas con <span class="punto-manual"></span> se cambiaron aquí (no vienen del Excel). Las vacías siguen el horario automático.</p>
+{% if not hay_plan %}<ul class="msgs"><li class="info">Este mes no tiene planeación cargada: se usa la rotación semanal y los horarios fijos. Llénalo con la secuencia o sube el Excel abajo.</li></ul>{% elif secuencia %}<ul class="msgs"><li class="info">Este mes se llenó solo con la secuencia de turnos de cada quien. Los cambios que hagas aquí se guardan y ya no se reemplazan.</li></ul>{% endif %}
+<p class="small muted">Haz clic en una celda para cambiar el turno de ese día. Las celdas con <span class="punto-manual"></span> se cambiaron aquí a mano. Las vacías siguen el horario automático. El día 20 de cada mes se carga solo el mes siguiente.</p>
+<form method="post" style="margin-bottom:.8rem">{% csrf_token %}<input type="hidden" name="accion" value="secuencia"><input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><button class="btn sec chico">Llenar días vacíos con la secuencia</button></form>
 <div class="tabla-wrap mensual-wrap plan-wrap"><table class="mensual plan">
 <thead><tr><th class="fijo c1">Nick</th>{% for d in dias %}<th class="{% if d.weekday >= 5 %}finde{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ dsem|index:d.weekday }}</div></th>{% endfor %}</tr></thead>
 <tbody>

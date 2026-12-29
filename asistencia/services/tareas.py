@@ -27,10 +27,11 @@ def limpiar_sesiones() -> str | None:
 
 
 def _tareas():
-    from . import ausencias, cierre, comedor, rondin
+    from . import ausencias, cierre, comedor, planning_auto, rondin
 
     return (("cierre", cierre.envio_automatico), ("comedor", comedor.cerrar_sin_minimo),
-            ("rondin", rondin.envio_automatico), ("ausencias", ausencias.automatico), ("sesiones", limpiar_sesiones))
+            ("rondin", rondin.envio_automatico), ("ausencias", ausencias.automatico),
+            ("planning", planning_auto.automatico), ("sesiones", limpiar_sesiones))
 
 
 def revisar() -> list[str]:
