@@ -191,6 +191,59 @@ def reporte_bonos(request):
     })
 
 
+TIPOS_RETARDO = {"AB": "Retardo", "ABC": "Súper retardo", "AUS": "Ausencia"}
+
+
+@solo_rh
+def reporte_retardos(request):
+    """De cada trabajador: retardos, súper retardos y ausencias del periodo (por defecto, el mes actual).
+
+    Salen de los códigos finales de Asistencia del mes: AB, ABC y AUS. Cada día cuenta en una sola columna.
+    """
+    from .services.asistencia_mensual import matriz
+    from .services.incidencias import inicio_datos
+
+    hoy = timezone.localdate()
+    r = {et: (d, h) for et, d, h in PeriodoForm.periodos_rapidos(hoy)}
+    rapidos = [(et, *r[et]) for et in ("Mes actual", "Mes anterior", "Quincena actual", "Quincena anterior", "Esta semana")]
+    datos = request.GET.copy()
+    if "desde" not in datos:
+        datos["desde"], datos["hasta"] = rapidos[0][1].isoformat(), rapidos[0][2].isoformat()
+    form = PeriodoForm(datos)
+    solo = request.GET.get("solo") == "1"
+    cfg = Configuracion.get()
+    filas, total = [], {"retardos": 0, "super": 0, "ausencias": 0}
+    if form.is_valid():
+        c = form.cleaned_data
+        inicio = inicio_datos()  # antes de la primera checada en SIGO no hay con qué contar ausencias
+        for f in matriz(c["desde"], c["hasta"], _empleados_periodo(form)):
+            dias = [{"fecha": x.fecha, "codigo": x.codigo, "tipo": TIPOS_RETARDO[x.codigo], "hora": x.hora, "nota": x.nota}
+                    for x in f.celdas if x.codigo in TIPOS_RETARDO and not (inicio and x.fecha < inicio)]
+            n = {k: sum(1 for d in dias if d["codigo"] == cod)
+                 for k, cod in (("retardos", "AB"), ("super", "ABC"), ("ausencias", "AUS"))}
+            for k in total:
+                total[k] += n[k]
+            if dias or not solo:
+                filas.append({"empleado": f.empleado, "dias": dias, **n})
+        if request.GET.get("excel"):
+            persona = lambda e: [e.numero, e.numero_nomina, e.nombre, e.nombre_completo]  # noqa: E731
+            enc = ["ID", "No. Nomilínea", "Nombre interno", "Nombre real"]
+            return _excel(f"retardos_{c['desde']}_{c['hasta']}", [
+                ("Resumen", enc + ["Retardos", "Súper retardos", "Ausencias"],
+                 [persona(f["empleado"]) + [f["retardos"], f["super"], f["ausencias"]] for f in filas]
+                 + [["", "", "", "TOTAL", total["retardos"], total["super"], total["ausencias"]]]),
+                ("Días", enc + ["Fecha", "Día", "Tipo", "Entrada", "Nota"],
+                 [persona(f["empleado"]) + [d["fecha"], DIAS[d["fecha"].weekday()], d["tipo"],
+                                            "" if d["codigo"] == "AUS" else d["hora"], d["nota"]]
+                  for f in filas for d in f["dias"]]),
+            ])
+    return render(request, "asistencia/rh/reporte_retardos.html", {
+        "form": form, "rapidos": rapidos, "filas": filas, "total": total, "cfg": cfg, "solo": solo,
+        "desde_min": cfg.tolerancia_min + 1, "query": request.GET.urlencode(),
+        "filtro_etiqueta": "Solo quienes tienen retardos o ausencias",
+    })
+
+
 def _rapidos_historial(hoy):
     from datetime import timedelta
 

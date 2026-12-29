@@ -1,0 +1,23 @@
+{% extends "asistencia/base.html" %}{% load asis %}
+{% block titulo %}Retardos y ausencias{% endblock %}
+{% block contenido %}
+<h1>Retardos y ausencias</h1>
+<p class="sub"><b>Retardo:</b> entró de {{ desde_min }} a {{ cfg.retardo_grave_min }} min tarde. <b>Súper retardo:</b> más de {{ cfg.retardo_grave_min }} min tarde. <b>Ausencia:</b> debía trabajar y no vino, sin justificar. Cada día cuenta en una sola columna y ya considera los cambios que haces en Asistencia.</p>
+{% include "asistencia/rh/_periodo.html" %}
+{% if form.is_valid %}
+<div class="kpis"><div class="kpi"><b>{{ total.retardos }}</b><span>retardos</span></div>
+<div class="kpi {% if total.super %}alerta{% endif %}"><b>{{ total.super }}</b><span>súper retardos</span></div>
+<div class="kpi {% if total.ausencias %}alerta{% endif %}"><b>{{ total.ausencias }}</b><span>ausencias</span></div></div>
+<style>.t-ret th.num{white-space:normal;line-height:1.2}@media(max-width:600px){.t-ret{min-width:0;width:100%}.t-ret th,.t-ret td{padding:.55rem .45rem}.t-ret th{font-size:.66rem;letter-spacing:0}.t-ret td:first-child{width:46%}}</style>
+<div class="tabla-wrap"><table class="t-ret">
+<thead><tr><th>Trabajador</th><th class="num">Retardos</th><th class="num">Súper retardos</th><th class="num">Ausencias</th></tr></thead>
+<tbody>{% for f in filas %}<tr>
+<td><b>{{ f.empleado.nombre }}</b><div class="muted small">{{ f.empleado.nombre_completo }}</div>
+{% if f.dias %}<details class="small"><summary>Ver días</summary>{% for d in f.dias %}<div>{{ d.fecha|date:"D d/m"|lower }} · {{ d.tipo }}{% if d.hora and d.codigo != "AUS" %} · entró {{ d.hora }}{% endif %}{% if d.nota %} · {{ d.nota }}{% endif %}</div>{% endfor %}</details>{% endif %}</td>
+<td class="num">{% if f.retardos %}<b>{{ f.retardos }}</b>{% else %}0{% endif %}</td>
+<td class="num">{% if f.super %}<span class="tag rojo">{{ f.super }}</span>{% else %}0{% endif %}</td>
+<td class="num">{% if f.ausencias %}<b class="exceso">{{ f.ausencias }}</b>{% else %}0{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="4" class="muted">{% if solo %}Nadie tuvo retardos ni ausencias en el periodo.{% else %}No hay trabajadores en el periodo.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Los descansos excedidos no se suman aquí; están en Bonos, donde sí cuentan como retardo.</p>
+{% endif %}
+{% endblock %}

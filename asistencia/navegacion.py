@@ -12,7 +12,7 @@ COMEDOR = {"pedidos_dia", "menu_semanal", "pedidos_semana", "reporte_comedor"}
 PUNTOS = {"puntos_equipo", "cierre_diario", "importar_puntos"}
 GASTOS = {"gastos"}
 ASISTENCIA = {"asistencia_mensual", "reporte_detalle", "historial_empleado"}
-REPORTES = ASISTENCIA | {"reporte_tiempos", "reporte_bonos", "comedor_nomina", "reporte_incidencias", "pausas"}
+REPORTES = ASISTENCIA | {"reporte_tiempos", "reporte_bonos", "reporte_retardos", "comedor_nomina", "reporte_incidencias", "pausas"}
 EMPLEADOS = {"expediente", "empleados_historial", "empleados_historial_revisar", "empleado_nuevo", "empleado_editar", "empleado_dia", "plantilla_empleados", "empleados_cargar",
              "empleados_cargar_revisar", "empleados_cargar_resultado"}
 HORARIOS = {"horarios_descanso", "horarios_catalogo", "horario_editar", "horarios_semanales", "planeacion_revisar", "planeacion_plantilla"}
@@ -73,6 +73,7 @@ def _reportes(bano=False):
     return [
         _item("Asistencia del mes", "asistencia_mensual", "asistencia", ASISTENCIA, sub="Faltas, retardos y detalle"),
         _item("Tiempos del mes", "reporte_tiempos", "tiempos", sub="Entradas, descansos, comida y salidas"),
+        _item("Retardos y ausencias", "reporte_retardos", "entradas", sub="Retardos, súper retardos y ausencias"),
         _item("Bonos", "reporte_bonos", "bonos", sub="Puntualidad y despensa"),
         _item("Incidencias", "reporte_incidencias", "incidencias", sub="Faltas, justificantes y art. 47"),
         _item("Comedor", "comedor_nomina", "comedor", sub="Descuentos por quincena"),

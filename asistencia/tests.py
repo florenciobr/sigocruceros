@@ -4457,3 +4457,36 @@ class PlanningSecuenciaTests(Base):
         p.delete()
         self.assertIsNone(automatico(aw(date(2026, 12, 29), 12)))
         self.assertFalse(self.P.objects.filter(empleado=self.ana, fecha=date(2027, 1, 5)).exists())
+
+
+class ReporteRetardosTests(Base):
+    def test_retardos_super_retardos_y_ausencias(self):
+        import openpyxl
+
+        self.beto.tipo_horario, self.beto.horario_fijo = Empleado.FIJO, self.h9
+        self.beto.save()
+        dia = lambda n: LUNES + timedelta(days=n)
+        for n, (h, m) in enumerate(((9, 0), (9, 15), (9, 25), (9, 26))):  # a tiempo, 2 retardos, 1 súper
+            self.marca(self.ana, aw(dia(n), h, m))
+        self.marca(self.beto, aw(dia(0), 9, 40))
+        CodigoDia.objects.create(empleado=self.beto, fecha=dia(0), codigo="A", nota="Justificado")
+        CodigoDia.objects.create(empleado=self.beto, fecha=dia(1), codigo="I")
+        p = {"desde": dia(0).isoformat(), "hasta": dia(6).isoformat()}
+        url = reverse("reporte_retardos")
+        self.client.force_login(self.u)
+        self.assertNotEqual(self.client.get(url, p).status_code, 200)
+        rh = User.objects.create_user("rh-r@cruceros.com", "rh-r@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        r = self.client.get(url, p)
+        n = {f["empleado"].nombre: (f["retardos"], f["super"], f["ausencias"]) for f in r.context["filas"]}
+        self.assertEqual(n["Ana"], (2, 1, 1))  # el viernes no vino; sábado y domingo no cuentan
+        self.assertEqual(n["Beto"], (0, 0, 3))  # justificado e incapacidad no cuentan
+        self.assertEqual(r.context["total"], {"retardos": 2, "super": 1, "ausencias": 4})
+        self.assertContains(r, "Súper retardo")
+        r = self.client.get(url, {**p, "excel": "1"})
+        wb = openpyxl.load_workbook(io.BytesIO(r.content))
+        self.assertEqual([c.value for c in wb["Resumen"][2]][4:], [2, 1, 1])
+        self.assertEqual(wb["Días"].max_row, 8)
+        hoy = timezone.localdate()
+        self.assertEqual(self.client.get(url).context["form"].cleaned_data["desde"], hoy.replace(day=1))
+        self.assertIn(url, [i["url"] for g in self.client.get(url).context["nav_menu"]["grupos"] for i in g["items"]])

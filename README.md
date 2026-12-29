@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.9.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.10.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -123,6 +123,7 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 | **Tiempos del mes** | Entradas, descansos, comida y salidas por día. |
 | **Historial del empleado** | Día por día y totales (= lo que ve el agente en «Registros»). |
 | **Bonos** | Puntualidad y despensa por persona. |
+| **Retardos y ausencias** | Por trabajador y periodo: retardos (AB, 11–25 min), súper retardos (ABC, más de 25 min) y ausencias (AUS), con sus días y Excel. No suma descansos excedidos (esos van en Bonos). |
 | **Incidencias** | Faltas, ausencias justificadas con documento y conteo **art. 47 fr. X LFT** (>3 faltas en 30 días). |
 | **Comedor** | Descuentos por quincena para nómina. |
 | **Pausas** | Quién está en pausa (motivo), descanso 1/2, comida y **fin de jornada** (según horario; ej. sale 18:00 → aparece a las 18:01). Supervisoras: solo quién y por qué. Admin y Jorge: además minutos/horas fuera y acumulado. |
@@ -327,7 +328,7 @@ asistencia/
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0089 (varias son de datos: ver nota)
-  tests.py         260 pruebas
+  tests.py         261 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -494,6 +495,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.10.0** | 29-dic-2026 | Nuevo reporte «Retardos y ausencias»: de cada trabajador, retardos, súper retardos y ausencias del periodo. |
 | **1.9.0** | 29-dic-2026 | Planning: carga predeterminada del mes siguiente cada día 20 con la secuencia de turnos; enero 2027 cargado al publicar. |
 | **1.8.0** | 28-dic-2026 | Comedor: botón «Editar» en cada pedido (platillo, guarniciones, nota) o cancelarlo si ya no lo quiere. Las imágenes TIFF ya no se aceptan (CVE-2026-137940 de Pillow). |
 | **1.7.4** | 27-dic-2026 | Celular: menú inferior de Dirección con Dirección, Reportes, Personal, Gastos y Más. |

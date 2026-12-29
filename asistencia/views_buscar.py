@@ -9,6 +9,7 @@ from django.urls import reverse
 # Atajos que no están en el menú (solo RH/administración). (texto, ruta, palabras clave)
 ATAJOS_RH = [
     ("Reporte de bonos", "reporte_bonos", "puntualidad despensa pierden conservan"),
+    ("Retardos y ausencias", "reporte_retardos", "super retardos faltas"),
     ("Reporte de incidencias", "reporte_incidencias", "faltas retardos"),
     ("Detalle de asistencia", "reporte_detalle", "checadas entradas salidas"),
     ("Tiempos de descanso y comida", "reporte_tiempos", "exceso pausas"),

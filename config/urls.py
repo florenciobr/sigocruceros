@@ -130,6 +130,7 @@ urlpatterns = [
     path("rh/asistencia/", mens.asistencia_mensual, name="asistencia_mensual"),
     path("rh/reportes/", r.reporte_detalle, name="reporte_detalle"),
     path("rh/reportes/bonos/", r.reporte_bonos, name="reporte_bonos"),
+    path("rh/reportes/retardos/", r.reporte_retardos, name="reporte_retardos"),
     path("rh/reportes/incidencias/", r.reporte_incidencias, name="reporte_incidencias"),
     path("pausas/", views_descansos.pausas, name="pausas"),
     path("rh/horarios-descanso/", views_descansos.horarios_descanso, name="horarios_descanso"),
