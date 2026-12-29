@@ -107,7 +107,8 @@ class ResolutorHorarios:
         if c:
             return c.horario
         p = self.plan(empleado, fecha)
-        if p and p.horario_id and empleado.tipo_horario != Empleado.FIJO:
+        if p and p.horario_id and (empleado.tipo_horario != Empleado.FIJO
+                                   or (p.horario.corto_de_id and p.horario.corto_de_id == empleado.horario_fijo_id)):
             return p.horario
         a = self.asignacion(empleado, fecha)
         if a:
@@ -647,6 +648,8 @@ def plan_del_dia(j: Jornada, cfg: Configuracion | None = None) -> PlanDelDia:
     if fija:
         pd.desc1 = fija[0]
         pd.desc2 = fija[1] if fija[1] else pd.desc2
+        if pd.desc2 and pd.desc2[1] > j.salida_programada:  # jueves o viernes con una hora menos
+            pd.desc2 = (min(pd.desc2[0], j.salida_programada), j.salida_programada)
     return pd
 
 

@@ -152,7 +152,7 @@ def plantilla() -> bytes:
         ws.cell(row=fila, column=idx["fecha_alta"]).number_format = "DD/MM/YYYY"
         ws.cell(row=fila, column=idx["numero"]).number_format = "@"
         ws.cell(row=fila, column=idx["numero_nomina"]).number_format = "@"
-    horarios = ",".join(h.nombre for h in Horario.objects.filter(activo=True))[:250]
+    horarios = ",".join(h.nombre for h in Horario.objects.filter(activo=True, corto_de=None))[:250]
     validaciones = [
         (letra["tipo_horario"], '"Rotativo,Fijo,Remoto"'),
         (letra["grupo_rotacion"], '"1,2"'),
@@ -332,7 +332,7 @@ def analizar(nombre: str, contenido: bytes) -> AnalisisEmp:
         an.errores.append("Faltan columnas obligatorias: " + ", ".join(faltan))
         return an
 
-    horarios = list(Horario.objects.filter(activo=True))
+    horarios = list(Horario.objects.filter(activo=True, corto_de=None))
     existentes = {e.numero: e for e in Empleado.objects.all()}
     por_email = {e.email.lower(): e for e in existentes.values()}
     User = get_user_model()

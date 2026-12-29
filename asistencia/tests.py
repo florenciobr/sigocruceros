@@ -4386,6 +4386,9 @@ class PlanningSecuenciaTests(Base):
 
         self.P = PlanDia
         self.h3 = Horario.objects.get(clave_plan="3")
+        parche = mock.patch("asistencia.services.planning_auto.timezone.localdate", return_value=date(2026, 12, 29))
+        parche.start()
+        self.addCleanup(parche.stop)
         self.lun = date(2026, 12, 7)
         self.ana.captura_puntos = True
         self.ana.save()
@@ -4410,7 +4413,7 @@ class PlanningSecuenciaTests(Base):
         cargar_mes(self.ENERO)
         de = lambda e, d: self.P.objects.get(empleado=e, fecha=date(2027, 1, d))
         self.assertEqual([de(self.ana, d).horario for d in (4, 8, 11, 15, 18, 25)],
-                         [self.h9, self.h9, self.h11, self.h11, self.h9, self.h11])
+                         [self.h9, self.h9.corto, self.h11, self.h11.corto, self.h9, self.h11])  # viernes: 1 h menos
         self.assertEqual(de(self.ana, 12).horario, self.h3)  # el cambio a mano queda y no altera la secuencia
         self.assertEqual([de(self.ana, d).horario for d in (9, 16, 23, 30)], [self.h3] * 4)  # agentes: todos los sábados
         self.assertEqual([de(self.beto, d).codigo for d in (9, 16, 23, 30)], ["", "R", "", "R"])  # supervisora: alterna
@@ -4444,7 +4447,7 @@ class PlanningSecuenciaTests(Base):
         self.assertContains(r, "Este mes se llenó solo")
         self.client.post(reverse("planeacion"), {"mes": "2027-01", "accion": "celda", "empleado": self.ana.pk,
                                                  "fecha": "2027-01-04", "valor": "R"})
-        self.client.post(reverse("planeacion"), {"mes": "2027-01", "accion": "secuencia"})
+        cargar_mes(self.ENERO)
         self.assertEqual((d(4).codigo, d(4).origen), ("R", "MANUAL"))
 
     def test_el_20_y_una_sola_vez(self):
@@ -4490,3 +4493,95 @@ class ReporteRetardosTests(Base):
         hoy = timezone.localdate()
         self.assertEqual(self.client.get(url).context["form"].cleaned_data["desde"], hoy.replace(day=1))
         self.assertIn(url, [i["url"] for g in self.client.get(url).context["nav_menu"]["grupos"] for i in g["items"]])
+
+
+class GenerarPlanningTests(PlanningSecuenciaTests):
+    """1.11.0: generador con preguntas y una hora menos jueves y viernes si se trabaja el sábado."""
+
+    def setUp(self):
+        super().setUp()
+        self.semanas(self.ana, [self.h9, self.h11, self.h9, self.h11], [1, 0, 1, 1])
+        self.semanas(self.beto, [self.h11, self.h9, self.h11, self.h9], [1, 0, 1, 1])
+        self.beto.captura_puntos = True
+        self.beto.save()
+        self.rh = User.objects.create_superuser("adm-g@cruceros.com", "adm-g@cruceros.com", "x")
+
+    # No repetir aquí las pruebas de la clase base
+    test_secuencia_sabados_festivos_y_cambios = test_vacaciones_autorizadas = test_el_20_y_una_sola_vez = None
+
+    def entradas(self, e, *dias):
+        res = []
+        for d in dias:
+            p = self.P.objects.select_related("horario").get(empleado=e, fecha=date(2027, 1, d))
+            res.append(f"{p.horario.entrada:%H}-{p.horario.salida:%H}" if p.horario_id else p.codigo)
+        return res
+
+    def test_preguntas_y_horarios(self):
+        from .services.planning_auto import cargar_mes
+
+        cargar_mes(self.ENERO)
+        self.assertEqual(self.entradas(self.ana, 6, 7, 8, 9), ["09-18", "09-17", "09-17", "10-19"])
+        self.assertEqual(self.entradas(self.beto, 6, 7, 8, 9), ["11-20", "12-20", "12-20", "10-19"])
+        self.client.force_login(self.u)
+        self.assertNotEqual(self.client.get(reverse("planeacion_generar")).status_code, 200)
+        self.client.force_login(self.rh)
+        url = reverse("planeacion_generar")
+        r = self.client.get(url + "?mes=2027-01")
+        self.assertContains(r, "¿Quiénes van a descansar 2 sábados?")
+        self.assertContains(r, "¿Quiénes van a descansar 1 sábado?")
+        r = self.client.post(url, {"mes": "2027-01", "paso": "sabados", "dos": [self.ana.pk], "uno": [self.beto.pk]})
+        prop = {f["e"].pk: [c["s"] for c in f["celdas"] if c["on"]] for f in r.context["filas"]}
+        self.assertEqual((len(prop[self.ana.pk]), len(prop[self.beto.pk])), (2, 1))
+        self.assertFalse(set(prop[self.ana.pk]) & set(prop[self.beto.pk]))  # repartidos
+        self.assertEqual(self.entradas(self.ana, 9, 16), ["10-19", "10-19"])  # todavía no se guarda
+        # un cambio a mano entre semana se conserva
+        self.client.post(reverse("planeacion"), {"mes": "2027-01", "accion": "celda", "empleado": self.ana.pk,
+                                                 "fecha": "2027-01-05", "valor": "SUSP"})
+        self.client.post(url, {"mes": "2027-01", "paso": "generar", "dos": [self.ana.pk], "uno": [self.beto.pk],
+                               f"s{self.ana.pk}": ["2027-01-09", "2027-01-23"], f"s{self.beto.pk}": ["2027-01-16"]})
+        self.assertEqual(self.entradas(self.ana, 5, 7, 8, 9), ["SUSP", "09-18", "09-18", "R"])
+        self.assertEqual(self.entradas(self.ana, 13, 14, 15, 16), ["11-20", "12-20", "12-20", "10-19"])
+        self.assertEqual(self.entradas(self.beto, 7, 8, 9), ["12-20", "12-20", "10-19"])
+        self.assertEqual(self.entradas(self.beto, 14, 15, 16), ["09-18", "09-18", "R"])
+        # al volver a entrar salen marcadas las respuestas anteriores
+        r = self.client.get(url + "?mes=2027-01")
+        self.assertEqual({x.empleado.pk: x.cuantos for x in r.context["personas"]}, {self.ana.pk: 2, self.beto.pk: 1})
+        r = self.client.get(reverse("planeacion") + "?mes=2027-01")
+        self.assertContains(r, "Generar planning de enero")
+        self.assertContains(r, "1 hora menos porque trabaja el sábado")
+
+    def test_cambiar_un_sabado_ajusta_jueves_y_viernes(self):
+        from .services.planning_auto import cargar_mes
+
+        cargar_mes(self.ENERO)
+        self.client.force_login(self.rh)
+        post = lambda v: self.client.post(reverse("planeacion"), {
+            "mes": "2027-01", "accion": "celda", "empleado": self.beto.pk, "fecha": "2027-01-09", "valor": v})
+        post("R")
+        self.assertEqual(self.entradas(self.beto, 7, 8, 9), ["11-20", "11-20", "R"])
+        post(f"h:{self.h3.pk}")
+        self.assertEqual(self.entradas(self.beto, 7, 8, 9), ["12-20", "12-20", "10-19"])
+        # febrero sigue la secuencia aunque enero tenga turnos cortos
+        cargar_mes(date(2027, 2, 1))
+        self.assertEqual(self.P.objects.get(empleado=self.beto, fecha=date(2027, 2, 2)).horario, self.h11)
+
+    def test_retardo_y_descanso_en_turno_corto(self):
+        from .services.jornada import plan_del_dia
+        from .services.planning_auto import cargar_mes
+
+        cargar_mes(self.ENERO)
+        jue = date(2027, 1, 7)
+        self.marca(self.beto, aw(jue, 12, 5))
+        self.marca(self.ana, aw(jue, 9, 0))
+        ahora = aw(jue, 13)
+        j = jornadas([self.beto], jue, jue, ahora)[0]
+        self.assertFalse(j.retardo)
+        a = jornadas([self.ana], jue, jue, ahora)[0]
+        self.assertEqual(timezone.localtime(a.salida_programada).hour, 17)
+        pd = plan_del_dia(a)
+        if pd.desc2:
+            self.assertLessEqual(pd.desc2[1], a.salida_programada)
+        # con horario fijo también aplica el turno corto
+        self.ana.tipo_horario, self.ana.horario_fijo = Empleado.FIJO, self.h9
+        self.ana.save()
+        self.assertEqual(horario_de(self.ana, jue), self.h9.corto)

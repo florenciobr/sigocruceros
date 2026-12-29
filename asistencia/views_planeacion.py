@@ -10,8 +10,9 @@ from django.utils import timezone
 
 from .models import CodigoDia, DiaLibre, Empleado, Horario, Importacion, PlanDia
 from .services import planeacion as pl
+from .services import planning_auto as auto
 from .services.jornada import ResolutorHorarios
-from .utils import solo_empleado, solo_rh
+from .utils import entero, solo_empleado, solo_rh
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
@@ -21,6 +22,7 @@ DIAS = ["L", "M", "M", "J", "V", "S", "D"]
 # Colores del planning en pantalla (opción B) (el Excel que se descarga conserva los originales)
 COLORES = {"R": "FFA726", "V": "7CC94A", "AUS": "E02020", "SUSP": "A8A8A8", "OH": "E02020", "I": "7FB2E5",
            "ABPP": "D9D2E9", "ABP": "D9D2E9"}
+CORTO = "CFE0FA"  # jueves o viernes con una hora menos
 
 
 def turno_txt(h, d):
@@ -73,7 +75,7 @@ def cuadricula(ini, fin, empleados, auto_txt=False):
             h = None
             if not activo:
                 celdas.append({"d": d, "txt": "", "fondo": "EEEEEE", "tip": "Baja" if de_baja else "Aún no ingresaba",
-                               "horario": None, "codigo": "", "manual": False, "valor": ""})
+                               "horario": None, "corto": False, "codigo": "", "manual": False, "valor": ""})
                 continue
             if p:
                 txt, fondo = p.etiqueta, COLORES.get(p.codigo, "")
@@ -105,7 +107,10 @@ def cuadricula(ini, fin, empleados, auto_txt=False):
                 fondo = COLORES.get(m, "D9D9D9")
                 tip = {"V": "Vacaciones", "R": "Descanso"}.get(m, f"Código {m}") + " (registrado en Asistencia)"
                 h = None
-            celdas.append({"d": d, "txt": txt, "fondo": fondo, "tip": tip, "horario": h,
+            corto = bool(h and h.corto_de_id)
+            if corto:
+                fondo, tip = CORTO, tip + " · 1 hora menos porque trabaja el sábado"
+            celdas.append({"d": d, "txt": txt, "fondo": fondo, "tip": tip, "horario": h, "corto": corto,
                            "codigo": codigo_celda,
                            "manual": p is not None and p.origen == "MANUAL",
                            "valor": (f"h:{p.horario_id}" if p and p.horario_id else (p.codigo if p else ""))})
@@ -130,13 +135,6 @@ def planeacion(request):
                 tipo=Importacion.PLANEACION, nombre_archivo=f.name, contenido=f.read(), subido_por=request.user
             )
             return redirect("planeacion_revisar", imp.pk)
-        if accion == "secuencia":
-            from .services.planning_auto import cargar_mes
-
-            n_emp, n_dias = cargar_mes(ini)
-            messages.success(request, f"Se llenaron {n_dias} días vacíos de {n_emp} empleados con su secuencia. Lo que ya estaba no cambió."
-                             if n_dias else "No había días vacíos que llenar.")
-            return redirect(volver)
         if accion == "celda":
             emp = get_object_or_404(Empleado, pk=request.POST.get("empleado"))
             f = date.fromisoformat(request.POST.get("fecha"))
@@ -152,6 +150,8 @@ def planeacion(request):
                               "aus_automatico": False, "codigo_previo": "", "creado_por_aus": False},
                 )
                 messages.success(request, f"{emp.nombre} · {f:%d/%m}: planeación actualizada.")
+            if f.weekday() == 5 and auto.ajustar_semanas([emp], [f]):
+                messages.info(request, f"También se ajustó el horario de {emp.nombre} del jueves y viernes de esa semana.")
             return redirect(volver)
 
     empleados = list(Empleado.objects.filter(activo=True, fecha_alta__lte=fin, checa_asistencia=True, solo_entrada_salida=False).exclude(fecha_baja__lte=timezone.localdate()).exclude(fecha_baja__lt=ini)
@@ -165,16 +165,59 @@ def planeacion(request):
                 conteo.setdefault(c["d"], {}).setdefault(c["txt"], 0)
                 conteo[c["d"]][c["txt"]] += 1
     turnos = list(Horario.objects.filter(activo=True).exclude(clave_plan="").order_by("clave_plan"))
-    totales = [(t, [conteo.get(d, {}).get(t.clave_plan, 0) for d in dias]) for t in turnos]
+    totales = [(t, [conteo.get(d, {}).get(t.clave_plan, 0) for d in dias]) for t in turnos if not t.corto_de_id]
     total_dia = [sum(conteo.get(d, {}).values()) for d in dias]
     anterior = (ini.replace(day=1) - timedelta(days=1)).replace(day=1)
     siguiente = fin + timedelta(days=1)
+    mes_generar = ini if ini > timezone.localdate() else auto.fin_de_mes(timezone.localdate()) + timedelta(days=1)
     return render(request, "asistencia/rh/planeacion.html", {
+        "mes_generar": mes_generar, "mes_generar_txt": MESES[mes_generar.month - 1],
         "ini": ini, "titulo": f"{MESES[ini.month - 1].capitalize()} {ini.year}", "dias": dias, "dsem": DIAS, "total_dia": total_dia,
         "filas": filas, "turnos": turnos, "totales": totales, "anterior": anterior, "siguiente": siguiente,
-        "hay_plan": bool(planes), "secuencia": any(p.origen == "SECUENCIA" for p in planes.values()), "opciones": [c for c in PlanDia.CODIGOS if c[0]],
+        "hay_plan": bool(planes), "secuencia": any(p.origen == auto.ORIGEN for p in planes.values()) and not any(p.origen == auto.GENERADO for p in planes.values()), "opciones": [c for c in PlanDia.CODIGOS if c[0]],
         "importaciones": Importacion.objects.filter(tipo=Importacion.PLANEACION)[:5],
     })
+
+
+@solo_rh
+def planeacion_generar(request):
+    """Genera el planning de un mes preguntando: 1) quiénes descansan 2 sábados, 2) quiénes 1, 3) cuáles."""
+    hoy = timezone.localdate()
+    actual = hoy.replace(day=1)
+    siguiente = auto.fin_de_mes(hoy) + timedelta(days=1)
+    ini = _mes(request) if (request.GET.get("mes") or request.POST.get("mes")) else siguiente
+    if ini < actual:
+        ini = siguiente
+    personas, nunca, sabados = auto.personas_generador(ini)
+    ids = {x.empleado.id for x in personas}
+    titulo = f"{MESES[ini.month - 1]} {ini.year}"
+    ctx = {"ini": ini, "titulo": titulo, "personas": personas, "nunca": nunca, "sabados": sabados,
+           "meses": [(m, MESES[m.month - 1]) for m in dict.fromkeys((actual, siguiente, ini))
+                     if any(hoy < s <= auto.fin_de_mes(m) for s in auto.sabados_de(m))]}
+    paso = request.POST.get("paso")
+    if request.method == "POST" and sabados and paso in ("sabados", "generar"):
+        cuantos = {i: 1 for i in map(entero, request.POST.getlist("uno")) if i in ids}
+        cuantos |= {i: 2 for i in map(entero, request.POST.getlist("dos")) if i in ids}
+        if paso == "generar":
+            validos = {s.isoformat(): s for s in sabados}
+            elegidos = {i: {validos[v] for v in request.POST.getlist(f"s{i}") if v in validos} for i in cuantos}
+            auto.generar(ini, elegidos)
+            n = [len(v) for v in elegidos.values()]
+            messages.success(request, f"Planning de {titulo} generado: {sum(x >= 2 for x in n)} descansan 2 sábados, {n.count(1)} "
+                                      f"descansan 1 y {len(personas) - sum(x > 0 for x in n)} trabajan todos.")
+            return redirect(f"{reverse('planeacion')}?mes={ini:%Y-%m}")
+        propuesta = auto.repartir(personas, sabados, cuantos)
+        filas = []
+        for x in personas:
+            n = cuantos.get(x.empleado.id)
+            if n:
+                filas.append({"e": x.empleado, "n": n, "celdas": [
+                    {"s": s, "vac": s in x.vacaciones, "fijo": s in x.fijos, "on": s in propuesta.get(x.empleado.id, ()),
+                     "previo": s in x.previos} for s in sabados]})
+        ctx |= {"filas": filas, "cuantos": cuantos, "paso2": True,
+                "trabajarian": [(x.empleado, sorted(x.previos)) for x in personas if x.previos and x.empleado.id not in cuantos],
+                "base": [(s, sum(s not in x.vacaciones and s not in x.fijos for x in personas)) for s in sabados]}
+    return render(request, "asistencia/rh/planeacion_generar.html", ctx)
 
 
 @solo_rh
@@ -240,12 +283,14 @@ def planning(request):
     semanas = []
     for c in mis:
         if c["d"].weekday() == 0 or not semanas:
-            semanas.append({"desde": c["d"], "hasta": c["d"], "entradas": {}, "descansos": [], "otros": [], "fines": []})
+            semanas.append({"desde": c["d"], "hasta": c["d"], "entradas": {}, "descansos": [], "otros": [], "fines": [], "cortos": []})
         s = semanas[-1]
         s["hasta"] = c["d"]
         dia_txt = f"{DIAS_L[c['d'].weekday()]} {c['d'].day}"
         if c["horario"] and c["codigo"] == "":
-            if c["d"].weekday() < 5:
+            if c["corto"]:
+                s["cortos"].append(f"{dia_txt} ({c['horario'].entrada:%H:%M} a {c['horario'].salida:%H:%M})")
+            elif c["d"].weekday() < 5:
                 k = f"{c['horario'].entrada:%H:%M}"
                 s["entradas"][k] = s["entradas"].get(k, 0) + 1
             else:
@@ -259,7 +304,7 @@ def planning(request):
         s["mixta"] = len(s["entradas"]) > 1
         s["actual"] = s["desde"] <= timezone.localdate() <= s["hasta"]
     hoy = timezone.localdate()
-    turnos = list(Horario.objects.filter(activo=True).exclude(clave_plan="").order_by("clave_plan"))
+    turnos = list(Horario.objects.filter(activo=True, corto_de=None).exclude(clave_plan="").order_by("clave_plan"))
     return render(request, "asistencia/portal/planning.html", {
         "ini": ini, "titulo": f"{MESES[ini.month - 1].capitalize()} {ini.year}", "dias": dias, "dsem": DIAS,
         "filas": filas, "yo": yo, "semanas": semanas, "turnos": turnos, "hoy": hoy, "hay_plan": bool(con_plan),

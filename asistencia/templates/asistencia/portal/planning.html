@@ -12,13 +12,14 @@
 <div class="card semana{% if s.actual %} actual{% endif %}">
 <div class="muted small">{{ s.desde|date:"d" }}–{{ s.hasta|date:"d M"|lower }}{% if s.actual %} · <b>esta semana</b>{% endif %}</div>
 {% if s.entra %}<div class="entra">Entras <b>{{ s.entra }}</b>{% if s.mixta %} <span class="muted small">(varía)</span>{% endif %}</div>{% else %}<div class="entra muted">Sin turnos</div>{% endif %}
+{% if s.cortos %}<div class="small">Una hora menos: {{ s.cortos|join:", " }}</div>{% endif %}
 {% if s.fines %}<div class="small">Trabajas: {{ s.fines|join:", " }}</div>{% endif %}
 {% if s.descansos %}<div class="small">Descansas: {{ s.descansos|join:", " }}</div>{% endif %}
 {% if s.otros %}<div class="small">{{ s.otros|join:", " }}</div>{% endif %}
 </div>{% endfor %}</div>
 
 <h2>Todo el equipo</h2>
-<p class="small muted">{% for t in turnos %}<b>{{ t.clave_plan }}</b> = {{ t.entrada|time:"H:i" }}–{{ t.salida|time:"H:i" }} · {% endfor %}<span class="leyenda-chip" style="background:#FFA726">D</span> descanso · <span class="leyenda-chip" style="background:#7CC94A">VAC</span> vacaciones. El color del nombre es su equipo.</p>
+<p class="small muted">{% for t in turnos %}<b>{{ t.clave_plan }}</b> = {{ t.entrada|time:"H:i" }}–{{ t.salida|time:"H:i" }} · {% endfor %}<span class="leyenda-chip" style="background:#FFA726">D</span> descanso · <span class="leyenda-chip" style="background:#7CC94A">VAC</span> vacaciones · <span class="leyenda-chip" style="background:#CFE0FA">1</span> una hora menos porque trabaja ese sábado. El color del nombre es su equipo.</p>
 <div class="tabla-wrap mensual-wrap plan-wrap"><table class="mensual plan">
 <thead><tr><th class="fijo c1">Nombre</th>{% for d in dias %}<th class="{% if d.weekday >= 5 %}finde{% endif %}{% if d == hoy %} hoy{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ dsem|index:d.weekday }}</div></th>{% endfor %}</tr></thead>
 <tbody>{% for e, celdas in filas %}<tr class="{% if e.id == yo.id %}yo{% endif %}">

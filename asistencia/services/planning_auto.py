@@ -5,7 +5,13 @@
 - Sábados: todos los agentes trabajan. Los demás (supervisoras, administrativos) siguen su propia secuencia de sábados.
 - Domingo descanso; descansos obligatorios de ley en OH.
 - Vacaciones autorizadas: el día guarda el turno que tocaría y se ve y cuenta como VAC; si se cancelan, vuelve el turno.
-- NUNCA cambia una celda que ya tenga algo: ni lo puesto a mano ni lo del Excel.
+- Desde 2027 (46 h semanales): quien trabaja el sábado tiene una hora menos el jueves y el viernes de ESA semana
+  (9:00–17:00 en vez de 9:00–18:00; 12:00–20:00 en vez de 11:00–20:00). Quien descansa ese sábado, su horario normal.
+  Lo aplica `ajustar_semanas` cada vez que cambia un sábado (carga, generador, celda a mano o Excel), solo a días futuros.
+- La carga llena días vacíos: no cambia turnos ni códigos que ya estén puestos a mano o por Excel.
+
+El botón «Generar planning» (views_planeacion.planeacion_generar) pregunta quiénes descansan 2 y 1 sábados, propone cuáles
+repartiéndolos y rehace el mes con `generar`, respetando lo cambiado a mano entre semana.
 
 El día 20 de cada mes (o en cuanto se pueda después) se carga el mes siguiente, una sola vez.
 """
@@ -14,7 +20,9 @@ from __future__ import annotations
 
 import calendar
 from collections import Counter
+from dataclasses import dataclass, field
 from datetime import date, timedelta
+from itertools import combinations
 
 from django.db import transaction
 from django.utils import timezone
@@ -28,6 +36,8 @@ ORIGEN = "SECUENCIA"
 SEMANAS_ATRAS = 6
 MIN_DIAS_SEMANA = 3  # días con turno para que una semana cuente en la secuencia (un cambio de un día no la altera)
 DESCANSA = "R"
+GENERADO = "GENERADO"  # sábados elegidos en el generador
+INICIO_46H = date(2027, 1, 1)
 
 
 def fin_de_mes(ini: date) -> date:
@@ -95,6 +105,7 @@ def cargar_mes(ini: date) -> tuple[int, int]:
                                                 desde__lte=margen[1], hasta__gte=margen[0]):
         rangos.setdefault(s.empleado_id, []).append((s.desde, s.hasta))
 
+    base = {h.id: h.corto_de_id or h.id for h in turnos.values()}
     nuevos, con_carga = [], set()
     for e in empleados:
         suyos = planes.get(e.id, {})
@@ -102,7 +113,7 @@ def cargar_mes(ini: date) -> tuple[int, int]:
         por_semana: dict = {}
         for f, p in suyos.items():
             if f.weekday() < 5 and p.horario_id:
-                por_semana.setdefault(lunes_de(f), Counter())[p.horario_id] += 1
+                por_semana.setdefault(lunes_de(f), Counter())[base[p.horario_id]] += 1
             elif f.weekday() == 5 and (p.horario_id or p.codigo == PlanDia.DESCANSO):
                 sabados[lunes_de(f)] = "T" if p.horario_id else DESCANSA
                 if p.horario_id:
@@ -141,7 +152,171 @@ def cargar_mes(ini: date) -> tuple[int, int]:
                 nuevos.append(PlanDia(empleado=e, fecha=d, horario=h, codigo=codigo, origen=ORIGEN))
                 con_carga.add(e.id)
     PlanDia.objects.bulk_create(nuevos, ignore_conflicts=True)
+    ajustar_semanas(empleados, sabados_de(ini))
     return len(con_carga), len(nuevos)
+
+
+# ---------------------------------------------------------------- Una hora menos jueves y viernes
+
+def sabados_de(ini: date) -> list[date]:
+    d = ini + timedelta(days=(5 - ini.weekday()) % 7)
+    fin, res = fin_de_mes(ini), []
+    while d <= fin:
+        res.append(d)
+        d += timedelta(days=7)
+    # Jueves y viernes de fin de mes cuyo sábado cae en el mes siguiente
+    return res + ([d] if d - timedelta(days=2) <= fin else [])
+
+
+def ajustar_semanas(empleados, sabados) -> int:
+    """Pone el turno corto o el normal en jueves y viernes según si la persona trabaja ese sábado. Días futuros."""
+    cortos = {h.corto_de_id: h.id for h in Horario.objects.exclude(corto_de=None)}
+    normales = {c: n for n, c in cortos.items()}
+    sabados = [s for s in sabados if s > INICIO_46H]
+    if not cortos or not sabados:
+        return 0
+    hoy = timezone.localdate()
+    por_id = {e.id: e for e in empleados}
+    planes = {(p.empleado_id, p.fecha): p for p in PlanDia.objects.filter(
+        empleado__in=por_id, fecha__in=[s - timedelta(days=n) for s in sabados for n in (0, 1, 2)])}
+    libres = set(DiaLibre.objects.filter(empleado__in=por_id, fecha__in=sabados).values_list("empleado_id", "fecha"))
+    cambiar = []
+    for eid, e in por_id.items():
+        for s in sabados:
+            p = planes.get((eid, s))
+            # Sábado aún sin planning (mes siguiente): los agentes lo trabajan por defecto
+            trabaja = bool(p.horario_id and not p.codigo) if p else e.es_agente and s not in ley(s.year)
+            trabaja = trabaja and (eid, s) not in libres
+            for n in (1, 2):
+                d = s - timedelta(days=n)
+                q = planes.get((eid, d))
+                if not q or not q.horario_id or d <= hoy or d < INICIO_46H:
+                    continue
+                normal = normales.get(q.horario_id, q.horario_id)
+                debe = cortos.get(normal, normal) if trabaja else normal
+                if debe != q.horario_id:
+                    q.horario_id = debe
+                    cambiar.append(q)
+    PlanDia.objects.bulk_update(cambiar, ["horario"])
+    return len(cambiar)
+
+
+# ---------------------------------------------------------------- Generador con preguntas
+
+@dataclass
+class Persona:
+    empleado: Empleado
+    previos: set = field(default_factory=set)  # sábados en que ya descansa (a mano, Excel o generador anterior)
+    sugeridos: set = field(default_factory=set)  # supervisoras y administrativos: los que tocan por su secuencia
+    vacaciones: set = field(default_factory=set)
+    fijos: set = field(default_factory=set)  # sábados con otro código (incapacidad, suspensión…): no se tocan
+
+    @property
+    def cuantos(self) -> int:
+        """Respuesta que sale marcada: 0, 1 o 2 sábados."""
+        return min(2, len(self.previos | self.sugeridos))
+
+
+def personas_generador(ini: date) -> tuple[list[Persona], list[Empleado], list[date]]:
+    """(a quiénes se pregunta, quiénes nunca trabajan en sábado, sábados del mes que aún se pueden cambiar)."""
+    hoy = timezone.localdate()
+    fin = fin_de_mes(ini)
+    empleados = sorted(empleados_del_mes(ini, fin), key=lambda e: e.clave_orden)
+    sabados = [s for s in sabados_de(ini) if hoy < s <= fin and s not in ley(s.year)]
+    planes: dict = {}
+    for p in PlanDia.objects.filter(empleado__in=empleados, fecha__range=(ini - timedelta(weeks=SEMANAS_ATRAS), fin),
+                                    fecha__week_day=7):
+        planes.setdefault(p.empleado_id, {})[p.fecha] = p
+    margen = (ini - timedelta(days=7), fin + timedelta(days=7))
+    vac: dict = {}
+    for eid, f in DiaLibre.objects.filter(empleado__in=empleados, tipo=DiaLibre.VACACIONES, fecha__range=margen
+                                          ).values_list("empleado_id", "fecha"):
+        vac.setdefault(eid, set()).add(f)
+    rangos: dict = {}
+    for s in SolicitudVacaciones.objects.filter(empleado__in=empleados, estado=SolicitudVacaciones.APROBADA,
+                                                desde__lte=margen[1], hasta__gte=margen[0]):
+        rangos.setdefault(s.empleado_id, []).append((s.desde, s.hasta))
+    personas, nunca = [], []
+    for e in empleados:
+        suyos = planes.get(e.id, {})
+        x = Persona(e)
+        x.vacaciones = {s for s in sabados if _sabado_en_vacaciones(s, vac.get(e.id, set()), rangos.get(e.id, []))}
+        for s in sabados:
+            p = suyos.get(s)
+            if s in x.vacaciones or not p:
+                continue
+            if p.codigo == PlanDia.DESCANSO and p.origen != ORIGEN:
+                x.previos.add(s)
+            elif p.codigo and p.codigo != PlanDia.DESCANSO:
+                x.fijos.add(s)
+        if not e.es_agente:
+            historia = {lunes_de(f): "T" if p.horario_id else DESCANSA for f, p in suyos.items()
+                        if p.origen != ORIGEN and (p.horario_id or p.codigo == PlanDia.DESCANSO)}
+            if not historia or set(historia.values()) == {DESCANSA}:
+                nunca.append(e)
+                continue
+            x.sugeridos = {s for s in sabados if s not in x.vacaciones and continuar(historia, lunes_de(s)) == DESCANSA}
+        personas.append(x)
+    return personas, nunca, sabados
+
+
+def repartir(personas: list[Persona], sabados: list[date], cuantos: dict) -> dict:
+    """Propone qué sábados descansa cada quien: respeta los que ya tenía y empareja los demás entre sábados y equipos."""
+    total, equipo, res = Counter(), Counter(), {}
+    for paso in ("con", "sin"):  # primero quienes ya tienen sábados puestos o de su secuencia
+        for x in personas:
+            n = cuantos.get(x.empleado.id, 0)
+            fijos = sorted(x.previos | x.sugeridos)[:n]
+            if not n or bool(fijos) != (paso == "con"):
+                continue
+            libres = [s for s in sabados if s not in x.vacaciones and s not in x.fijos and s not in fijos]
+            faltan = min(n - len(fijos), len(libres))
+            eq = x.empleado.supervisora_id
+
+            def costo(c, eq=eq, fijos=fijos):
+                dias = sorted([*c, *fijos])
+                seguidos = sum((b - a).days == 7 for a, b in zip(dias, dias[1:]))
+                return sum(total[s] for s in c), sum(equipo[eq, s] for s in c), seguidos
+
+            elegidos = set(fijos) | set(min(combinations(libres, faltan), key=costo) if faltan > 0 else ())
+            res[x.empleado.id] = elegidos
+            for s in elegidos:
+                total[s] += 1
+                equipo[eq, s] += 1
+    return res
+
+
+@transaction.atomic
+def generar(ini: date, descansos: dict) -> int:
+    """Rehace el mes con los sábados elegidos ({empleado_id: {fechas que descansa}}). Solo días futuros.
+
+    Se rehace lo cargado automáticamente; lo cambiado a mano entre semana queda. En sábado manda lo elegido aquí.
+    """
+    hoy = timezone.localdate()
+    personas, _nunca, sabados = personas_generador(ini)
+    PlanDia.objects.filter(fecha__range=(max(ini, hoy + timedelta(days=1)), fin_de_mes(ini)), origen=ORIGEN).delete()
+    cargar_mes(ini)
+    sabatino = Horario.objects.filter(clave_plan="3").first()
+    planes = {(p.empleado_id, p.fecha): p for p in PlanDia.objects.filter(
+        empleado__in=[x.empleado for x in personas], fecha__in=sabados)}
+    for x in personas:
+        for s in sabados:
+            p = planes.get((x.empleado.id, s))
+            if s in x.vacaciones or s in x.fijos or not x.empleado.activo_en(s):
+                continue
+            descansa = s in descansos.get(x.empleado.id, ())
+            if p and (p.codigo == PlanDia.DESCANSO if descansa else bool(p.horario_id and not p.codigo)):
+                if p.origen == ORIGEN:
+                    PlanDia.objects.filter(pk=p.pk).update(origen=GENERADO)
+                continue
+            PlanDia.objects.update_or_create(empleado=x.empleado, fecha=s, defaults={
+                "horario": None if descansa else sabatino, "codigo": PlanDia.DESCANSO if descansa else "", "valor": "",
+                "origen": GENERADO, "aus_automatico": False, "codigo_previo": "", "creado_por_aus": False})
+    ajustar_semanas(empleados_del_mes(ini, fin_de_mes(ini)), sabados_de(ini))
+    from .rondin import _reservar
+
+    _reservar("planning", ini)  # ya generado: la carga del día 20 no hace falta
+    return len(personas)
 
 
 def automatico(ahora=None) -> str | None:

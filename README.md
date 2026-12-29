@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.10.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.11.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -132,7 +132,12 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 - **Planning predeterminado:** el día 20 se carga el mes siguiente (una vez) continuando la secuencia real de cada quien:
   alterna turno 1 y 2 por semana o conserva el suyo; sábados todos los agentes en turno 3 (los demás siguen su secuencia de
   sábados), domingo descanso, festivos de ley OH y vacaciones autorizadas respetadas. Nunca cambia celdas con datos; lo
-  editado a mano queda. Botón «Llenar días vacíos con la secuencia» en el planning. Código: `services/planning_auto.py`.
+  editado a mano queda. Código: `services/planning_auto.py`.
+- **Generar planning** (botón en Horarios y planning): pregunta quiénes descansan 2 sábados, quiénes 1 y cuáles (propone un
+  reparto parejo); los demás trabajan todos. Rehace lo automático y conserva lo cambiado a mano entre semana; solo días futuros.
+- **46 h desde 2027:** quien trabaja el sábado tiene 1 hora menos jueves y viernes de esa semana (9:00–17:00 o 12:00–20:00);
+  quien descansa ese sábado, horario normal. Son dos turnos ligados (`Horario.corto_de`) y se ajustan solos al cambiar un
+  sábado en el planning, el generador o el Excel (`planning_auto.ajustar_semanas`). El turno 3 (10:00–19:00) no tiene reducción.
 - **Ausencias automáticas:** al final del día, quien debía trabajar y no checó → **AUS** en el planning (no toca
   descansos, vacaciones, festivos ni días editados a mano; si después llega la checada, se quita).
 - **Cierre diario de puntos** por correo (manual o a hora fija, 9 PM por defecto).
@@ -327,8 +332,8 @@ asistencia/
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
-  migrations/      0001–0089 (varias son de datos: ver nota)
-  tests.py         261 pruebas
+  migrations/      0001–0091 (varias son de datos: ver nota)
+  tests.py         264 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -495,6 +500,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.11.0** | 29-dic-2026 | Botón «Generar planning» con preguntas (quién descansa 2 sábados, 1 y cuáles) y jornada de 46 h: 1 hora menos jueves y viernes si se trabaja el sábado. |
 | **1.10.0** | 29-dic-2026 | Nuevo reporte «Retardos y ausencias»: de cada trabajador, retardos, súper retardos y ausencias del periodo. |
 | **1.9.0** | 29-dic-2026 | Planning: carga predeterminada del mes siguiente cada día 20 con la secuencia de turnos; enero 2027 cargado al publicar. |
 | **1.8.0** | 28-dic-2026 | Comedor: botón «Editar» en cada pedido (platillo, guarniciones, nota) o cancelarlo si ya no lo quiere. Las imágenes TIFF ya no se aceptan (CVE-2026-137940 de Pillow). |

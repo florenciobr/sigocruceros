@@ -324,6 +324,7 @@ def aplicar(an: Analisis, incluir: set[str], asignar: dict[str, Empleado]) -> tu
     Devuelve (empleados, días).
     """
     n_emp = n_dias = 0
+    cargados = []
     for col in an.columnas:
         emp = col.empleado or asignar.get(col.clave)
         if not emp or col.clave not in incluir or not col.con_datos:
@@ -340,8 +341,15 @@ def aplicar(an: Analisis, incluir: set[str], asignar: dict[str, Empleado]) -> tu
                     valor=c.valor[:30])
             for c in col.celdas if (c.codigo or c.horario)
         ])
+        cargados.append(emp)
         n_emp += 1
         n_dias += sum(1 for c in col.celdas if c.codigo or c.horario)
+    from datetime import timedelta
+
+    from .planning_auto import ajustar_semanas
+
+    dias = [an.desde + timedelta(days=i) for i in range((an.hasta - an.desde).days + 1)] if an.desde else []
+    ajustar_semanas(cargados, [d for d in dias if d.weekday() == 5])
     return n_emp, n_dias
 
 
@@ -467,6 +475,7 @@ def plantilla(ini: date, fin: date) -> bytes:
         "Vacaciones: VAC · Falta: AUS · Suspensión: SUSP · Incapacidad: INC.",
         "Festivo: pinta de ROJO la fecha (columna A).",
         "Sábados y quien trabaje en domingo: turno 3.",
+        "Desde 2027, quien trabaja el sábado tiene 1 hora menos jueves y viernes: al subirlo se ajusta solo.",
         "Celda vacía y sin color: el sistema usa el horario automático de esa persona.",
         "Celdas grises en la columna de alguien: ya se dio de baja (o aún no ingresaba); no cuentan.",
         "No cambies los nombres de la fila «NOMBRE CRUISELINE» ni las fechas de la columna A.",

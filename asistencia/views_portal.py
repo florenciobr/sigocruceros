@@ -221,7 +221,7 @@ def mi_horario(request):
     hoy = timezone.localdate()
     lunes_actual = lunes_de(hoy)
     semanas = [lunes_actual + timedelta(weeks=i) for i in range(SEMANAS_A_ELEGIR + 1)]
-    horarios = list(Horario.objects.filter(activo=True))
+    horarios = list(Horario.objects.filter(activo=True, corto_de=None))
     asign = {a.semana: a for a in AsignacionSemanal.objects.filter(empleado=emp, semana__in=semanas)}
     res = ResolutorHorarios([emp], lunes_actual, semanas[-1])
 

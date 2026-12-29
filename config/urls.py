@@ -119,6 +119,7 @@ urlpatterns = [
     path("puntos/plantilla.xlsx", pts.plantilla_puntos, name="plantilla_puntos"),
     path("rh/planeacion/revisar/<int:pk>/", pl.planeacion_revisar, name="planeacion_revisar"),
     path("rh/planeacion/plantilla/", pl.planeacion_plantilla, name="planeacion_plantilla"),
+    path("rh/planeacion/generar/", pl.planeacion_generar, name="planeacion_generar"),
     path("rh/horarios/catalogo/<int:pk>/", rh.horarios_catalogo, name="horario_editar"),
     path("rh/dias-libres/", rh.dias_libres, name="dias_libres"),
     path("rh/dias-libres/<int:pk>/borrar/", rh.dia_libre_borrar, name="dia_libre_borrar"),

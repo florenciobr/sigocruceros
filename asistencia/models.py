@@ -24,6 +24,10 @@ class Horario(models.Model):
         help_text="Cómo aparece este turno en el Excel de planeación mensual (1, 2, 3…).",
     )
     activo = models.BooleanField(default=True)
+    corto_de = models.OneToOneField(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="corto", editable=False,
+        verbose_name="versión con 1 hora menos de",
+    )  # jueves y viernes de la semana en que se trabaja el sábado (46 h semanales desde 2027)
 
     class Meta:
         ordering = ["entrada", "nombre"]

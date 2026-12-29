@@ -426,7 +426,7 @@ def horarios_semanales(request):
     n = 6
     semanas = [inicio + timedelta(weeks=i) for i in range(n)]
     emps = list(Empleado.objects.filter(activo=True, checa_asistencia=True).select_related("horario_fijo"))
-    horarios = list(Horario.objects.filter(activo=True))
+    horarios = list(Horario.objects.filter(activo=True, corto_de=None))
     res = ResolutorHorarios(emps, semanas[0], semanas[-1] + timedelta(days=6))
 
     if request.method == "POST":
