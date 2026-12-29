@@ -1,0 +1,13 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Conexiones{% endblock %}
+{% block contenido %}
+<h1>Conexiones</h1>
+<p class="sub">«En línea» es quien tiene SIGO abierto y lo usó en los últimos 6 minutos. No indica asistencia: para eso está Hoy.</p>
+<div class="kpis"><div class="kpi"><b>{{ en_linea }}</b><span>en línea ahora</span></div><div class="kpi"><b>{{ nunca }}</b><span>nunca han entrado</span></div></div>
+<div class="tabla-wrap"><table style="min-width:0"><thead><tr><th>Empleado</th><th>Última conexión</th></tr></thead>
+<tbody>{% for f in filas %}<tr><td><b>{{ f.empleado.nombre }}</b><div style="margin-top:4px">{% if f.en_linea %}<span class="tag verde">En línea</span>{% elif f.ultima %}<span class="tag gris">Desconectado</span>{% else %}<span class="tag gris">Nunca ha entrado</span>{% endif %}</div></td>
+<td class="small" style="white-space:normal">{% if f.ultima %}{{ f.ultima|date:"d/m/Y H:i" }}{% if f.hace %} <span class="muted">· hace {{ f.hace }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}
+{% if f.con %}<div><b>{% if f.oficina %}Oficina{% elif f.oficina is False %}Fuera de la oficina{% else %}Red sin identificar{% endif %}</b></div><div class="muted">{{ f.con.dispositivo }}</div>{% if f.con.ip %}<div class="muted">{{ f.con.ip }}</div>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="2" class="muted">No hay empleados activos.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}<script>setTimeout(function(){document.cookie='sigo_auto=1;path=/;max-age=20;samesite=lax';location.reload();},60000);</script>{% endblock %}

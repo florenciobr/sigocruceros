@@ -16,7 +16,7 @@ REPORTES = ASISTENCIA | {"reporte_tiempos", "reporte_bonos", "reporte_retardos",
 EMPLEADOS = {"empleados_accesos", "expediente", "empleados_historial", "empleados_historial_revisar", "empleado_nuevo", "empleado_editar", "empleado_dia", "plantilla_empleados", "empleados_cargar",
              "empleados_cargar_revisar", "empleados_cargar_resultado"}
 HORARIOS = {"horarios_descanso", "horarios_catalogo", "horario_editar", "horarios_semanales", "planeacion_revisar", "planeacion_plantilla"}
-PERSONAL = EMPLEADOS | HORARIOS | {"planeacion", "cambio_horario"}
+PERSONAL = EMPLEADOS | HORARIOS | {"planeacion", "cambio_horario", "conexiones"}
 
 
 def _item(txt, nombre, icono, activos=(), badge=0, sub=""):
@@ -142,6 +142,7 @@ def construir(request, emp, es_contabilidad, pendientes):
                 _item("Empleados", "empleados", "empleados", EMPLEADOS, sub="Altas, bajas y accesos"),
                 _item("Horarios y planning", "planeacion", "horarios", HORARIOS, sub="Turnos e importar planning"),
                 _item("Cambios de horario", "cambio_horario", "cambio", sub="Cambios y enroques del día"),
+                _item("Conexiones", "conexiones", "conexiones", sub="Quién está en línea y desde dónde"),
             ]},
             {"titulo": "Permisos", "items": [
                 _item("Vacaciones", "vacaciones_rh", "vacaciones", {"vacaciones_empleado"}, badge=pendientes,

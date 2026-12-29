@@ -1211,3 +1211,14 @@ class RevisionMinimoComida(models.Model):
 
     class Meta:
         ordering = ["-fecha"]
+
+
+class Conexion(models.Model):
+    """Última vez que cada usuario usó SIGO y desde dónde. Una fila por usuario: no guarda historial."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True,
+                                   related_name="conexion")
+    ultima = models.DateTimeField()
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    dispositivo = models.CharField(max_length=60, blank=True)
+    salio = models.BooleanField(default=False)  # presionó «Salir» o se cerró su sesión

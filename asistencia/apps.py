@@ -10,3 +10,9 @@ class AsistenciaConfig(AppConfig):
         from .bitacora import conectar
 
         conectar()
+
+        from django.contrib.auth.signals import user_logged_out
+
+        from .services.conexiones import al_salir
+
+        user_logged_out.connect(al_salir, dispatch_uid="conexion-salir")

@@ -28,6 +28,7 @@ ATAJOS_RH = [
     ("Rondín del comedor", "rondin_semana", "limpieza"),
     ("Gastos", "gastos", "comprobantes fondo"),
     ("Nuevo empleado", "empleado_nuevo", "alta"),
+    ("Conexiones", "conexiones", "en línea conectado última conexión"),
     ("Enviar contraseñas a empleados", "empleados_accesos", "accesos contraseña correo"),
     ("Cargar empleados desde Excel", "empleados_cargar", "alta masiva"),
     ("Configuración", "configuracion", "ajustes tolerancia correo"),

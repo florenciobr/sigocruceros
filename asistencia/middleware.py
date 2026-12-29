@@ -50,6 +50,10 @@ class UsuarioActual:
         _local.usuario = u if (u is not None and u.is_authenticated) else None
         _local.ip = ip_cliente(request)
         _local.memoria = {}
+        if _local.usuario:
+            from .services.conexiones import anotar
+
+            anotar(request, u, _local.ip)
         try:
             return self.get_response(request)
         finally:

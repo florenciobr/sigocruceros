@@ -384,6 +384,15 @@ def _recibe_acceso(emp, user) -> bool:
     return not (emp.vista_direccion or (u and (u.pk == user.pk or u.is_superuser or es_contabilidad(u))))
 
 
+@solo_rh
+def conexiones(request):
+    from .services.conexiones import lista
+
+    filas = lista()
+    return render(request, "asistencia/rh/conexiones.html", {
+        "filas": filas, "en_linea": sum(f["en_linea"] for f in filas), "nunca": sum(not f["ultima"] for f in filas)})
+
+
 MENSAJE_INICIO = ("Esta semana puedes entrar a explorarlo. A partir del lunes 4 de enero de 2027 su uso será oficial. "
                   "Los pedidos de comida y las solicitudes de vacaciones que hagas sí se registran.")
 

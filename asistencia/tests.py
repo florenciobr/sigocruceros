@@ -4651,3 +4651,42 @@ class EnviarAccesosTests(Base):
         self.ana.refresh_from_db()
         clave = next(m for m in mail.outbox if m.to == [self.ana.email]).body.split("temporal: ")[1].split("\n")[0]
         self.assertTrue(User.objects.get(pk=self.ana.usuario_id).check_password(clave))
+
+
+class ConexionesTests(Base):
+    def test_en_linea_ultima_conexion_y_desde_donde(self):
+        from .models import Conexion
+        from .services import conexiones as cx
+
+        cx._anotado.clear()
+        cfg = Configuracion.get()
+        cfg.ips_permitidas = "201.141.5.0/24"
+        cfg.save()
+        fila = lambda: next(f for f in cx.lista() if f["empleado"].pk == self.ana.pk)
+        self.assertFalse(fila()["en_linea"])
+        ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605 Version/18.0 Mobile/15E Safari/604"
+        self.client.force_login(self.ana.usuario)
+        self.assertEqual(self.client.get(reverse("conexiones")).status_code, 302)  # un agente no la ve
+        self.client.get(reverse("cuenta"), HTTP_USER_AGENT=ua, REMOTE_ADDR="201.141.5.9")
+        f = fila()
+        self.assertTrue(f["en_linea"] and f["oficina"])
+        self.assertEqual(f["con"].dispositivo, "Celular · iPhone · Safari")
+        with self.assertNumQueries(0):  # la misma conexión se anota una vez por minuto
+            r = type("R", (), {"META": {"HTTP_USER_AGENT": ua}})()
+            cx.anotar(r, self.ana.usuario, "201.141.5.9")
+        self.client.get(reverse("cuenta"), HTTP_USER_AGENT="Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537",
+                        REMOTE_ADDR="8.8.8.8")
+        f = fila()
+        self.assertIs(f["oficina"], False)
+        self.assertEqual(f["con"].dispositivo, "Computadora · Windows · Chrome")
+        self.assertEqual(Conexion.objects.filter(usuario=self.ana.usuario).count(), 1)
+        self.client.logout()
+        self.assertFalse(fila()["en_linea"])
+        self.client.force_login(self.ana.usuario)
+        self.client.get(reverse("cuenta"))
+        self.assertTrue(fila()["en_linea"])
+        Conexion.objects.update(ultima=timezone.now() - timedelta(minutes=7))
+        self.assertFalse(fila()["en_linea"])
+        rh = User.objects.create_user("rh-c@cruceros.com", "rh-c@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        self.assertContains(self.client.get(reverse("conexiones")), "Desconectado")
