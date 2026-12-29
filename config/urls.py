@@ -96,6 +96,7 @@ urlpatterns = [
     path("aceptar/", p.aceptar_documentos, name="aceptar_documentos"),
     path("rh/empleados/", rh.empleados, name="empleados"),
     path("rh/empleados/nuevo/", rh.empleado_nuevo, name="empleado_nuevo"),
+    path("rh/empleados/accesos/", rh.empleados_accesos, name="empleados_accesos"),
     path("rh/empleados/plantilla.xlsx", rh.plantilla_empleados, name="plantilla_empleados"),
     path("rh/empleados/cargar/", rh.empleados_cargar, name="empleados_cargar"),
     path("rh/empleados/historial/", rh.empleados_historial, name="empleados_historial"),

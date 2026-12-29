@@ -4607,3 +4607,47 @@ class GenerarPlanningTests(PlanningSecuenciaTests):
         self.ana.tipo_horario, self.ana.horario_fijo = Empleado.FIJO, self.h9
         self.ana.save()
         self.assertEqual(horario_de(self.ana, jue), self.h9.corto)
+
+
+class EnviarAccesosTests(Base):
+    def test_a_todos_menos_direccion_contabilidad_y_el_mio(self):
+        from django.contrib.auth.models import Group
+
+        yo = User.objects.create_superuser("yo-a@cruceros.com", "yo-a@cruceros.com", "mia-12345")
+        crea = lambda n, u=None, **k: Empleado.objects.create(numero=n, nombre=n, email=f"{n}@cruceros.com", usuario=u,
+                                                              fecha_alta=date(2024, 1, 1), **k)
+        u = lambda n, **k: User.objects.create_user(f"{n}@cruceros.com", f"{n}@cruceros.com", "igual-12345", **k)
+        jorge = crea("jorge-x", u("jorge-x", is_staff=True), vista_direccion=True)
+        conta = crea("conta-x", u("conta-x"))
+        conta.usuario.groups.add(Group.objects.get_or_create(name="Contabilidad")[0])
+        mio, nuevo = crea("yo-x", yo), crea("sinusuario")
+        url = reverse("empleados_accesos")
+        rh = User.objects.create_user("rh-a@cruceros.com", "rh-a@cruceros.com", "x", is_staff=True)
+        self.client.force_login(rh)
+        self.assertEqual(self.client.get(url).status_code, 302)  # solo el administrador general
+        self.client.force_login(yo)
+        r = self.client.get(url)
+        self.assertLessEqual({jorge.pk, conta.pk, mio.pk}, {e.pk for e in r.context["fuera"]})
+        self.assertFalse({jorge.pk, conta.pk, mio.pk} & {e.pk for e in r.context["lista"]})
+        self.assertIn(self.ana, r.context["lista"])
+        mail.outbox.clear()
+        for e in (jorge, conta, mio):
+            self.assertEqual(self.client.post(url, {"empleado": e.pk}).status_code, 400)
+        self.assertEqual(len(mail.outbox), 0)
+        for e, clave in ((jorge, "igual-12345"), (conta, "igual-12345"), (mio, "mia-12345")):
+            self.assertTrue(User.objects.get(pk=e.usuario_id).check_password(clave))
+        for e in (self.ana, nuevo):
+            self.assertTrue(self.client.post(url, {"empleado": e.pk, "mensaje": "Hola equipo"}).json()["ok"])
+            m = mail.outbox[-1]
+            e.refresh_from_db()
+            self.assertEqual(m.to, [e.email])
+            self.assertIn("Hola equipo", m.body)
+            clave = m.body.split("temporal: ")[1].split("\n")[0]
+            self.assertTrue(e.usuario.check_password(clave))
+            self.assertIsNotNone(e.acceso_enviado)
+        # si el correo falla, conserva la contraseña que tenía
+        with mock.patch("asistencia.views_rh.send_mail", side_effect=OSError), self.assertLogs("asistencia.views_rh"):
+            self.assertFalse(self.client.post(url, {"empleado": self.ana.pk}).json()["ok"])
+        self.ana.refresh_from_db()
+        clave = next(m for m in mail.outbox if m.to == [self.ana.email]).body.split("temporal: ")[1].split("\n")[0]
+        self.assertTrue(User.objects.get(pk=self.ana.usuario_id).check_password(clave))

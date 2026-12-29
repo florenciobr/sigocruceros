@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.11.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.12.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -166,6 +166,9 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 - Altas, bajas, reactivación, contraseña. **Carga masiva por Excel** (plantilla → revisión → resultado).
 - **Historial de personal:** hoja «Solicitud de alta de personal» de Contabilidad/Nomilínea; quien no existe se
   guarda como **baja** para conservar su historial.
+- **Enviar contraseñas** (Empleados, solo administrador general): genera y envía contraseña nueva a los marcados, uno por uno
+  y con resultado por persona. Nunca a uno mismo, administradores generales, Dirección ni Contabilidad. Si el correo falla,
+  conserva la anterior. Muestra último envío y última vez que entró.
 - Por empleado: checa asistencia, marca desde PC, marca desde celular (excepción), captura puntos, supervisora,
   equipo, tipo de horario, vista de Dirección.
 - **Expediente cifrado** (PDF/imagen) en 4 etapas: identificación, contratación, durante la relación,
@@ -333,8 +336,8 @@ asistencia/
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
-  migrations/      0001–0091 (varias son de datos: ver nota)
-  tests.py         265 pruebas
+  migrations/      0001–0092 (varias son de datos: ver nota)
+  tests.py         266 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -501,6 +504,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.12.0** | 29-dic-2026 | Empleados: «Enviar contraseñas» a todos o a los que se marquen. |
 | **1.11.1** | 29-dic-2026 | Generar planning: primer paso con el planning base en borrador para revisar la secuencia antes de elegir descansos. |
 | **1.11.0** | 29-dic-2026 | Botón «Generar planning» con preguntas (quién descansa 2 sábados, 1 y cuáles) y jornada de 46 h: 1 hora menos jueves y viernes si se trabaja el sábado. |
 | **1.10.0** | 29-dic-2026 | Nuevo reporte «Retardos y ausencias»: de cada trabajador, retardos, súper retardos y ausencias del periodo. |

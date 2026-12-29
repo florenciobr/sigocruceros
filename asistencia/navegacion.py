@@ -13,7 +13,7 @@ PUNTOS = {"puntos_equipo", "cierre_diario", "importar_puntos"}
 GASTOS = {"gastos"}
 ASISTENCIA = {"asistencia_mensual", "reporte_detalle", "historial_empleado"}
 REPORTES = ASISTENCIA | {"reporte_tiempos", "reporte_bonos", "reporte_retardos", "comedor_nomina", "reporte_incidencias", "pausas"}
-EMPLEADOS = {"expediente", "empleados_historial", "empleados_historial_revisar", "empleado_nuevo", "empleado_editar", "empleado_dia", "plantilla_empleados", "empleados_cargar",
+EMPLEADOS = {"empleados_accesos", "expediente", "empleados_historial", "empleados_historial_revisar", "empleado_nuevo", "empleado_editar", "empleado_dia", "plantilla_empleados", "empleados_cargar",
              "empleados_cargar_revisar", "empleados_cargar_resultado"}
 HORARIOS = {"horarios_descanso", "horarios_catalogo", "horario_editar", "horarios_semanales", "planeacion_revisar", "planeacion_plantilla"}
 PERSONAL = EMPLEADOS | HORARIOS | {"planeacion", "cambio_horario"}

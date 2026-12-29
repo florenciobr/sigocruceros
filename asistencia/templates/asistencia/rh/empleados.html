@@ -2,7 +2,7 @@
 {% block titulo %}Empleados{% endblock %}
 {% block contenido %}
 <div class="acciones" style="justify-content:space-between"><div><h1>Empleados</h1><p class="sub">{{ total_activos }} activos</p></div>
-<div class="acciones">{% if user.is_staff %}<a class="btn sec" href="{% url 'plantilla_empleados' %}">Descargar plantilla</a><a class="btn sec" href="{% url 'empleados_cargar' %}">Cargar desde Excel</a><a class="btn sec" href="{% url 'empleados_historial' %}">Cargar historial (bajas)</a>{% endif %}<a class="btn" href="{% url 'empleado_nuevo' %}">+ Alta de empleado</a></div></div>
+<div class="acciones">{% if user.is_superuser %}<a class="btn sec" href="{% url 'empleados_accesos' %}">Enviar contraseñas</a>{% endif %}{% if user.is_staff %}<a class="btn sec" href="{% url 'plantilla_empleados' %}">Descargar plantilla</a><a class="btn sec" href="{% url 'empleados_cargar' %}">Cargar desde Excel</a><a class="btn sec" href="{% url 'empleados_historial' %}">Cargar historial (bajas)</a>{% endif %}<a class="btn" href="{% url 'empleado_nuevo' %}">+ Alta de empleado</a></div></div>
 <form class="filtros" method="get">
   <div class="campo"><label>Buscar</label><input type="search" name="q" value="{{ q }}" placeholder="Nombre, número, correo…"></div>
   <div class="campo"><label>Mostrar</label><select name="estado" onchange="this.form.submit()"><option value="activos">Activos</option><option value="bajas" {% if estado == 'bajas' %}selected{% endif %}>Dados de baja</option></select></div>

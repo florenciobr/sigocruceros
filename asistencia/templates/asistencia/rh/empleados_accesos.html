@@ -1,0 +1,44 @@
+{% extends "asistencia/base.html" %}
+{% block titulo %}Enviar contraseñas{% endblock %}
+{% block contenido %}
+<h1>Enviar contraseñas</h1>
+<p class="sub">A cada persona marcada se le genera una contraseña nueva y se le envía a su correo empresarial. La que tenga ahora deja de funcionar. Si un correo no sale, conserva la anterior.</p>
+{% if fuera %}<ul class="msgs"><li class="info">No se les envía ni se les cambia: {% for e in fuera %}<b>{{ e.nombre }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}.</li></ul>{% endif %}
+<form id="f-acc">{% csrf_token %}
+<div class="card"><div class="campo"><label for="msj">Mensaje que va en el correo (opcional)</label><textarea id="msj" name="mensaje" rows="3" maxlength="600">{{ mensaje }}</textarea></div>
+<div class="acciones"><button class="btn" id="enviar">Enviar</button><button type="button" class="btn sec" id="todos">Quitar todos</button><span id="avance" class="small" role="status"></span></div></div>
+<div class="tabla-wrap"><table><thead><tr><th></th><th>Empleado</th><th>Último envío</th><th>Última vez que entró</th><th>Resultado</th></tr></thead>
+<tbody>{% for e in lista %}<tr data-id="{{ e.pk }}"><td><input type="checkbox" checked aria-label="Enviar a {{ e.nombre }}" style="width:20px;height:20px"></td>
+<td><b>{{ e.nombre }}</b><div class="muted small">{{ e.email }}</div></td>
+<td class="small">{% if e.acceso_enviado %}{{ e.acceso_enviado|date:"d/m/Y H:i" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td class="small">{% if e.usuario.last_login %}{{ e.usuario.last_login|date:"d/m/Y H:i" }}{% else %}<span class="muted">Nunca</span>{% endif %}</td>
+<td class="res-envio small"></td></tr>{% empty %}<tr><td colspan="5" class="muted">No hay empleados a quienes enviar.</td></tr>{% endfor %}</tbody></table></div></form>
+{% endblock %}
+{% block scripts %}<script>
+(function(){
+  var f=document.getElementById('f-acc'),b=document.getElementById('enviar'),t=document.getElementById('todos'),av=document.getElementById('avance'),activo=false;
+  var filas=[].slice.call(f.querySelectorAll('tr[data-id]')),caja=function(r){return r.querySelector('input');};
+  function cuenta(){var n=filas.filter(function(r){return caja(r).checked;}).length;b.textContent='Enviar a '+n;b.disabled=!n||activo;t.textContent=n?'Quitar todos':'Marcar todos';}
+  f.addEventListener('change',cuenta);cuenta();
+  t.addEventListener('click',function(){var v=!filas.some(function(r){return caja(r).checked;});filas.forEach(function(r){caja(r).checked=v;});cuenta();});
+  window.addEventListener('beforeunload',function(e){if(activo){e.preventDefault();e.returnValue='';}});
+  f.addEventListener('submit',function(e){
+    e.preventDefault();e.stopImmediatePropagation();if(activo)return;
+    var cola=filas.filter(function(r){return caja(r).checked;}),total=cola.length,bien=0,mal=0,i=0;
+    if(!total||!confirm('¿Enviar una contraseña nueva a '+total+' persona(s)? La que tienen ahora dejará de funcionar.'))return;
+    activo=true;t.disabled=true;cuenta();
+    function sigue(){
+      if(i>=total){activo=false;t.disabled=false;av.textContent='Listo: '+bien+' enviados'+(mal?' y '+mal+' con error. Quedaron marcados para reintentar.':'.');cuenta();return;}
+      var r=cola[i++],res=r.querySelector('.res-envio'),d=new FormData();
+      av.textContent='Enviando '+i+' de '+total+'… No cierres esta página.';res.textContent='Enviando…';
+      d.append('empleado',r.dataset.id);d.append('mensaje',document.getElementById('msj').value);
+      d.append('csrfmiddlewaretoken',f.querySelector('[name=csrfmiddlewaretoken]').value);
+      fetch(location.pathname,{method:'POST',body:d,credentials:'same-origin'}).then(function(x){return x.json();}).catch(function(){return {ok:false,error:'Sin respuesta; revisa antes de reintentar'};}).then(function(j){
+        res.innerHTML='';var s=document.createElement('span');s.className='tag '+(j.ok?'verde':'rojo');s.textContent=j.ok?'Enviado':j.error;res.appendChild(s);
+        if(j.ok){bien++;caja(r).checked=false;}else mal++;
+        setTimeout(sigue,2100);});
+    }
+    sigue();
+  },true);
+})();
+</script>{% endblock %}

@@ -430,6 +430,7 @@ class Empleado(models.Model):
     # La imagen vive en FotoEmpleado (aparte, para no cargarla en cada consulta); aquí solo si hay y su versión
     tiene_foto = models.BooleanField(default=False, editable=False)
     foto_version = models.PositiveIntegerField(default=0, editable=False)
+    acceso_enviado = models.DateTimeField("último envío de contraseña", null=True, blank=True, editable=False)
     color_equipo = models.CharField(
         "color del equipo", max_length=7, blank=True,
         help_text="Solo supervisoras: color de su equipo en la planeación, p. ej. #FFFF00 (amarillo) o #00B0F0 (azul).",

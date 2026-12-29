@@ -1,5 +1,6 @@
 """Pantallas de Recursos Humanos."""
 
+import logging
 import os
 import secrets
 import tempfile
@@ -11,6 +12,7 @@ from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +24,7 @@ from .forms import (
 from .models import AsignacionSemanal, Configuracion, DiaLibre, Empleado, Horario, Importacion, Marcaje, lunes_de
 from .services import dahua
 from .services.jornada import ResolutorHorarios, horario_automatico, jornadas, rango_fechas
-from .utils import objeto_o_404, rh_o_contabilidad, solo_lectura_contabilidad, solo_rh
+from .utils import entero, es_contabilidad, objeto_o_404, rh_o_contabilidad, solo_lectura_contabilidad, solo_rh
 
 User = get_user_model()
 
@@ -202,12 +204,13 @@ def _password_temporal():
     return "Asis-" + secrets.token_urlsafe(6)
 
 
-def _enviar_acceso(request, emp, password):
+def _enviar_acceso(request, emp, password, mensaje=""):
     url = request.build_absolute_uri(reverse("login"))
     send_mail(
         "Tu acceso al sistema de asistencia",
         f"Hola {emp.nombre}:\n\nYa tienes acceso al sistema de asistencia.\n\n"
-        f"Dirección: {url}\nUsuario: {emp.email}\nContraseña temporal: {password}\n\n"
+        + (f"{mensaje}\n\n" if mensaje else "")
+        + f"Dirección: {url}\nUsuario: {emp.email}\nContraseña temporal: {password}\n\n"
         "Guárdala en un lugar seguro y no la compartas. Si la pierdes, pide una nueva desde la pantalla de entrada "
         "(«¿Olvidaste tu contraseña?»).",
         None, [emp.email],
@@ -372,6 +375,51 @@ def empleado_password(request, pk):
             msg += " (no se pudo enviar por correo)"
     messages.success(request, msg)
     return redirect("empleado_editar", pk=emp.pk)
+
+
+def _recibe_acceso(emp, user) -> bool:
+    """A quién se le puede mandar contraseña en el envío a todos: nunca a uno mismo, al administrador general, a
+    Dirección ni a Contabilidad (la suya se cambia, si hace falta, desde su ficha)."""
+    u = emp.usuario
+    return not (emp.vista_direccion or (u and (u.pk == user.pk or u.is_superuser or es_contabilidad(u))))
+
+
+MENSAJE_INICIO = ("Esta semana puedes entrar a explorarlo. A partir del lunes 4 de enero de 2027 su uso será oficial. "
+                  "Los pedidos de comida y las solicitudes de vacaciones que hagas sí se registran.")
+
+
+@solo_rh
+def empleados_accesos(request):
+    """Enviar contraseña nueva a varios a la vez. La página los manda uno por uno y va mostrando el resultado."""
+    if not request.user.is_superuser:
+        messages.error(request, "El envío a todos es solo para el administrador general.")
+        return redirect("empleados")
+    todos = list(Empleado.objects.filter(activo=True).select_related("usuario"))
+    if request.method == "POST":
+        emp = next((e for e in todos if e.pk == entero(request.POST.get("empleado"))), None)
+        if not emp or not _recibe_acceso(emp, request.user):
+            return JsonResponse({"ok": False, "error": "No se le envía"}, status=400)
+        password = _password_temporal()
+        try:
+            with transaction.atomic():  # si el correo no sale, conserva su contraseña anterior
+                if emp.usuario:
+                    emp.usuario.set_password(password)
+                    emp.usuario.save(update_fields=["password"])
+                else:
+                    emp.usuario = User.objects.create_user(username=emp.email, email=emp.email, password=password,
+                                                           first_name=emp.nombre[:150])
+                emp.acceso_enviado = timezone.now()
+                emp.save(update_fields=["usuario", "acceso_enviado"])
+                _enviar_acceso(request, emp, password, request.POST.get("mensaje", "").strip()[:600])
+        except Exception:  # noqa: BLE001
+            logging.getLogger(__name__).exception("No se pudo enviar el acceso a un empleado")
+            return JsonResponse({"ok": False, "error": "No se pudo enviar"})
+        return JsonResponse({"ok": True})
+    return render(request, "asistencia/rh/empleados_accesos.html", {
+        "lista": [e for e in todos if _recibe_acceso(e, request.user)],
+        "fuera": [e for e in todos if not _recibe_acceso(e, request.user)],
+        "mensaje": MENSAJE_INICIO if timezone.localdate() < date(2027, 1, 4) else "",
+    })
 
 
 # ------------------------------------------------------------------ Detalle del día / correcciones
