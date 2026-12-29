@@ -1,13 +1,23 @@
 {% extends "asistencia/base.html" %}{% load asis %}
 {% block titulo %}Generar planning{% endblock %}
 {% block contenido %}
-<style>.gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.45rem}.gente label{display:flex;gap:.5rem;align-items:center;border:1px solid var(--linea);border-radius:8px;padding:.5rem .6rem;cursor:pointer;margin:0}.gente label:has(:checked){background:var(--acento-f);border-color:var(--electric);font-weight:600}.t-sab td,.t-sab th{text-align:center}.t-sab td:first-child,.t-sab th:first-child{text-align:left}.t-sab input{width:20px;height:20px}.mal{color:#B3261E;font-weight:600}</style>
+<style>.gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.45rem}.gente label{display:flex;gap:.5rem;align-items:center;border:1px solid var(--linea);border-radius:8px;padding:.5rem .6rem;cursor:pointer;margin:0}.gente label:has(:checked){background:var(--acento-f);border-color:var(--electric);font-weight:600}.t-sab td,.t-sab th{text-align:center}.t-sab td:first-child,.t-sab th:first-child{text-align:left}.t-sab input{width:20px;height:20px}table.plan .antes{opacity:.5}.inv{text-decoration:none;font-weight:700;padding:0 .3rem;border-radius:5px;color:var(--electric)}.inv.on{background:var(--electric);color:#fff}.mal{color:#B3261E;font-weight:600}</style>
 <h1>Generar planning de {{ titulo }}</h1>
 {% if not sabados %}<p class="sub">Ya no quedan sábados por planear en {{ titulo }}.</p><a class="btn sec" href="{% url 'planeacion' %}?mes={{ ini|date:'Y-m' }}">Ver planning</a>
-{% elif not paso2 %}
-<p class="sub">Cada quien sigue la secuencia de turnos que lleva. Responde quiénes descansan sábado; los demás trabajan los {{ sabados|length }} sábados.</p>
+{% elif not paso1 and not paso2 %}
+<p class="sub"><b>Paso 1 de 3. Planning base</b> <span class="tag ambar">Borrador: aún no se guarda</span><br>Todos trabajan todos los sábados. Revisa que cada quien siga su secuencia de turnos; a la izquierda están las últimas semanas para comparar.</p>
 {% if meses|length > 1 %}<div class="chips">{% for m, t in meses %}<a href="?mes={{ m|date:'Y-m' }}"{% if m == ini %} class="on"{% endif %}>{{ t|capfirst }}</a>{% endfor %}</div>{% endif %}
-<form method="post">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="paso" value="sabados">
+<p class="small muted">¿A alguien le tocaba empezar en el otro turno? Presiona <b>⇄</b> junto a su nombre y se cambia el 1 por el 2 en todo el mes.</p>
+<div class="tabla-wrap mensual-wrap plan-wrap"><table class="mensual plan">
+<thead><tr><th class="fijo c1">{{ ini|date:"F"|capfirst }}</th>{% for d in dias %}<th class="{% if d.weekday >= 5 %}finde{% endif %}{% if d < ini %} antes{% endif %}">{{ d|date:"d" }}<div class="dsem">{{ dsem|index:d.weekday }}</div></th>{% endfor %}</tr></thead>
+<tbody>{% for f in base_filas %}<tr><td class="fijo c1 nick" style="{% if f.e.supervisora and f.e.supervisora.color_equipo %}background:{{ f.e.supervisora.color_equipo|color_suave }};{% elif f.e.color_equipo %}background:{{ f.e.color_equipo|color_suave }};{% endif %}">{{ f.e.nombre }}{% if f.rota %} <a class="inv{% if f.inv %} on{% endif %}" href="?{{ f.query }}" title="Cambiar turno 1 por 2 en todo el mes" aria-label="Cambiar la secuencia de {{ f.e.nombre }}">⇄</a>{% endif %}</td>
+{% for c in f.celdas %}<td class="ver{% if c.d < ini %} antes{% endif %}" style="{% if c.fondo %}background:#{{ c.fondo }};{% if c.fondo == 'E02020' %}color:#fff;{% endif %}{% endif %}" title="{{ f.e.nombre }} · {{ c.d|date:'d/m' }}: {{ c.tip }}">{{ c.txt }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p class="small muted"><span class="leyenda-chip" style="background:#CFE0FA">Azul</span>: jueves y viernes con una hora menos, porque aquí todos trabajan el sábado.{% if nunca %} No trabajan sábados y así se quedan: {% for e in nunca %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %} Las vacaciones autorizadas se respetan.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="paso" value="quienes">{% for i in invertir %}<input type="hidden" name="inv" value="{{ i }}">{% endfor %}
+<div class="acciones"><button class="btn">Siguiente: elegir descansos</button><a class="btn sec" href="{% url 'planeacion' %}?mes={{ ini|date:'Y-m' }}">Cancelar</a></div></form>
+{% elif paso1 %}
+<p class="sub"><b>Paso 2 de 3. ¿Quiénes descansan?</b> Los que no marques trabajan los {{ sabados|length }} sábados.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="paso" value="sabados">{% for i in invertir %}<input type="hidden" name="inv" value="{{ i }}">{% endfor %}
 <section class="card"><h2 style="margin-top:0">1. ¿Quiénes van a descansar 2 sábados? <span class="tag" id="n-dos"></span></h2>
 <div class="gente">{% for x in personas %}<label><input type="checkbox" name="dos" value="{{ x.empleado.pk }}"{% if x.cuantos == 2 %} checked{% endif %}> {{ x.empleado.nombre }}</label>{% endfor %}</div></section>
 <section class="card"><h2 style="margin-top:0">2. ¿Quiénes van a descansar 1 sábado? <span class="tag" id="n-uno"></span></h2>
@@ -15,19 +25,19 @@
 <p class="small muted">Ya salen marcados quienes tienen un sábado de descanso puesto en ese mes y las supervisoras según su alternancia. Si marcas a alguien en una lista, se quita de la otra.{% if nunca %} No se pregunta por quienes no trabajan sábados: {% for e in nunca %}{{ e.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
 <div class="acciones"><button class="btn">Siguiente: elegir los sábados</button><a class="btn sec" href="{% url 'planeacion' %}?mes={{ ini|date:'Y-m' }}">Cancelar</a></div></form>
 {% else %}
-<p class="sub"><b>3. ¿Qué sábados descansa cada quien?</b> Repartí los descansos para que no falten todos el mismo día. Cambia lo que quieras; aún no se guarda nada.</p>
+<p class="sub"><b>Paso 3 de 3. ¿Qué sábados descansa cada quien?</b> Repartí los descansos para que no falten todos el mismo día. Cambia lo que quieras; aún no se guarda nada.</p>
 {% if trabajarian %}<ul class="msgs"><li class="info">Ya tenían descanso y no los marcaste, así que van a trabajar: {% for e, dd in trabajarian %}{{ e.nombre }} ({% for d in dd %}{{ d|date:"j M"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}){% if not forloop.last %}, {% endif %}{% endfor %}.</li></ul>{% endif %}
-<form method="post" id="f-sab">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="paso" value="generar">
+<form method="post" id="f-sab">{% csrf_token %}<input type="hidden" name="mes" value="{{ ini|date:'Y-m' }}"><input type="hidden" name="paso" value="generar">{% for i in invertir %}<input type="hidden" name="inv" value="{{ i }}">{% endfor %}
 {% for i, n in cuantos.items %}<input type="hidden" name="{% if n == 2 %}dos{% else %}uno{% endif %}" value="{{ i }}">{% endfor %}
 <div class="tabla-wrap"><table class="t-sab"><thead><tr><th>Descansa</th>{% for s in sabados %}<th>{{ s|date:"j M"|lower }}</th>{% endfor %}<th>Sábados</th></tr></thead>
 <tbody>{% for f in filas %}<tr data-n="{{ f.n }}"><td><b>{{ f.e.nombre }}</b></td>{% for c in f.celdas %}<td>{% if c.vac %}<span class="tag verde">VAC</span>{% elif c.fijo %}<span class="tag">Código</span>{% else %}<input type="checkbox" name="s{{ f.e.pk }}" value="{{ c.s|date:'Y-m-d' }}" data-s="{{ forloop.counter0 }}" aria-label="{{ f.e.nombre }} descansa el {{ c.s|date:'j M'|lower }}"{% if c.on %} checked{% endif %}>{% endif %}</td>{% endfor %}<td class="cta"></td></tr>
 {% empty %}<tr><td colspan="7" class="muted">Nadie descansa: todos trabajan los {{ sabados|length }} sábados.</td></tr>{% endfor %}</tbody>
 <tfoot><tr><td><b>Trabajan</b></td>{% for s, n in base %}<td class="tot" data-base="{{ n }}"><b>{{ n }}</b></td>{% endfor %}<td></td></tr></tfoot></table></div>
 <p class="small muted">Quien trabaja el sábado tiene una hora menos jueves y viernes de esa semana: 9:00 a 17:00, o 12:00 a 20:00. Quien descansa conserva 9:00 a 18:00, o 11:00 a 20:00. Los cambios que hayas hecho a mano entre semana se conservan.</p>
-<div class="acciones"><button class="btn">Generar planning</button><a class="btn sec" href="?mes={{ ini|date:'Y-m' }}">Volver a empezar</a></div></form>
+<div class="acciones"><button class="btn">Generar planning final</button><a class="btn sec" href="?mes={{ ini|date:'Y-m' }}">Volver a empezar</a></div></form>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}{% if base_filas %}{% include "asistencia/_ajustar_plan.html" %}{% endif %}<script>
 (function(){
   var q=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
   function paso1(ev){var i=ev&&ev.target;

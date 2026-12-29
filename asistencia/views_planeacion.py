@@ -181,7 +181,8 @@ def planeacion(request):
 
 @solo_rh
 def planeacion_generar(request):
-    """Genera el planning de un mes preguntando: 1) quiénes descansan 2 sábados, 2) quiénes 1, 3) cuáles."""
+    """Genera el planning de un mes en pasos: planning base (todos trabajan los sábados, sin guardar) → quiénes
+    descansan 2 y 1 sábados → cuáles → se guarda."""
     hoy = timezone.localdate()
     actual = hoy.replace(day=1)
     siguiente = auto.fin_de_mes(hoy) + timedelta(days=1)
@@ -190,8 +191,10 @@ def planeacion_generar(request):
         ini = siguiente
     personas, nunca, sabados = auto.personas_generador(ini)
     ids = {x.empleado.id for x in personas}
+    datos = request.POST if request.method == "POST" else request.GET
+    invertir = {i for i in map(entero, datos.getlist("inv")) if i in ids}
     titulo = f"{MESES[ini.month - 1]} {ini.year}"
-    ctx = {"ini": ini, "titulo": titulo, "personas": personas, "nunca": nunca, "sabados": sabados,
+    ctx = {"ini": ini, "titulo": titulo, "invertir": sorted(invertir), "personas": personas, "nunca": nunca, "sabados": sabados,
            "meses": [(m, MESES[m.month - 1]) for m in dict.fromkeys((actual, siguiente, ini))
                      if any(hoy < s <= auto.fin_de_mes(m) for s in auto.sabados_de(m))]}
     paso = request.POST.get("paso")
@@ -201,7 +204,7 @@ def planeacion_generar(request):
         if paso == "generar":
             validos = {s.isoformat(): s for s in sabados}
             elegidos = {i: {validos[v] for v in request.POST.getlist(f"s{i}") if v in validos} for i in cuantos}
-            auto.generar(ini, elegidos)
+            auto.generar(ini, elegidos, invertir)
             n = [len(v) for v in elegidos.values()]
             messages.success(request, f"Planning de {titulo} generado: {sum(x >= 2 for x in n)} descansan 2 sábados, {n.count(1)} "
                                       f"descansan 1 y {len(personas) - sum(x > 0 for x in n)} trabajan todos.")
@@ -217,6 +220,18 @@ def planeacion_generar(request):
         ctx |= {"filas": filas, "cuantos": cuantos, "paso2": True,
                 "trabajarian": [(x.empleado, sorted(x.previos)) for x in personas if x.previos and x.empleado.id not in cuantos],
                 "base": [(s, sum(s not in x.vacaciones and s not in x.fijos for x in personas)) for s in sabados]}
+    elif paso == "quienes":
+        ctx["paso1"] = True
+    elif sabados:
+        # Planning base, con la última semana y media anterior para comprobar la secuencia
+        desde = min(ini, auto.lunes_de(ini) - timedelta(days=7))
+        fin = auto.fin_de_mes(ini)
+        empleados = sorted(auto.empleados_del_mes(ini, fin), key=lambda e: e.clave_orden)
+        dias, filas, _ = auto.borrador(ini, invertir, lambda: cuadricula(desde, fin, empleados))
+        rotan = {x.empleado.id for x in personas if x.empleado.tipo_horario != Empleado.FIJO}
+        ctx |= {"dias": dias, "dsem": DIAS, "base_filas": [
+            {"e": e, "celdas": celdas, "inv": e.id in invertir, "rota": e.id in rotan,
+             "query": "&".join([f"mes={ini:%Y-%m}"] + [f"inv={i}" for i in sorted(invertir ^ {e.id})])} for e, celdas in filas]}
     return render(request, "asistencia/rh/planeacion_generar.html", ctx)
 
 

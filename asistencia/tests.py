@@ -4527,6 +4527,20 @@ class GenerarPlanningTests(PlanningSecuenciaTests):
         self.client.force_login(self.rh)
         url = reverse("planeacion_generar")
         r = self.client.get(url + "?mes=2027-01")
+        # Paso 1: planning base en borrador; todos trabajan los sábados y no se guarda nada
+        self.P.objects.filter(empleado=self.beto, fecha=date(2027, 1, 16)).update(horario=None, codigo="R", origen="MANUAL")
+        antes = list(self.P.objects.order_by("pk").values_list("pk", "horario", "codigo", "origen"))
+        r = self.client.get(url + "?mes=2027-01")
+        self.assertContains(r, "Borrador")
+        celda = lambda r, e, d: next(c["txt"] for f in r.context["base_filas"] if f["e"].pk == e.pk
+                                     for c in f["celdas"] if c["d"] == date(2027, 1, d))
+        self.assertEqual([celda(r, self.beto, d) for d in (4, 11, 16, 18)], ["2", "1", "3", "2"])
+        r = self.client.get(url + f"?mes=2027-01&inv={self.beto.pk}")
+        self.assertEqual([celda(r, self.beto, d) for d in (4, 11, 18)], ["1", "2", "1"])
+        self.assertEqual(celda(r, self.ana, 4), "1")
+        self.assertEqual(antes, list(self.P.objects.order_by("pk").values_list("pk", "horario", "codigo", "origen")))
+        self.P.objects.filter(empleado=self.beto, fecha=date(2027, 1, 16)).update(horario=self.h3, codigo="", origen="SECUENCIA")
+        r = self.client.post(url, {"mes": "2027-01", "paso": "quienes"})
         self.assertContains(r, "¿Quiénes van a descansar 2 sábados?")
         self.assertContains(r, "¿Quiénes van a descansar 1 sábado?")
         r = self.client.post(url, {"mes": "2027-01", "paso": "sabados", "dos": [self.ana.pk], "uno": [self.beto.pk]})
@@ -4549,6 +4563,14 @@ class GenerarPlanningTests(PlanningSecuenciaTests):
         r = self.client.get(reverse("planeacion") + "?mes=2027-01")
         self.assertContains(r, "Generar planning de enero")
         self.assertContains(r, "1 hora menos porque trabaja el sábado")
+
+    def test_secuencia_corregida_se_conserva(self):
+        url = reverse("planeacion_generar")
+        self.client.force_login(self.rh)
+        self.client.post(url, {"mes": "2027-01", "paso": "generar", "inv": [self.beto.pk]})
+        self.assertEqual(self.entradas(self.beto, 4, 7, 11, 14), ["09-18", "09-17", "11-20", "12-20"])
+        self.client.post(url, {"mes": "2027-01", "paso": "generar", "uno": [self.beto.pk], f"s{self.beto.pk}": ["2027-01-09"]})
+        self.assertEqual(self.entradas(self.beto, 4, 7, 9, 11, 14), ["09-18", "09-18", "R", "11-20", "12-20"])
 
     def test_cambiar_un_sabado_ajusta_jueves_y_viernes(self):
         from .services.planning_auto import cargar_mes

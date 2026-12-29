@@ -10,7 +10,8 @@
   Lo aplica `ajustar_semanas` cada vez que cambia un sábado (carga, generador, celda a mano o Excel), solo a días futuros.
 - La carga llena días vacíos: no cambia turnos ni códigos que ya estén puestos a mano o por Excel.
 
-El botón «Generar planning» (views_planeacion.planeacion_generar) pregunta quiénes descansan 2 y 1 sábados, propone cuáles
+El botón «Generar planning» (views_planeacion.planeacion_generar) enseña primero el planning base (todos trabajan los
+sábados; es un `borrador` que no se guarda) para revisar la secuencia, y luego pregunta quiénes descansan 2 y 1 sábados, propone cuáles
 repartiéndolos y rehace el mes con `generar`, respetando lo cambiado a mano entre semana.
 
 El día 20 de cada mes (o en cuanto se pueda después) se carga el mes siguiente, una sola vez.
@@ -286,16 +287,44 @@ def repartir(personas: list[Persona], sabados: list[date], cuantos: dict) -> dic
     return res
 
 
+def _invertir(ini: date, ids) -> None:
+    """Cambia turno 1 ↔ 2 en las semanas del mes a quienes no llevaban bien la secuencia. No toca lo puesto a mano."""
+    cfg = Configuracion.get()
+    a, b = cfg.turno_rotacion_a_id, cfg.turno_rotacion_b_id
+    if not a or not b or not ids:
+        return
+    normal = {h.id: h.corto_de_id or h.id for h in Horario.objects.all()}
+    cambio = {a: b, b: a}
+    celdas = [p for p in PlanDia.objects.filter(
+        empleado__in=ids, fecha__range=(max(ini, timezone.localdate() + timedelta(days=1)), fin_de_mes(ini)),
+        origen__in=(ORIGEN, GENERADO), horario__isnull=False)
+        if p.fecha.weekday() < 5 and normal[p.horario_id] in cambio]
+    for p in celdas:
+        p.horario_id, p.origen = cambio[normal[p.horario_id]], GENERADO  # así se conserva al volver a generar
+    PlanDia.objects.bulk_update(celdas, ["horario", "origen"])
+
+
+def borrador(ini: date, invertir, ver):
+    """Planning base: todos trabajan todos los sábados. `ver()` lo dibuja y luego se deshace: no se guarda nada."""
+    with transaction.atomic():
+        generar(ini, {}, invertir)
+        res = ver()
+        transaction.set_rollback(True)
+    return res
+
+
 @transaction.atomic
-def generar(ini: date, descansos: dict) -> int:
+def generar(ini: date, descansos: dict, invertir=()) -> int:
     """Rehace el mes con los sábados elegidos ({empleado_id: {fechas que descansa}}). Solo días futuros.
 
     Se rehace lo cargado automáticamente; lo cambiado a mano entre semana queda. En sábado manda lo elegido aquí.
+    invertir: ids a quienes se les cambia el turno 1 por el 2 (y al revés) en todo el mes.
     """
     hoy = timezone.localdate()
     personas, _nunca, sabados = personas_generador(ini)
     PlanDia.objects.filter(fecha__range=(max(ini, hoy + timedelta(days=1)), fin_de_mes(ini)), origen=ORIGEN).delete()
     cargar_mes(ini)
+    _invertir(ini, invertir)
     sabatino = Horario.objects.filter(clave_plan="3").first()
     planes = {(p.empleado_id, p.fecha): p for p in PlanDia.objects.filter(
         empleado__in=[x.empleado for x in personas], fecha__in=sabados)}
