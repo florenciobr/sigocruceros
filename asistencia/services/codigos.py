@@ -279,6 +279,9 @@ def confirmar_codigo(cv: CodigoVerificacion, codigo: str, ip: str | None, ahora=
         m, error = _confirmar_en_transaccion(cv, codigo, ip, cfg, ahora)
     if error:
         raise ErrorMarcaje(error)
+    from .ausencias import revisar_sin_fallar
+
+    revisar_sin_fallar(m.fecha_hora, m.fecha_hora)  # si registró su entrada después de la hora del AUS
     return m
 
 

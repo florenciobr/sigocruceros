@@ -3001,6 +3001,44 @@ class AusenciasFinDelDiaTests(Base):
         self.assertEqual(ausencias.revisar(d, d), 0)
         self.assertEqual(PlanDia.objects.get(empleado=self.ana, fecha=d).codigo, "AUS")
 
+    def test_aus_automatico_sale_al_poner_asistencia_y_en_el_repaso(self):
+        from .models import CodigoDia, Horario, PlanDia
+        from .services import ausencias
+        from .services.asistencia_mensual import poner_codigo
+
+        d, h = self._dia_laborable(), Horario.objects.first()
+        p = PlanDia.objects.create(empleado=self.ana, fecha=d, horario=h)
+        ausencias.marcar(d)
+        poner_codigo([self.ana], d, d, "AUS", "", None)  # sigue ausente: no se quita
+        p.refresh_from_db()
+        self.assertEqual(p.codigo, "AUS")
+        poner_codigo([self.ana], d, d, "A", "", None)
+        p.refresh_from_db()
+        self.assertEqual((p.codigo, p.horario_id, p.aus_automatico), ("", h.id, False))
+        # Repaso diario: uno de hace más de 7 días que ya tenía asistencia; el escrito a mano se respeta
+        viejo = PlanDia.objects.create(empleado=self.ana, fecha=d - timedelta(days=14), horario=h, codigo="AUS",
+                                       aus_automatico=True)
+        mano = PlanDia.objects.create(empleado=self.ana, fecha=d - timedelta(days=21), horario=h, codigo="AUS")
+        for x in (viejo, mano):
+            CodigoDia.objects.create(empleado=self.ana, fecha=x.fecha, codigo="A")
+        self.assertIn("1 AUS", ausencias.repaso())
+        self.assertIsNone(ausencias.repaso())
+        viejo.refresh_from_db()
+        mano.refresh_from_db()
+        self.assertEqual((viejo.codigo, mano.codigo), ("", "AUS"))
+
+    def test_entrada_en_la_computadora_quita_el_aus(self):
+        from .models import CodigoVerificacion, PlanDia
+        from .services import codigos
+
+        hoy = timezone.localdate()
+        PlanDia.objects.create(empleado=self.ana, fecha=hoy, horario=Horario.objects.first(), codigo="AUS",
+                               aus_automatico=True)
+        m = Marcaje.objects.create(empleado=self.ana, fecha_hora=timezone.now(), tipo=Marcaje.ENTRADA, origen=Marcaje.WEB)
+        with mock.patch.object(codigos, "_confirmar_en_transaccion", return_value=(m, None)):
+            codigos.confirmar_codigo(CodigoVerificacion(), "1", None)
+        self.assertEqual(PlanDia.objects.get(empleado=self.ana, fecha=hoy).codigo, "")
+
     def test_programador_una_vez_al_dia_a_su_hora(self):
         from .services import ausencias
 

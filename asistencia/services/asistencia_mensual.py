@@ -246,6 +246,9 @@ def poner_codigo(empleados, desde: date, hasta: date, codigo: str, nota: str, us
                 # La «V» puesta a mano también se registra en Vacaciones (resta del saldo y sale en el calendario)
                 sincronizar_codigo_v(e, d, codigo == "V", usuario)
         d += timedelta(days=1)
+    from .ausencias import revisar_sin_fallar
+
+    revisar_sin_fallar(desde, hasta)  # con asistencia puesta, el AUS automático sale del planning en el momento
     return n
 
 
@@ -328,6 +331,10 @@ def cargar_codigos(nombre: str, contenido: bytes, anio: int, usuario) -> Resulta
                 empleado=e, fecha=d, defaults={"codigo": v, "nota": "Cargado de la hoja de RH", "actualizado_por": usuario}
             )
             res.puestos += 1
+    if res.puestos:
+        from .ausencias import revisar_sin_fallar
+
+        revisar_sin_fallar(min(cols.values()), max(cols.values()))
     return res
 
 

@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta
 
 from django.db import transaction
@@ -63,6 +64,27 @@ def revisar(desde, hasta) -> int:
                 p.save(update_fields=["codigo", "aus_automatico", "codigo_previo", "actualizado"])
             quitados += 1
     return quitados
+
+
+def revisar_sin_fallar(desde, hasta) -> int:
+    """Como `revisar`, para usarse justo después de una checada: si algo falla, la checada no se afecta."""
+    try:
+        with transaction.atomic():
+            return revisar(desde, hasta)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("No se pudo revisar el AUS del planning")
+        return 0
+
+
+def repaso(ahora=None) -> str | None:
+    """Del programador: una vez al día repasa los últimos 31 días, por si quedó algún AUS de quien sí asistió."""
+    from .rondin import _reservar
+
+    hoy = timezone.localdate(ahora)
+    if not _reservar("ausrepaso", hoy):
+        return None
+    n = revisar(hoy - timedelta(days=31), hoy)
+    return f"Se quitaron {n} AUS del planning de quien sí asistió" if n else None
 
 
 def automatico(ahora=None) -> str | None:

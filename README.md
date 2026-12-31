@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.13.0** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.13.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -139,6 +139,8 @@ incidencias. Guarda el expediente laboral cifrado y entrega reportes para nómin
 - **46 h desde 2027:** quien trabaja el sábado tiene 1 hora menos jueves y viernes de esa semana (9:00–17:00 o 12:00–20:00);
   quien descansa ese sábado, horario normal. Son dos turnos ligados (`Horario.corto_de`) y se ajustan solos al cambiar un
   sábado en el planning, el generador o el Excel (`planning_auto.ajustar_semanas`). El turno 3 (10:00–19:00) no tiene reducción.
+- **El AUS automático se quita** al poner asistencia (A, AB, ABC), al registrar la entrada en la computadora, al importar el Dahua
+  y en un repaso diario de los últimos 31 días. El AUS escrito a mano no se toca.
 - **Ausencias automáticas:** al final del día, quien debía trabajar y no checó → **AUS** en el planning (no toca
   descansos, vacaciones, festivos ni días editados a mano; si después llega la checada, se quita).
 - **Cierre diario de puntos** por correo (manual o a hora fija, 9 PM por defecto).
@@ -339,7 +341,7 @@ asistencia/
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
   migrations/      0001–0093 (varias son de datos: ver nota)
-  tests.py         267 pruebas
+  tests.py         269 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
 
@@ -506,6 +508,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.13.1** | 31-dic-2026 | El AUS automático sale del planning en cuanto hay asistencia; repaso diario de 31 días. |
 | **1.13.0** | 29-dic-2026 | Personal: «Conexiones», quién está en línea, última conexión y desde dónde. |
 | **1.12.0** | 29-dic-2026 | Empleados: «Enviar contraseñas» a todos o a los que se marquen. |
 | **1.11.1** | 29-dic-2026 | Generar planning: primer paso con el planning base en borrador para revisar la secuencia antes de elegir descansos. |

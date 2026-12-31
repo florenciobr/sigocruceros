@@ -31,6 +31,7 @@ def _tareas():
 
     return (("cierre", cierre.envio_automatico), ("comedor", comedor.cerrar_sin_minimo),
             ("rondin", rondin.envio_automatico), ("ausencias", ausencias.automatico),
+            ("repaso de ausencias", ausencias.repaso),
             ("planning", planning_auto.automatico), ("sesiones", limpiar_sesiones))
 
 
