@@ -13,7 +13,7 @@
 | Cliente | **cruceros.com México** (CRUISELINE MEXICO, S. de R.L.) · ~40 empleados · Cancún |
 | Sitio en producción | **https://cruceros.sigolaboral.com** |
 | Repositorio | `florenciobr/sigocruceros` (privado, licencia propietaria, rama `main`) |
-| Versión | **1.13.1** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
+| Versión | **1.13.2** — versión 1 de producción (auditoría de calidad del 16 de diciembre de 2026) |
 | Titular del software | **Florencio Balderas Rosas** (persona física, nombre comercial iconectando), único autor; dueño de sigolaboral.com |
 | Sitio de la marca | sigolaboral.com (landing pendiente) |
 
@@ -340,7 +340,7 @@ asistencia/
   templates/asistencia/ base.html, login.html, mas.html…  portal/ (agente) · rh/ (administración) ·
                         direccion/ · correo/
   static/asistencia/    app.css (todo el estilo) · logotipos · íconos · pwa/
-  migrations/      0001–0093 (varias son de datos: ver nota)
+  migrations/      0001–0094 (varias son de datos: ver nota)
   tests.py         269 pruebas
 Dockerfile · gunicorn.conf.py · entrypoint.sh · docker-compose.yml · .env.example · .github/workflows/pruebas.yml · LICENSE
 ```
@@ -508,6 +508,7 @@ Revisión de seguridad, código, rendimiento, casos borde y diseño, sin cambiar
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| **1.13.2** | 2-ene-2027 | Menú del comedor del 4 al 8 de enero de 2027. |
 | **1.13.1** | 31-dic-2026 | El AUS automático sale del planning en cuanto hay asistencia; repaso diario de 31 días. |
 | **1.13.0** | 29-dic-2026 | Personal: «Conexiones», quién está en línea, última conexión y desde dónde. |
 | **1.12.0** | 29-dic-2026 | Empleados: «Enviar contraseñas» a todos o a los que se marquen. |
